@@ -227,7 +227,3 @@ setLocale("en-US");
 - 用 `setTimeout` 同步 DOM：应在 `onEffect` 中做。
 - setup 内读 `signal.value` 后赋值给常量：只是快照。
 - 未启用编译插件：事件能触发但 DOM 不变。
-
-## 12. 未覆盖
-
-`hydrate` 的完整游标/骨架复用分支、`transformV2` 的事件/ref/指令洞细节、播放器 46 个组件逐个核对。
