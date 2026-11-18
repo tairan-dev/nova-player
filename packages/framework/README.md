@@ -2,25 +2,24 @@
 
 Lumina 前端框架核心：响应式信号、h() VNode、组件生命周期、控制流、Context、状态、SSR、工具函数。
 
-- 完整规范与 API 索引：[docs/API.md](./docs/API.md)
-- 入口：`@lumina/framework`、`@lumina/framework/core`、`internal-dom`、`internal`、`types`
+使用文档（API 说明 + 用法示例）：[docs/API.md](./docs/API.md)
 
-## 必须遵守
+## 入口
 
-1. 文本：`() => value`
-2. 条件：`Show/Switch/Match`
-3. 列表：`For`
-4. 引用：`useTemplateRef` + `ref: "key"`
-5. 副作用：`onEffect(lifecycle, fn)`
-6. props：普通值是快照；Signal/_rp 才响应式
+- `@lumina/framework`：core + types + utils + error
+- `@lumina/framework/core`
+- `@lumina/framework/core/internal-dom` / `core/internal`（编译产物运行时）
+- `@lumina/framework/types`
 
-## 编译插件
+## 快速规则
 
-class/style/文本响应式依赖 `vite-plugin-lumina-compile-v2`；未启用时 signal 不更新 DOM。
+- 文本：`() => value`
+- 条件：`Show` / `Switch` / `Match`
+- 列表：`For`
+- 引用：`useTemplateRef` + `ref: "key"`
+- 副作用：`onEffect(lifecycle, fn)`
 
-## SSR
-
-`renderToString` / `hydrate` / `getHydrationMismatchCount`。
+编译插件 `vite-plugin-lumina-compile-v2` 必需。
 
 ## 许可
 

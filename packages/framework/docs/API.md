@@ -1,106 +1,89 @@
-﻿# Lumina 框架标准文档
+﻿# Lumina 框架使用文档
 
-本文档描述框架的真实模型、响应式契约、编译规则、组件写法与常见坑，最后附完整 API 索引。依据 `src/core`、`src/utils`、`src/error`、编译插件源码整理。
+本文档面向使用框架开发组件/页面的人，说明每个 API 的用途、参数、返回值和典型用法。
 
-## 1. 快速开始
+## 1. 安装与入口
 
 ```ts
 import {
-  h, defineComponent, signal, onEffect, useTemplateRef, Show,
+  h, defineComponent, signal, onEffect, useTemplateRef, Show, For,
 } from "@lumina/framework/core";
+```
 
-const Counter = defineComponent<{ title: string }>((props, lifecycle) => {
-  const count = signal(0);
-  const label = useTemplateRef<HTMLSpanElement>(lifecycle, "label");
+入口：
 
-  onEffect(lifecycle, () => {
-    if (label.value) label.value.textContent = String(count.value);
-  });
+- `@lumina/framework`：core + types + utils + error
+- `@lumina/framework/core`：渲染、响应式、控制流、Context、状态、i18n、mount/SSR
+- `@lumina/framework/core/internal-dom`、`core/internal`：编译产物运行时，业务不要手写
+- `@lumina/framework/types`：VNode/组件/信号类型
 
-  return h("div", { class: "counter" },
-    h(Show, {
-      when: () => Boolean(props.title),
-      children: h("h3", {}, () => props.title),
-    }),
-    h("button", { onClick: () => (count.value += 1) }, "+"),
-    h("span", { ref: "label" }),
-  );
+构建时必须启用 `vite-plugin-lumina-compile-v2`，否则 signal 变化不会更新 DOM。
+
+## 2. 组件基础
+
+### defineComponent
+
+```ts
+const Button = defineComponent<{ text: string; onClick?: () => void }>(
+  (props, lifecycle) => {
+    lifecycle.onMounted = () => console.log("mounted");
+    return h("button", { onClick: props.onClick }, () => props.text);
+  },
+);
+```
+
+- `props`：父组件传入的属性。普通值是创建时的快照；传 `Signal` 或编译后的 `_rp` 才是响应式，且要在 effect/getter 内读取。
+- `lifecycle.onMounted`：挂载后执行，此时 DOM/ref 已就绪。
+- `lifecycle.onDestroyed`：销毁后执行，用于清理。
+- `lifecycle.emit("change", value)`：触发父组件的 `onChange`。
+- `lifecycle.expose(api)`：暴露方法给父组件 ref。
+
+### h
+
+```ts
+h("div", { class: "box" }, "text")
+h(Button, { text: "OK", onClick: handleClick })
+h("span", {}, () => count.value) // 响应式文本
+```
+
+- 第一个参数：标签名或组件。
+- 第二个参数：属性对象；`class` 支持字符串/数组/对象，`style` 支持字符串/对象，`onXxx` 是事件，`ref` 是引用。
+- 后续参数：子节点。函数子节点会被当作响应式文本，signal 变化时自动更新。
+
+## 3. 响应式 API
+
+### signal
+
+```ts
+const count = signal(0);
+count.value;        // 读取
+count.value = 1;    // 写入
+count.peek();       // 读取但不建立依赖
+count.subscribe((v) => console.log(v)); // 订阅
+```
+
+### computed
+
+```ts
+const double = computed(() => count.value * 2);
+double.value; // 依赖 count，自动缓存/更新
+```
+
+### effect
+
+```ts
+const dispose = effect(() => {
+  console.log(count.value);
+  return () => console.log("cleanup");
 });
-
-mount(h(Counter, { title: "Demo" }), document.getElementById("app")!);
+dispose(); // 销毁
 ```
 
-## 2. 核心模型
+- 首次同步执行。
+- 回调内读取的 signal 变化时重跑。
+- 返回清理函数，在下一次执行前/销毁时调用。
 
-- `defineComponent(setup)`：setup 在组件创建时同步执行一次，返回 VNode，框架负责挂载/更新/销毁。
-- `h()`：构建 VNode；子节点中的函数会转成 `__reactive_text`，由 effect 在挂载后自动更新。
-- props：`h()` 会调用 `maybeReactiveProps`。
-  - 普通值：按创建时的值透传（快照）。
-  - 直接传 `Signal` 或编译后的 `_rp(() => expr)`：读取 `props.x` 时惰性求值/解包，在 effect/getter 内读取会建立依赖。
-  - 事件回调、普通函数 props：原样返回。
-- 响应式：`signal` / `computed` / `effect`；组件内用 `onEffect(lifecycle, fn)` 绑定生命周期。
-- 结构：必须用 `Show/Switch/Match/Dynamic/For`，`h()` 不会因三元表达式重新执行。
-
-## 3. 响应式契约
-
-| 写法 | 是否更新 | 说明 |
-|---|---|---|
-| `h('span', {}, () => sig.value)` | 是 | 函数子节点 → `__reactive_text` |
-| `h('span', {}, sig.value)` | 编译后是 | 编译插件包装动态表达式；手写/未编译是快照 |
-| `h(Show, { when: () => sig.value })` | 是 | 控制流 effect |
-| `cond ? h(A) : h(B)` | 否 | 只构建一次 |
-| `list.map(...)` | 否 | 只展开一次；用 `For` |
-| `props.x`（普通值） | 否 | 快照 |
-| `props.x`（传 Signal/_rp） | 在 effect/getter 内是 | props 代理解包 |
-| setup 内 `sig.value` | 否 | 只是读取快照 |
-
-## 4. 组件写法
-
-### 文本
-
-```ts
-h("span", {}, () => props.name ?? "")
-```
-
-### 条件
-
-```ts
-h(Show, {
-  when: () => Boolean(props.open),
-  children: h("div", {}, "content"),
-  fallback: h("div", {}, "empty"),
-})
-```
-
-### 多分支
-
-```ts
-h(Switch, {},
-  h(Match, { when: () => mode.value === "a" }, aView),
-  h(Match, { when: () => mode.value === "b" }, bView),
-  fallbackView,
-)
-```
-
-### 列表
-
-```ts
-h(For, {
-  each: () => items.value,
-  key: (item) => item.id,
-  render: (item) => h("li", {}, item.name),
-})
-```
-
-### 引用
-
-```ts
-const el = useTemplateRef<HTMLDivElement>(lifecycle, "box");
-onEffect(lifecycle, () => { el.value?.focus(); });
-return h("div", { ref: "box" });
-```
-
-### 副作用
+### onEffect
 
 ```ts
 onEffect(lifecycle, () => {
@@ -108,71 +91,143 @@ onEffect(lifecycle, () => {
 });
 ```
 
-## 5. 编译器
+- 挂载/水合后启动，首次同步执行。
+- 销毁时自动清理。
+- 只在回调内读 `.value` 才建立依赖；setup 里直接读是快照。
 
-`vite-plugin-lumina-compile-v2` 必需；没有它，signal 更新不会反映到 DOM。
+### batch / untracked
 
-两阶段：
+```ts
+batch(() => { a.value = 1; b.value = 2; }); // 合并刷新
+untracked(() => a.value + b.value);          // 读取但不订阅
+```
 
-1. v2：静态骨架化，h() 静态结构 → `_tmpl2(parts, roots)` + 动态洞（text/attr/child/event/ref/content/directive/attrs）。
-2. v1：属性/事件/ref/内容/子节点洞、组件动态 props → `_rp`、静态提升。
+## 4. 控制流
 
-已验证的子节点规则：
+### Show
 
-- 静态字面量：不包装；
-- 零参箭头：`_reactiveText(fn)`；
-- `t()` 调用：`_reactiveText(() => t(...))`；
-- 可能返回 VNode 的三元/逻辑表达式：不包装；
-- 普通 CallExpression：不包装；
-- 其他动态表达式：`_reactiveText(() => expr)`。
+```ts
+h(Show, {
+  when: () => Boolean(props.open),
+  children: h("div", {}, "content"),
+  fallback: h("div", {}, "empty"),
+});
+```
 
-## 6. 生命周期与挂载
+### For
 
-- 顺序：`onBeforeMount/onBeforeDestroy` 父先子后；`onMounted/onDestroyed` 子先父后。
-- `onMounted` 时 ref 已就绪。
-- `applyAttrs` 顺序：`bindRef` → `__events` → `__reactiveAttrs` → `v-*` 指令 → 其他属性 → cleanups。
-- SSR：`renderToString` 输出骨架 HTML；`hydrate` 复用并校验结构，`getHydrationMismatchCount()` 返回不匹配数。
+```ts
+h(For, {
+  each: () => items.value,
+  key: (item) => item.id,
+  render: (item) => h("li", {}, item.name),
+});
+```
 
-## 7. Context 与状态
+- `each` 可以是 Signal、getter 或数组。
+- 同一 key 不重新 render；新增/删除/移动由框架处理。
 
-- `createContext` 无响应式；`createReactiveContext` 返回惰性 Proxy，字段读取时求值并解包 Signal。
-- Provider 查找：VNode `__providers`/`__parent` 链 + 全局 Provider 栈（最大深度 100）。
-- `provide(providers, childFn)` 解决 h() 参数先求值导致的时序问题。
-- 状态：`createTypedStateManager` + `useReactiveState` 获取 Signal；`useState` 是旧命令式包装。
+### Switch / Match
 
-## 8. 常见坑
+```ts
+h(Switch, {},
+  h(Match, { when: () => mode.value === "a" }, viewA),
+  h(Match, { when: () => mode.value === "b" }, viewB),
+  fallbackView,
+);
+```
 
-1. **设置面板字号继承 0**：面板在 `font-size:0` 容器内，组件文字必须显式 `font-size`。
-2. **固定深色面板**：`.ui-dark`/深色面板不会自动拥有 `--nova-*` 深色值；要在面板作用域内覆盖 token。
-3. **props 不是永远响应式**：普通值就是快照，只有 Signal/_rp 才响应式。
-4. **回调 ref**：用 `useTemplateRef` + `ref: "key"`。
-5. **三元结构**：用 `Show/Switch`。
-6. **map 列表**：用 `For`。
-7. **编译器未启用**：事件能触发但 DOM 不更新。
+### Dynamic
 
-## 9. API 索引
+```ts
+h(Dynamic, { component: () => currentComponent.value, someProp: 1 });
+```
 
-- 渲染：`h`、`defineComponent`、`Fragment`、`when`、`each`、`show`、`SVG_TAGS`
-- 控制流：`For`、`Show`、`Match`、`Switch`、`Dynamic`、`isFlowComponent`
-- 响应式：`signal`、`computed`、`effect`、`batch`、`untracked`、`onEffect`、`action`、`createModel`
-- 引用：`useTemplateRef`、`ref`（deprecated）
-- Context：`createContext`、`createReactiveContext`、`useContext`、`provide`、`saveContext`、`restoreContext`
-- 状态：`createStateManager`、`createTypedStateManager`、`useReactiveState`、`useState`
-- 事件/钩子：`createTypedEventBus`、`createEventBus`、`createHookSystem`
-- i18n：`t`、`setLocale`、`getLocale`、`registerLocale`、`subscribeLocale`、`isI18nEnabled`、`initI18n`、`localeSignal`
-- 挂载/SSR：`mount`、`materialize`、`applyAttrs`、`destroy`、`invokeLifecycle`、`hydrate`、`getHydrationMismatchCount`、`renderToString`、`serializeSkeletonAttr`
-- 标准化：`camelToKebab`、`normalizeStyleValue`、`normalizeStyle`、`normalizeClass`、`serializeStyle`、`applyStyle`
-- 工具：`formatTime`、`rafTimeout`、`cancelRaf`、`rafInterval`、`clearRafInterval`、`dom`、`isServer`、`isBrowser`、`createSSRConfig`、`safeResizeObserver`、`safeIntersectionObserver`、`deepMerge`、`smartMerge`、`Logger`、`createLogger`、`clearStyle`
-- 警告/错误：`WarnSource`、`ErrorSource`、`onFrameworkError`、`onFrameworkWarning`、`warn`、`reportError`、`safeCall`、`safeAsyncCall`、`assertWarn`、`isDev`、`ErrorLevel`、`ErrorType`、`ErrorHandler`、`globalErrorHandler`、`createErrorHandler`、`createSafeCall`
-- 指令：`directive`、`getDirective`
-- 编译运行时：`_rp`、`_frag`、`_tmpl2`、`_createStaticEl`、`_createEl`、`_createSvgEl`、`_createFragment`、`_createComp`、`_createCompPure`、`_cloneHoisted`、`_tmpl`、`_reactiveText`、`_reactiveTemplate`
+## 5. 模板引用
 
-## 10. 播放器组件写法（实测统计）
+```ts
+const inputRef = useTemplateRef<HTMLInputElement>(lifecycle, "input");
+onEffect(lifecycle, () => inputRef.value?.focus());
+return h("input", { ref: "input" });
+```
 
-`packages/player/src/components`：`useTemplateRef` 120 次、`onEffect` 16 次、`h(Show)` 9 次、`h(For)` 18 次、字符串 ref 81 次、回调 ref 4 次、`classList` 50 次、`setTimeout` 6 次。
+- 挂载后 `value` 是 DOM 元素，销毁后为 `null`。
+- 不要用回调 ref 或 `document.querySelector`。
 
-主流写法是 `useTemplateRef` + 字符串 ref + `Show/For` + `onEffect`；回调 ref / setTimeout 是少量残留。
+## 6. Context
 
-## 11. 尚未覆盖
+```ts
+const Theme = createContext<"light" | "dark">("light");
 
-`hydrate` 完整游标分支、`transformV2` 事件/ref/指令洞细节、播放器 46 个组件逐个核对。文档不把这些写成已验证结论。
+// 父组件提供
+h("div", {},
+  provide([{ contextId: Theme.id, value: "dark" }], () => h(Child)),
+);
+
+// 子组件读取
+const theme = useContext(Theme);
+```
+
+- `createContext` 无响应式；`createReactiveContext` 返回惰性 Proxy，读取字段会自动解包 Signal 并追踪。
+- Provider 查找沿 VNode 链和全局栈；`provide` 解决 h() 参数提前求值的时序问题。
+
+## 7. 状态管理
+
+```ts
+const state = createTypedStateManager<{ "player.volume": number }>({});
+
+const volume = useReactiveState(state, "player.volume", lifecycle);
+onEffect(lifecycle, () => {
+  el.value!.textContent = String(volume.value);
+});
+```
+
+- `useReactiveState` 返回 Signal，配合 `onEffect`/函数子节点使用。
+- `useState` 是旧的命令式订阅包装，新代码不推荐。
+
+## 8. 挂载与 SSR
+
+```ts
+mount(vnode, document.getElementById("app")!); // 客户端
+const html = renderToString(vnode);             // 服务端
+hydrate(vnode, container);                      // 客户端水合
+getHydrationMismatchCount();                    // 最近一次水合结构不匹配数
+```
+
+- 生命周期顺序：`onBeforeMount/onBeforeDestroy` 父先子后；`onMounted/onDestroyed` 子先父后。
+- `destroy(vnode)` 清理 DOM 与副作用。
+
+## 9. i18n
+
+```ts
+initI18n({ enabled: true, locale: "zh-CN", messages: { "zh-CN": { hello: "你好" } } });
+t("hello"); // 在 effect/getter 中会自动响应语言切换
+setLocale("en-US");
+```
+
+- `t()` 在 effect/函数子节点中读取会追踪 `localeSignal`。
+- fallback：当前语言 → fallbackLocale → en-US → key。
+
+## 10. 工具与错误
+
+- `formatTime(seconds)`：秒转 `MM:SS` 或 `HH:MM:SS`。
+- `dom.setStyles/toggleClasses/setAttr/batchUpdate/...`：常用 DOM 批量操作。
+- `isBrowser/isServer/createSSRConfig`：SSR 环境判断与配置。
+- `deepMerge/smartMerge`：配置合并（数组整体替换）。
+- `warn/reportError/onFrameworkError`：框架级警告与错误处理。
+- `ErrorHandler`：业务错误收集、缓存、上报。
+- `clearStyle(el, props?)`：清除内联样式。
+
+## 11. 常见错误写法
+
+- 文本直接写 `props.name` 而不是 `() => props.name`：不会更新。
+- 条件用 `cond ? h(A) : h(B)`：只构建一次。
+- 列表用 `items.map(...)`：不会增删。
+- 用回调 ref / `querySelector`：不受生命周期管理。
+- 用 `setTimeout` 同步 DOM：应在 `onEffect` 中做。
+- setup 内读 `signal.value` 后赋值给常量：只是快照。
+- 未启用编译插件：事件能触发但 DOM 不变。
+
+## 12. 未覆盖
+
+`hydrate` 的完整游标/骨架复用分支、`transformV2` 的事件/ref/指令洞细节、播放器 46 个组件逐个核对。
