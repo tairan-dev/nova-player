@@ -78,7 +78,8 @@
     "preview": "vite preview",
     "lint": "node ../../scripts/lint.mjs src --ext .ts",
     "typecheck": "tsc --noEmit",
-    "lint:fix": "node ../../scripts/lint.mjs src --ext .ts --fix"
+    "lint:fix": "node ../../scripts/lint.mjs src --ext .ts --fix",
+    "prepublishOnly": "pnpm run build"
   },
   "keywords": [
     "video-player",
@@ -99,13 +100,16 @@
     "@lumina/ui": "workspace:*",
     "@mediapipe/tasks-vision": "^1.1.1",
     "dashjs": "^5.1.1",
-    "flv.js": "^1.6.2",
-    "hls.js": "link:./hls"
+    "flv.js": "^1.6.2"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
     "typescript": "^6.0.3",
     "vite": "^5.2.0",
     "vite-plugin-dts": "^3.8.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

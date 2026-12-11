@@ -1,0 +1,46 @@
+{
+  "name": "nova-player",
+  "version": "2.0.0",
+  "description": "Nova video player umbrella: re-exports @lumina/nova and the @lumina plugin suite (dash/hls/danmaku/subtitle/...)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "pnpm run build"
+  },
+  "keywords": [
+    "video-player",
+    "typescript",
+    "nova",
+    "lumina",
+    "dash",
+    "hls",
+    "danmaku"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@lumina/framework": "workspace:*",
+    "@lumina/nova": "workspace:*",
+    "@lumina/plugins": "workspace:*",
+    "@lumina/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

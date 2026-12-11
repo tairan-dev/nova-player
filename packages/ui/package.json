@@ -46,7 +46,8 @@
     "build:demo": "vite build --config demo/vite.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "smoke": "node scripts/smoke.mjs && node scripts/smoke-client.mjs && node scripts/smoke-interaction.mjs",
-    "lint": "node ../../scripts/lint.mjs src --ext .ts"
+    "lint": "node ../../scripts/lint.mjs src --ext .ts",
+    "prepublishOnly": "pnpm run build"
   },
   "keywords": [
     "lumina",
@@ -64,5 +65,9 @@
     "typescript": "^6.0.3",
     "vite": "^5.2.0",
     "vite-plugin-dts": "^3.8.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }
