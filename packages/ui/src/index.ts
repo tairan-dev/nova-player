@@ -50,7 +50,7 @@ export { DynamicPanel } from "./components/DynamicPanel";
 export type { DynamicPanelProps, DynamicPanelApi } from "./components/DynamicPanel";
 
 export { LongList } from "./components/LongList";
-export type { LongListProps, LongListApi } from "./components/LongList";
+export type { LongListProps, LongListApi, LongListRow } from "./components/LongList";
 
 export { Swiper } from "./components/Swiper";
 export type { SwiperProps, SwiperApi, SwiperItem } from "./components/Swiper";
@@ -72,6 +72,26 @@ export type { ColorPickerProps, ColorPickerApi } from "./components/ColorPicker"
 
 export { Select } from "./components/Select";
 export type { SelectProps, SelectApi } from "./components/Select";
+
+export { SvgIcon } from "./components/SvgIcon";
+export type { SvgIconProps } from "./components/SvgIcon";
+
+export { LottieIcon } from "./components/LottieIcon";
+
+export { Tip } from "./components/Tip";
+export type {
+  TipProps,
+  TipApi,
+  TipPlacement,
+  TipKind,
+  TipShowOptions,
+} from "./components/Tip";
+export type {
+  LottieIconProps,
+  LottieIconApi,
+  AnimationSlot,
+  AnimationSlotCompleteAction,
+} from "./components/LottieIcon";
 
 export * from "./shared";
 export * from "./icons";

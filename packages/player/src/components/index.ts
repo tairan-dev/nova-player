@@ -4,20 +4,30 @@
  * ============================================
  */
 
-/** 复选框组件 */
-export { Checkbox } from './Checkbox';
-/** 复选框组件 Props 类型 */
-export type { CheckboxProps } from './Checkbox';
+/** 复选框组件（组件库直接导出，播放器不再自写 ui-checkbox） */
+export { Checkbox } from '@lumina/ui';
+/** 复选框组件 Props / API 类型 */
+export type { CheckboxProps, CheckboxApi } from '@lumina/ui';
 
-/** 开关组件 */
-export { Switch } from './Switch';
-/** 开关组件 Props 及尺寸类型 */
-export type { SwitchProps, SwitchSize } from './Switch';
+/** 开关组件（组件库直接导出，播放器不再自写 ui-switch） */
+export { Switch } from '@lumina/ui';
+/** 开关组件 Props / API 类型 */
+export type { SwitchProps, SwitchApi } from '@lumina/ui';
 
-/** 滑块组件 */
-export { Slider } from './Slider';
-/** 滑块组件 Props 及标记类型 */
-export type { SliderProps, SliderMark } from './Slider';
+/** 开关尺寸类型（历史类型同步：尺寸由业务作用域样式承担，组件库不感知） */
+export type SwitchSize = 'small' | 'middle' | 'large';
+
+/** 滑块 / 进度条组件（已删除播放器自写实现，直接导出组件库实现） */
+export { Progress, Slider } from '@lumina/ui';
+/** 组件库滑杆 / 进度条 Props 与 API 类型 */
+export type {
+  SliderProps,
+  SliderApi,
+  SliderMark,
+  ProgressProps,
+  ProgressApi,
+  ProgressStep,
+} from '@lumina/ui';
 
 /** 加载动画组件 */
 export { Loading } from './Loading';
@@ -60,31 +70,10 @@ export { Dialog } from './Dialog';
 export type { DialogProps, DmTipData } from './Dialog';
 
 
-/** 色彩调整面板组件 */
-export { ColorPanel } from './ColorPanel';
-/** 色彩调整面板组件 Props 类型 */
-export type { ColorPanelProps } from './ColorPanel';
-
 /** 快捷键面板组件 */
 export { HotkeyPanel } from './HotkeyPanel';
 /** 快捷键面板组件 Props 及快捷键项类型 */
 export type { HotkeyPanelProps, HotkeyItem } from './HotkeyPanel';
-
-/** 弹幕设置组件 */
-export { DmSetting } from './DmSetting';
-/** 弹幕设置组件 Props 类型 */
-export type { DmSettingProps } from './DmSetting';
-
-
-/** 选集组件 */
-export { Selection } from './Selection';
-/** 选集组件 Props 类型 */
-export type { SelectionProps } from './Selection';
-
-/** 发送栏组件 */
-export { SendBar } from './SendBar';
-/** 发送栏组件 Props 类型 */
-export type { SendBarProps } from './SendBar';
 
 /** 右键菜单组件 */
 export { Context } from './Context';
@@ -107,9 +96,9 @@ export { PlayerDocker } from './PlayerDocker';
 export type { PlayerDockerProps } from './PlayerDocker';
 
 /** Lottie 动画图标组件 */
-export { LottieIcon } from './LottieIcon';
+export { LottieIcon } from '@lumina/ui';
 /** Lottie 动画图标组件 Props 类型 */
-export type { LottieIconProps, AnimationSlot, AnimationSlotCompleteAction } from './LottieIcon';
+export type { LottieIconProps, AnimationSlot, AnimationSlotCompleteAction } from '@lumina/ui';
 
 /** 交互层组件 */
 export { InteractionLayer } from './InteractionLayer';

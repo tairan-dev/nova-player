@@ -85,6 +85,8 @@ type NormalizeInput = {
   container?: HTMLElement | string;
   src?: PlayerSource | string[];
   poster?: string;
+  native?: PlayerConfig["native"];
+  fullscreenHost?: PlayerConfig["fullscreenHost"];
 
   // 新命名空间
   playback?: PlaybackConfig;
@@ -149,6 +151,12 @@ export function normalizeConfig(
   if (input.container !== undefined) out.container = input.container;
   if (input.src !== undefined) out.src = input.src;
   if (input.poster !== undefined) out.poster = input.poster;
+  // 原生后端桥接：函数/对象引用原样透传，不做深拷贝
+  if (input.native !== undefined) out.native = input.native;
+  // 全屏宿主（Electron / 客户端壳）：对象引用原样透传
+  if (input.fullscreenHost !== undefined) {
+    out.fullscreenHost = input.fullscreenHost;
+  }
   // ── 显示模式：normal（默认）/ cross（固定形态），创建时确定 ──
   if (input.mode !== undefined) out.mode = input.mode;
 

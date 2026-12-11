@@ -2,12 +2,6 @@
 @use "../mixins" as *;
 
 .lui-long-list {
-  &:hover {
-    .bscroll-vertical-scrollbar {
-      opacity: 1 !important;
-    }
-  }
-
   .lui-long-list-wrap {
     width: 100%;
     height: 100%;
@@ -22,9 +16,47 @@
       box-sizing: border-box;
       cursor: pointer;
 
+      &.lui-long-list-virtual {
+        will-change: transform;
 
-
-
+        .lui-long-list-item {
+          left: 0;
+          position: absolute;
+          right: 0;
+        }
+      }
     }
+  }
+
+  // 自绘滚动条（virtual 模式）
+  .lui-long-list-scrollbar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 6px;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.2s;
+
+    &.lui-long-list-scrollbar-dragging {
+      opacity: 1;
+    }
+  }
+
+  &:hover .lui-long-list-scrollbar {
+    opacity: 1;
+  }
+
+  .lui-long-list-thumb {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-sizing: border-box;
+    cursor: pointer;
+    will-change: transform;
   }
 }

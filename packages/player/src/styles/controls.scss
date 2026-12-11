@@ -6,8 +6,13 @@
   z-index: 75;
 
   .nova-player-control-mask {
-    background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAADGCAYAAAAT+OqFAAAAdklEQVQoz42QQQ7AIAgEF/T/D+kbq/RWAlnQyyazA4aoAB4FsBSA/bFjuF1EOL7VbrIrBuusmrt4ZZORfb6ehbWdnRHEIiITaEUKa5EJqUakRSaEYBJSCY2dEstQY7AuxahwXFrvZmWl2rh4JZ07z9dLtesfNj5q0FU3A5ObbwAAAABJRU5ErkJggg==)
-      repeat-x bottom;
+    /**
+     * 控制栏遮罩背景：与 loading / pause / buffer 等图片同用 @/ 包内别名。
+     * 构建期由 patch-style-assets.mjs 重写为 ./assets/images/ 并把图片复制进
+     * dist，消费方 bundler 按相对路径解析；不可用相对路径 ../assets/...，
+     * 否则 ?inline 内联后按页面根解析成 /assets/images/... 导致 404。
+     */
+    background: url(@/assets/images/control-mask-bg.png) repeat-x bottom;
     bottom: 0;
     height: 100px;
     left: 0;
@@ -44,6 +49,7 @@
   position: relative;
 
   &:hover {
+
     // .nova-player-progress-wrap {
     // .nova-player-progress {
     .nova-player-progress-schedule-wrap {
@@ -223,21 +229,19 @@
 
   .nova-player-progress-move-indicator-down {
     border-color: #00a1d6 transparent transparent;
-    border-color: var(--nova-player-primary-color, #00a1d6) transparent
-      transparent;
+    border-color: var(--nova-player-primary-color, #00a1d6) transparent transparent;
     border-width: 4px 4px 0;
   }
 
   .nova-player-progress-move-indicator-up {
     border-color: transparent transparent #00a1d6;
-    border-color: transparent transparent
-      var(--nova-player-primary-color, #00a1d6);
+    border-color: transparent transparent var(--nova-player-primary-color, #00a1d6);
     border-width: 0 4px 4px;
     margin-top: 8px;
   }
 }
 
-.nova-player-progress-move-indicator > div {
+.nova-player-progress-move-indicator>div {
   border-style: solid;
   height: 0;
   position: relative;
@@ -316,7 +320,7 @@
   top: 0;
   pointer-events: none;
 
-  > div {
+  >div {
     background: hsla(0, 0%, 100%, 0.35);
     bottom: 0;
     position: absolute;
@@ -741,7 +745,7 @@
   align-items: center;
   display: flex;
 
-  > .nova-player-sending-bar {
+  >.nova-player-sending-bar {
     flex: 1 1 auto;
     min-width: 0;
   }

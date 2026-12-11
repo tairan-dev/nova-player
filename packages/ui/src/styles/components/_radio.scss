@@ -2,7 +2,9 @@
 @use "../mixins" as *;
 
 .lui-radio {
-  .lui-theme-dark & {
+  .lui-theme-dark &,
+  .lui-dark &,
+  &.lui-dark {
     .lui-radio-button {
       .lui-radio-item {
         &:hover {

@@ -22,7 +22,6 @@
  * });
  */
 
-import { MediaPlayer } from 'dashjs';
 import type { MediaPlayerClass, ErrorEvent, Representation } from 'dashjs';
 import type { MediaManifest } from '../vendor/types';
 import { manifestToDash } from '../vendor/manifest-to-dash';
@@ -38,6 +37,20 @@ import type { StreamPluginEventBus } from '../stream/streamEventBus';
 import { createLogger } from '@lumina/framework/utils';
 
 const logger = createLogger('DashPlugin');
+
+/**
+ * dash.js 只在浏览器端真正播放时加载：它（经由 imsc）在模块顶层读取
+ * window.getComputedStyle，静态导入会让 Nuxt/SSR 服务端包在启动时就抛
+ * ReferenceError: window is not defined。
+ */
+type DashJsModule = typeof import('dashjs');
+let dashModulePromise: Promise<DashJsModule> | null = null;
+function loadDashJs(): Promise<DashJsModule> {
+  if (!dashModulePromise) {
+    dashModulePromise = import('dashjs');
+  }
+  return dashModulePromise;
+}
 
 /** 档位文案后缀（仅收录已确证的档位，其余档位只输出 `${height}P`） */
 const QUALITY_LABEL_SUFFIX: Record<number, string> = {
@@ -320,7 +333,7 @@ export class DashPlugin implements StreamPlugin {
 
   /**
    * 加载 DASH 流媒体
-   * 使用静态导入的 dash.js 库，创建播放器实例并绑定到视频元素
+   * 客户端按需动态加载 dash.js 库，创建播放器实例并绑定到视频元素
    *
    * 支持两种加载模式：
    * 1. URL 字符串模式：MediaPlayer().create() → initialize(video, url, false) → attachSource(url)
@@ -328,7 +341,7 @@ export class DashPlugin implements StreamPlugin {
    *
    * @param config - 流媒体配置（包含 URL 或清单对象、格式等）
    */
-  load(config: StreamConfig): void {
+  async load(config: StreamConfig): Promise<void> {
     // 步骤 1：校验视频元素
     if (!this.videoElement) {
       const msg = '视频元素未设置，请确保播放器已挂载到 DOM';
@@ -362,6 +375,7 @@ export class DashPlugin implements StreamPlugin {
     // 换源场景不销毁重建实例，dash.js 的 initialize / attachSource 均支持
     // 重复调用换源：内部控制器只初始化一次，attachSource 会先卸载旧流）
     if (!this.dashPlayer) {
+      const { MediaPlayer } = await loadDashJs();
       this.dashPlayer = MediaPlayer().create();
       // 绑定 dash.js 内置事件：事件是实例级的，只在创建时绑定一次，
       // 复用换源不重复绑定（避免回调重复触发、统计事件多报）

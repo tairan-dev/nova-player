@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
+import { h, defineComponent, signal, onEffect, useTemplateRef } from "@lumina/framework/core";
 import type { ComponentLifecycle } from "@lumina/framework/types";
 import { rootClass, nextRadioUid, type UiOption } from "../shared";
 import { RadioDefaultIcon, RadioSelectedIcon } from "../icons";
@@ -44,11 +44,35 @@ export const Radio = defineComponent<RadioProps>(
     const gap = props.columnGap ?? 8;
     const columns = props.columnCount ?? 3;
 
+    /** 受控同步用：只写内部状态，不向外回调（用户点击才触发 onChange） */
     const setValue = (value: string | number): void => {
+      if (props.disabled) return;
+      current.value = value;
+    };
+
+    /** 用户点选：先同步内部状态，再向外回调 */
+    const choose = (value: string | number): void => {
       if (props.disabled) return;
       current.value = value;
       props.onChange?.(value);
     };
+
+    /** 每个单选项的 input 引用（checked 是 DOM property，需逐项同步） */
+    const inputRefs = labels.map((_, index) =>
+      useTemplateRef<HTMLInputElement>(lifecycle, `luiRadioInput${index}`),
+    );
+
+    /** 受控回显：信号变化时把 checked property 同步到各 input */
+    onEffect(lifecycle, () => {
+      const value = current.value;
+      inputRefs.forEach((ref, index) => {
+        const input = ref.value;
+        const item = labels[index];
+        if (!input || !item) return;
+        const checked = item.value === value;
+        if (input.checked !== checked) input.checked = checked;
+      });
+    });
 
     lifecycle.onMounted = (): void => {
       lifecycle.emit?.("radioMounted", {
@@ -72,7 +96,7 @@ export const Radio = defineComponent<RadioProps>(
               class: "lui-radio-group",
               style: style === "button" ? { margin: `0 -${gap / 2}px` } : undefined,
             },
-            ...labels.map((item) =>
+            ...labels.map((item, index) =>
               h(
                 "label",
                 {
@@ -89,7 +113,8 @@ export const Radio = defineComponent<RadioProps>(
                   value: item.value,
                   checked: current.value === item.value,
                   disabled: Boolean(props.disabled || item.disabled),
-                  onChange: () => setValue(item.value),
+                  ref: `luiRadioInput${index}`,
+                  onChange: () => choose(item.value),
                 }),
                 h(
                   "span",

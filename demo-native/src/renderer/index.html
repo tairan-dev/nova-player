@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; worker-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' file: blob:; connect-src 'self' blob:"
+    />
+    <title>Nova Native Player</title>
+  </head>
+  <body>
+    <!-- 启动遮罩：窗口是 transparent，页面样式由模块异步加载。
+         首次绘制到播放器挂载之间用内联样式铺满不透明底色，避免窗口刚打开时透出桌面。 -->
+    <div
+      id="boot-matte"
+      style="position: fixed; inset: 0; z-index: 9999; background: #141418"
+    ></div>
+    <div id="app">
+      <header id="titlebar">
+        <div class="titlebar-left">
+          <button id="open-files" class="titlebar-open" type="button" title="选择本地视频">
+            打开本地文件
+          </button>
+          <button
+            id="add-media-open"
+            class="titlebar-open"
+            type="button"
+            title="添加网络视频（URL / JSON 清单）"
+          >
+            添加视频
+          </button>
+          <span class="titlebar-title">Nova × CicadaPlayer</span>
+        </div>
+      </header>
+      <div id="content">
+        <main id="main">
+          <div id="player"></div>
+          <!-- 透明窗口的安全底：原生画面未就绪/异常时用不透明层盖住，杜绝透出桌面 -->
+          <div id="native-fallback" class="native-fallback">
+            <p class="native-fallback-message">正在加载原生画面…</p>
+          </div>
+          <div id="status" class="status">初始化…</div>
+        </main>
+        <aside id="side-panel">
+          <nav class="panel-tabs">
+            <button
+              type="button"
+              class="panel-tab is-active"
+              data-tab="comments"
+            >
+              评论
+            </button>
+            <button type="button" class="panel-tab" data-tab="episodes">
+              选集
+            </button>
+            <button type="button" class="panel-tab" data-tab="api">
+              API
+            </button>
+          </nav>
+          <div class="panel-body">
+            <div class="panel-empty" data-panel="comments">
+              <p class="panel-empty-title">评论区</p>
+              <p class="panel-empty-desc">开发中（TODO）</p>
+            </div>
+            <div class="panel-playlist" data-panel="episodes" hidden>
+              <div class="panel-playlist-head">
+                <span id="playlist-count" class="panel-playlist-count">未选择视频</span>
+                <div class="panel-playlist-actions">
+                  <button id="open-files-panel" class="panel-playlist-open" type="button">
+                    本地视频…
+                  </button>
+                  <button id="add-media-panel" class="panel-playlist-open" type="button">
+                    URL/JSON…
+                  </button>
+                </div>
+              </div>
+              <ul id="playlist" class="playlist"></ul>
+            </div>
+            <!-- API 面板：渲染层按播放器 / 原生桥的公开 API 动态生成控件 -->
+            <div class="panel-api" data-panel="api" hidden>
+              <div id="api-panel" class="api-panel"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <dialog id="add-media-dialog" class="add-media-dialog">
+      <form id="add-media-form" class="add-media-form">
+        <h2 class="add-media-title">添加视频</h2>
+        <div class="add-media-modes" role="tablist">
+          <button
+            type="button"
+            class="add-media-mode is-active"
+            data-mode="url"
+            aria-selected="true"
+          >
+            URL
+          </button>
+          <button
+            type="button"
+            class="add-media-mode"
+            data-mode="json"
+            aria-selected="false"
+          >
+            JSON 清单
+          </button>
+        </div>
+
+        <label class="add-media-label">
+          <span>标题（可选）</span>
+          <input
+            id="add-media-title"
+            class="add-media-input"
+            type="text"
+            placeholder="留空则自动取文件名"
+            autocomplete="off"
+          />
+        </label>
+
+        <label class="add-media-label" data-field="url">
+          <span>视频地址</span>
+          <input
+            id="add-media-url"
+            class="add-media-input"
+            type="text"
+            placeholder="https://.../index.m3u8 · .mpd · .flv · .mp4"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </label>
+
+        <label class="add-media-label" data-field="json" hidden>
+          <span>MediaManifest JSON</span>
+          <textarea
+            id="add-media-json"
+            class="add-media-input add-media-textarea"
+            rows="10"
+            placeholder='{"mediaSourceType":"dash","video":[...],"audio":[...]}'
+            spellcheck="false"
+          ></textarea>
+          <span class="add-media-file-row">
+            <button
+              id="add-media-json-pick"
+              class="add-media-file-btn"
+              type="button"
+            >
+              选择 JSON 文件…
+            </button>
+            <span id="add-media-json-file-name" class="add-media-file-name">
+              或直接粘贴上面的清单内容
+            </span>
+            <input
+              id="add-media-json-file"
+              type="file"
+              accept=".json,application/json"
+              hidden
+            />
+          </span>
+        </label>
+
+        <p class="add-media-hint">
+          支持 HLS / DASH / FLV 直链；JSON 为对象模式清单（Windows 原生后端），
+          可粘贴或选择本地 .json 文件。
+        </p>
+        <p id="add-media-error" class="add-media-error" hidden></p>
+
+        <div class="add-media-actions">
+          <button id="add-media-cancel" class="add-media-btn" type="button">
+            取消
+          </button>
+          <button class="add-media-btn add-media-submit" type="submit">
+            添加并播放
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="./src/renderer.ts"></script>
+  </body>
+</html>

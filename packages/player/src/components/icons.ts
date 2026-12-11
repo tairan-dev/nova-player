@@ -8,7 +8,7 @@
  */
 
 import { h } from '@lumina/framework/core';
-import { parseSvgMarkup } from "../utils/svgMarkup";
+import { SvgIcon } from "@lumina/ui";
 import type { VNode } from "@lumina/framework/types";
 
 /** Close 图标（既有实现原样复制） */
@@ -75,7 +75,7 @@ export const DanmakuSwitchOn = (attrs: Record<string, unknown> = {}): VNode =>
       fill: "currentColor",
     }),
     h("path", {
-      fill: "#00AEEC",
+      fill: "currentColor",
       "fill-rule": "evenodd",
       d: "M22.846 14.627a1 1 0 0 0-1.412.075l-5.091 5.703-2.216-2.275-.097-.086-.008-.005a1 1 0 0 0-1.322 1.493l2.963 3.041.093.083.007.005c.407.315 1 .27 1.354-.124l5.81-6.505.08-.102.005-.008a1 1 0 0 0-.166-1.295Z",
       "clip-rule": "evenodd",
@@ -112,14 +112,7 @@ const DANMAKU_SETTING_MARKUP = `
 `;
 
 export const DanmakuSetting = (attrs: Record<string, unknown> = {}): VNode =>
-  h("span", {
-    class: "common-svg-icon",
-    ...attrs,
-    ref: (el: Element) => {
-      const root = parseSvgMarkup(DANMAKU_SETTING_MARKUP);
-      if (root) el.appendChild(root);
-    },
-  });
+  h(SvgIcon, { markup: DANMAKU_SETTING_MARKUP, ...attrs });
 
 /** DanmakuTextSetting 图标（既有实现原样复制） */
 export const DanmakuTextSetting = (
@@ -239,14 +232,7 @@ const HIRES_MARKUP = `<svg xmlns="http://www.w3.org/2000/svg" data-pointer="none
 
 /** Hi-Res 无损音质按钮图标（B站控制栏原样） */
 export const HiRes = (attrs: Record<string, unknown> = {}): VNode =>
-  h("span", {
-    class: "common-svg-icon",
-    ...attrs,
-    ref: (el: Element) => {
-      const root = parseSvgMarkup(HIRES_MARKUP);
-      if (root) el.appendChild(root);
-    },
-  });
+  h(SvgIcon, { markup: HIRES_MARKUP, ...attrs });
 
 /**
  * Issue 图标（既有实现原样复制）
@@ -256,11 +242,4 @@ export const HiRes = (attrs: Record<string, unknown> = {}): VNode =>
  * 因此保留原始标记文本，由函数 ref 在挂载时按原样解析后整颗挂上。
  */
 export const Issue = (attrs: Record<string, unknown> = {}): VNode =>
-  h("span", {
-    class: "common-svg-icon",
-    ...attrs,
-    ref: (el: Element) => {
-      const root = parseSvgMarkup(ISSUE_MARKUP);
-      if (root) el.appendChild(root);
-    },
-  });
+  h(SvgIcon, { markup: ISSUE_MARKUP, ...attrs });

@@ -98,6 +98,23 @@ const ZH_CN: Record<string, string> = {
   'livePlayer.dmSetting.font.notoDemi': 'Noto Sans DemiLight',
   'livePlayer.dmSetting.font.notoRegular': 'Noto Sans Regular',
 
+  // 面板内浮层提示（tip / toast）：与点播播放器同语义，统一走 @lumina/ui Tip 组件
+  // 智能防挡 checkbox hover 说明（等价点播「防挡字幕」）
+  'livePlayer.tooltip.smartMask': '视频底部15％部分为空白保留区',
+  // 高级设置箭头 hover 说明（等价点播「高级」图标）
+  'livePlayer.tooltip.special_more': '特殊颜色、运动运动形式呈现的弹幕',
+  // 点击「同步屏蔽词」的按钮级 toast
+  'livePlayer.toast.sync_block_list': '弹幕屏蔽列表已同步',
+  // 音量均衡三档 hover 说明
+  'livePlayer.tooltip.loudness.standard': '自动平衡不同视频间的音量大小',
+  'livePlayer.tooltip.loudness.dynamic': '平衡音量同时保留更多声音细节',
+  'livePlayer.tooltip.loudness.off': '关闭音量均衡',
+  // 音量均衡三档选项名
+  'livePlayer.settings.loudness.standard': '标准',
+  'livePlayer.settings.loudness.dynamic': '高动态',
+  'livePlayer.settings.loudness.off': '关闭',
+  'livePlayer.settings.loudness.title': '音量均衡',
+
   // 弹幕设置面板
   'livePlayer.danmaku.title': '弹幕设置',
   'livePlayer.danmaku.visible': '显示弹幕',
@@ -123,7 +140,7 @@ const ZH_CN: Record<string, string> = {
   'livePlayer.info.fps': '帧率',
   'livePlayer.info.player': '播放内核',
   'livePlayer.info.time': '播放进度',
-  'livePlayer.info.liveDuration': '已开播',
+  'livePlayer.info.liveDuration': '已开播时间',
   'livePlayer.info.close': '关闭信息面板',
   'livePlayer.info.chartBuffer': '缓冲 (ms)',
   'livePlayer.info.chartDropped': '丢帧',
@@ -279,6 +296,18 @@ const EN_US: Record<string, string> = {
   'livePlayer.dmSetting.font.notoDemi': 'Noto Sans DemiLight',
   'livePlayer.dmSetting.font.notoRegular': 'Noto Sans Regular',
 
+  // In-panel floaters (tip / toast): same semantics as the VOD player
+  'livePlayer.tooltip.smartMask': 'The bottom 15% of the video is kept clear',
+  'livePlayer.tooltip.special_more': 'Comments with custom colors or effects',
+  'livePlayer.toast.sync_block_list': 'Danmaku block list synced',
+  'livePlayer.tooltip.loudness.standard': 'Automatically balance volume between videos',
+  'livePlayer.tooltip.loudness.dynamic': 'Balance volume while preserving more audio detail',
+  'livePlayer.tooltip.loudness.off': 'Turn off volume leveling',
+  'livePlayer.settings.loudness.standard': 'Standard',
+  'livePlayer.settings.loudness.dynamic': 'High dynamics',
+  'livePlayer.settings.loudness.off': 'Off',
+  'livePlayer.settings.loudness.title': 'Volume leveling',
+
   'livePlayer.danmaku.title': 'Danmaku settings',
   'livePlayer.danmaku.visible': 'Show danmaku',
   'livePlayer.danmaku.opacity': 'Opacity',
@@ -302,7 +331,7 @@ const EN_US: Record<string, string> = {
   'livePlayer.info.fps': 'Frame rate',
   'livePlayer.info.player': 'Player',
   'livePlayer.info.time': 'Progress',
-  'livePlayer.info.liveDuration': 'Live for',
+  'livePlayer.info.liveDuration': 'Live duration',
   'livePlayer.info.close': 'Close info panel',
   'livePlayer.info.chartBuffer': 'Buffer (ms)',
   'livePlayer.info.chartDropped': 'Dropped',

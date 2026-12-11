@@ -17,6 +17,19 @@ export enum SubtitleFormat {
   UNKNOWN = 'unknown',
 }
 
+/** 字幕菜单样式补丁（只带变化字段，控制栏 → 插件契约） */
+export interface SubtitleStylePatch {
+  fontSize?: number;
+  color?: string;
+  position?: "top" | "bottom";
+  offset?: number;
+  strokeColor?: string;
+  strokeWidth?: number;
+  opacity?: number;
+  scale?: boolean;
+  fade?: boolean;
+}
+
 /** 字幕样式 */
 export interface SubtitleStyle {
   /** 字体名称 */
@@ -289,6 +302,8 @@ export interface SubtitleTrackInfo {
   status?: SubtitleAiStatusPayload['phase'];
   /** 轨道类型：原文识别轨 / 翻译轨（服务端轨） */
   kind?: 'original' | 'translation';
+  /** 翻译轨指向的原文轨 id（kind=translation 时由服务端给出，用于精确配对双语） */
+  originalTrackId?: string;
 }
 
 /** 模式 A 配置（SubtitlePluginConfig.localAi） */
@@ -331,8 +346,6 @@ export interface SubtitleConfigSpace {
   enabled?: boolean;
   /** 字幕轨道列表（原 subtitles） */
   list?: SubtitleConfig[];
-  /** 字幕样式增量 patch（字幕菜单初值快照，与字幕插件共享同一来源） */
-  style?: Record<string, unknown>;
 }
 
 /**

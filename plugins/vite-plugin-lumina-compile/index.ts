@@ -39,7 +39,7 @@ import type { LuminaCompileOptions } from "./types";
  */
 const DEFAULT_OPTIONS: Required<LuminaCompileOptions> = {
   hoistStatic: true,
-  // ★ 静态子树模板化默认开启（编译期 DOM 化阶段 1）：
+  // 静态子树模板化默认开启（编译期 DOM 化阶段 1）：
   // 静态子树 → HTML 字符串 + _tmpl() 惰性 <template> cloneNode，
   // mount 一次克隆直达 DOM / SSR 直拼 / 水合直接采用 SSR DOM。
   // dev 与 prod 走同一模板路径（与 Solid/Svelte 编译真实 DOM 的策略一致）；
@@ -47,7 +47,7 @@ const DEFAULT_OPTIONS: Required<LuminaCompileOptions> = {
   tmplStatic: true,
   compileComponentType: true,
   compileAttrs: true,
-  // ★ 默认开发环境也执行转换（与 Vue/Solid 一致）：
+  // 默认开发环境也执行转换（与 Vue/Solid 一致）：
   // dev/prod 使用同一套编译产物，消除双路径行为差异，
   // 编译路径的 Bug（__events/__ref/__providers）在 dev 即可暴露
   dev: true,

@@ -21,11 +21,11 @@ import type { ProgressSegment } from "../types/player";
 import { PlayerStateKeyEnum, ConfigContext } from "../store/runtimeState";
 import { StateContext } from "../store/runtimeState";
 import { ConfigStoreContext } from "../store/configStore";
-import { PlayerContext, mountRegionSlots, resolveSlotEntryContent, createReplaceResolver, type SlotEntry, type NativeControlKey } from "../types/slots";
+import { PlayerContext, mountRegionSlots, resolveReplaceVNode, createReplaceResolver, type SlotEntry, type NativeControlKey } from "../types/slots";
 import { PlayerState } from "../types/player";
 import { formatTime } from '@lumina/framework/utils/formatTime';
 import { normalizeSegmentSpan } from "../utils/media/progressSegment";
-import { LottieIcon, type LottieIconApi } from "./LottieIcon";
+import { LottieIcon, type LottieIconApi, SvgIcon } from "@lumina/ui";
 import { ViewpointMenu, type ViewpointItem } from "./ViewpointMenu";
 import pauseToPlayAnimationData from "../assets/lottie-icon/pause-to-play-animation.json";
 import playToPauseAnimationData from "../assets/lottie-icon/play-to-pause-animation.json";
@@ -418,9 +418,8 @@ export const LeftControls = defineComponent<
           "div",
           { class: "nova-player-ctrl-btn-icon" },
           h(
-            "span",
+            SvgIcon,
             {
-              class: "common-svg-icon",
               "data-name": "prev",
             },
             nextBtnIconRenderer(),
@@ -444,9 +443,8 @@ export const LeftControls = defineComponent<
           "div",
           { class: "nova-player-ctrl-btn-icon" },
           h(
-            "span",
+            SvgIcon,
             {
-              class: "common-svg-icon",
               "data-name": "next",
             },
             nextBtnIconRenderer(),
@@ -644,8 +642,7 @@ export const LeftControls = defineComponent<
     const rootEl = rootRef.value;
     if (!rootEl || !player || !state) return;
     leftEndSlotCleanup = mountRegionSlots(
-      player.props.ui?.slots,
-      player.getSlotDefinitions(),
+      player.getEffectiveSlots?.() ?? player.props.ui?.slots,
       "controls.left.end",
       rootEl,
       { player, state },
@@ -728,8 +725,16 @@ export const LeftControls = defineComponent<
    * 由下方渲染循环在该位置直接渲染插槽 VNode（无 host、无 wrapper、无注释占位）。
    */
   const replaceSlotMap = new Map<string, { slot: SlotEntry }>();
-  for (const slot of player?.props.ui?.slots ?? []) {
-    if (slot.replace && (slot.replacePanel ?? "custom") !== "native") replaceSlotMap.set(slot.replace, { slot });
+  const effectiveSlots =
+    player?.getEffectiveSlots?.() ?? player?.props.ui?.slots ?? [];
+  for (const slot of effectiveSlots) {
+    if (
+      slot.replace &&
+      (slot.replacePanel ?? "custom") !== "native" &&
+      !replaceSlotMap.has(slot.replace)
+    ) {
+      replaceSlotMap.set(slot.replace, { slot });
+    }
   }
   const slotCtx = player ? { player, state: player.state } : null;
 
@@ -738,14 +743,10 @@ export const LeftControls = defineComponent<
     { class: "nova-player-control-bottom-left", ref: "rootRef" },
     ...bottomLeftOrder
       .map((key) => {
-        /** 替换项：按原顺序直接渲染插槽 VNode */
+        /** 替换项：整钮由插槽内容接管，原生按钮不渲染 */
         const replaced = replaceSlotMap.get(key);
         if (replaced) {
-          const content = resolveSlotEntryContent(replaced.slot, slotCtx);
-          if (!content || typeof content === "string") return null;
-          if ((content as { nodeType?: unknown }).nodeType) return null;
-          if ((content as { mount?: unknown }).mount) return null;
-          return content as VNode;
+          return resolveReplaceVNode(replaced.slot, slotCtx);
         }
         /** 当前键对应的渲染函数 */
         const renderer = bottomLeftRenderers[key];

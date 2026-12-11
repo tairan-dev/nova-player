@@ -7,16 +7,13 @@
  * - 滤镜参数直接写入播放器 video 元素的 style.filter
  */
 
-import type { Plugin, VideoPlayer } from '@lumina/nova';
-import {
-  h,
-  mount,
-  destroy,
-  loadColorPanel,
-  loadPanelStyles,
-} from '@lumina/nova';
-import type { ColorPanelApi } from '@lumina/nova';
+import type { Plugin, VideoPlayer, PluginMenuDefinition } from '@lumina/nova';
+import { h, mount, destroy } from '@lumina/nova';
 import type { VNode } from '@lumina/framework/types';
+import { ColorPanel } from './ColorPanel';
+import type { ColorPanelApi } from './ColorPanel';
+import { injectPluginStyle } from '../utils/injectStyle';
+import colorPanelCss from './colorpanel.scss?inline';
 
 const DEFAULT_VALUE = 100;
 
@@ -24,6 +21,18 @@ class ColorPluginClass implements Plugin {
   readonly name = 'color';
   readonly version = '1.0.0';
   readonly description = 'Video color adjustment plugin';
+
+  /** 色彩设置入口：声明式菜单项，安装 / 卸载由播放器注册表统一管理 */
+  readonly menuItems: readonly PluginMenuDefinition[] = [
+    {
+      id: 'color.settings',
+      position: 20,
+      label: '视频色彩调整',
+      onSelect: ({ player }): void => {
+        player.openPanel?.('color');
+      },
+    },
+  ];
 
   private player: VideoPlayer | null = null;
   private saturate = DEFAULT_VALUE;
@@ -33,59 +42,42 @@ class ColorPluginClass implements Plugin {
 
   install(player: VideoPlayer): void {
     this.player = player;
-    player.registerMenuItem?.({
-      id: 'color.settings',
-      plugin: this.name,
-      position: 20,
-      label: '视频色彩调整',
-      onSelect: () => player.openPanel?.('color'),
-    });
+    injectPluginStyle('color', colorPanelCss);
 
     let panelVNode: VNode | null = null;
-    let panelClosed = false;
     player.registerPanel?.({
       id: 'color',
       plugin: this.name,
       mount: ({ container }): (() => void) => {
-        panelClosed = false;
         this.panelApi = {};
-        void (async (): Promise<void> => {
-          const [panelModule, styleModule] = await Promise.all([
-            loadColorPanel(),
-            loadPanelStyles(),
-          ]);
-          if (panelClosed) return;
-          styleModule.ensureLazyPanelStyles();
-          panelVNode = h(panelModule.ColorPanel, {
-            onClose: (): void => {
-              this.panelApi.close?.();
-            },
-            onSaturateChange: (value: number): void => {
-              this.saturate = value;
-              this.applyFilter();
-            },
-            onBrightnessChange: (value: number): void => {
-              this.brightness = value;
-              this.applyFilter();
-            },
-            onContrastChange: (value: number): void => {
-              this.contrast = value;
-              this.applyFilter();
-            },
-            onReset: (): void => {
-              this.saturate = DEFAULT_VALUE;
-              this.brightness = DEFAULT_VALUE;
-              this.contrast = DEFAULT_VALUE;
-              this.applyFilter();
-            },
-            onColorPanelMounted: (api: ColorPanelApi): void => {
-              this.panelApi = api;
-            },
-          });
-          mount(panelVNode, container);
-        })();
+        panelVNode = h(ColorPanel, {
+          onClose: (): void => {
+            this.panelApi.close?.();
+          },
+          onSaturateChange: (value: number): void => {
+            this.saturate = value;
+            this.applyFilter();
+          },
+          onBrightnessChange: (value: number): void => {
+            this.brightness = value;
+            this.applyFilter();
+          },
+          onContrastChange: (value: number): void => {
+            this.contrast = value;
+            this.applyFilter();
+          },
+          onReset: (): void => {
+            this.saturate = DEFAULT_VALUE;
+            this.brightness = DEFAULT_VALUE;
+            this.contrast = DEFAULT_VALUE;
+            this.applyFilter();
+          },
+          onColorPanelMounted: (api: ColorPanelApi): void => {
+            this.panelApi = api;
+          },
+        });
+        mount(panelVNode, container);
         return (): void => {
-          panelClosed = true;
           if (panelVNode) {
             destroy(panelVNode);
             panelVNode = null;

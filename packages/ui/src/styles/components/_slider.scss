@@ -5,7 +5,9 @@
   height: $font-size;
   cursor: pointer;
 
-  .lui-theme-dark & {
+  .lui-theme-dark &,
+  .lui-dark &,
+  &.lui-dark {
     .lui-track {
       .lui-step {
         .lui-step-item {

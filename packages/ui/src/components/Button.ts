@@ -5,7 +5,7 @@
  */
 
 import { h, defineComponent } from "@lumina/framework/core";
-import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
+import type { ComponentLifecycle } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 
 /** 按钮类型（对应原 less 中的 bui-button-* 修饰类） */
@@ -44,17 +44,19 @@ export const Button = defineComponent<ButtonProps>(
       props.onClick?.();
     };
     const type = props.type ?? "white";
-    const areaClass = type === "default" ? "lui-area" : ["lui-area", `lui-button-${type}`];
+    const areaClass: Array<string | Record<string, boolean>> = [
+      "lui-area",
+      { [`lui-button-${type}`]: type !== "default" },
+    ];
     lifecycle.onMounted = (): void => {
       lifecycle.emit?.("buttonMounted", {});
     };
     return h(
       "div",
       { class: rootClass("button", props), onClick: handleClick },
-      h("div", { class: areaClass as string | Array<string> }, props.text ?? ""),
+      h("div", { class: areaClass }, () => props.text ?? ""),
     );
   },
 );
 
 export default Button;
-export type { VNode };

@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
+import { h, defineComponent, signal, Show } from "@lumina/framework/core";
 import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 import { CloseIcon } from "../icons";
@@ -16,6 +16,10 @@ export interface DialogProps {
   visible?: boolean;
   /** 内容 */
   body?: VNode;
+  /** 关闭按钮图标（缺省内置关闭图标） */
+  closeIcon?: () => VNode;
+  /** 追加类名（业务样式钩子） */
+  className?: string;
   /** 深色 */
   dark?: boolean;
   /** 关闭回调 */
@@ -40,6 +44,9 @@ export const Dialog = defineComponent<DialogProps>(
       props.onClose?.();
     };
 
+    /** 插槽节点用函数调用传入，避免 VNode 被编译器当作响应式文本 */
+    const bodySlot = (): VNode | null => props.body ?? null;
+
     lifecycle.onMounted = (): void => {
       lifecycle.emit?.("dialogMounted", {
         show,
@@ -50,16 +57,28 @@ export const Dialog = defineComponent<DialogProps>(
 
     return h(
       "div",
-      { class: rootClass("dialog", props) },
+      { class: rootClass("dialog", props, props.className) },
       h(
         "div",
         { class: "lui-area" },
         h(
           "div",
           { class: "lui-dialog-wrap", style: { display: visible.value ? "" : "none" } },
-          props.title ? h("div", { class: "lui-dialog-title" }, props.title) : null,
-          h("div", { class: "lui-dialog-body" }, props.body ?? null),
-          h("div", { class: "lui-dialog-close", onClick: handleClose }, CloseIcon()),
+          h(
+            Show,
+            { when: () => Boolean(props.title) },
+            h("div", { class: "lui-dialog-title" }, () => props.title ?? ""),
+          ),
+          h(
+            "div",
+            { class: "lui-dialog-body" },
+            h(Show, { when: () => Boolean(props.body) }, bodySlot()),
+          ),
+          h(
+            "div",
+            { class: "lui-dialog-close", onClick: handleClose },
+            props.closeIcon ? props.closeIcon() : CloseIcon(),
+          ),
         ),
       ),
     );

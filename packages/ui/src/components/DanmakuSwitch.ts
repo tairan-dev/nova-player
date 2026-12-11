@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
+import { h, defineComponent, signal, onEffect, useTemplateRef } from "@lumina/framework/core";
 import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 
@@ -44,14 +44,10 @@ export const DanmakuSwitch = defineComponent<DanmakuSwitchProps>(
         ? 1
         : 3;
     const state = signal<DanmakuSwitchState>(initial);
-    let input: HTMLInputElement | null = null;
+    const inputRef = useTemplateRef<HTMLInputElement>(lifecycle, "inputRef");
 
     const apply = (next: DanmakuSwitchState): void => {
       state.value = next;
-      if (input) {
-        input.checked = next !== 3;
-        input.indeterminate = next === 2;
-      }
       props.onChange?.(next);
     };
 
@@ -64,11 +60,22 @@ export const DanmakuSwitch = defineComponent<DanmakuSwitchProps>(
       apply(event.target.checked ? 1 : 3);
     };
 
+    /** 三态内容支持 VNode / 文本，用函数调用传入避免被当作响应式文本 */
+    const onSlot = (): VNode | string => props.onContent ?? "";
+    const middleSlot = (): VNode | string => props.middleContent ?? "";
+    const offSlot = (): VNode | string => props.offContent ?? "";
+
+    /** 三态选中 / 半选同步 DOM：统一走 onEffect，不再手动赋值 */
+    onEffect(lifecycle, (): void => {
+      const input = inputRef.value;
+      if (!input) return;
+      const checked = state.value !== 3;
+      const indeterminate = state.value === 2;
+      if (input.checked !== checked) input.checked = checked;
+      if (input.indeterminate !== indeterminate) input.indeterminate = indeterminate;
+    });
+
     lifecycle.onMounted = (): void => {
-      if (input) {
-        input.checked = state.value !== 3;
-        input.indeterminate = state.value === 2;
-      }
       lifecycle.emit?.("danmakuSwitchMounted", {
         setState: apply,
         getState: () => state.value,
@@ -80,7 +87,7 @@ export const DanmakuSwitch = defineComponent<DanmakuSwitchProps>(
       {
         class: [
           ...rootClass("danmaku-switch", props),
-          props.threeState ? "lui-danmaku-switch-new" : "",
+          { "lui-danmaku-switch-new": Boolean(props.threeState) },
           `lui-danmaku-switch-state-${state.value}`,
         ],
       },
@@ -90,7 +97,7 @@ export const DanmakuSwitch = defineComponent<DanmakuSwitchProps>(
         h("input", {
           class: "lui-danmaku-switch-input",
           type: "checkbox",
-          ref: (el: Element) => { input = el as HTMLInputElement; },
+          ref: "inputRef",
           checked: state.value !== 3,
           disabled: Boolean(props.disabled),
           onChange: handleChange,
@@ -98,9 +105,9 @@ export const DanmakuSwitch = defineComponent<DanmakuSwitchProps>(
         h(
           "label",
           { class: "lui-danmaku-switch-label" },
-          h("span", { class: "lui-danmaku-switch-on" }, props.onContent ?? ""),
-          h("span", { class: "lui-danmaku-switch-middle" }, props.middleContent ?? ""),
-          h("span", { class: "lui-danmaku-switch-off" }, props.offContent ?? ""),
+          h("span", { class: "lui-danmaku-switch-on" }, onSlot()),
+          h("span", { class: "lui-danmaku-switch-middle" }, middleSlot()),
+          h("span", { class: "lui-danmaku-switch-off" }, offSlot()),
         ),
       ),
     );

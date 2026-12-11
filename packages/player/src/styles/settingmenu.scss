@@ -18,13 +18,13 @@
     width: 100%;
   }
 
-  .ui-area {
+  .lui-area {
     -webkit-box-pack: center;
     -ms-flex-pack: center;
     justify-content: center;
   }
 
-  .ui-panel-wrap {
+  .lui-panel-wrap {
     position: relative;
     -webkit-transform: translateZ(0);
     transform: translateZ(0);
@@ -34,7 +34,7 @@
     height: 140px;
   }
 
-  .ui-panel-move {
+  .lui-panel-move {
     -webkit-box-align: end;
     -ms-flex-align: end;
     align-items: flex-end;
@@ -52,14 +52,14 @@
       -webkit-transform 0.25s;
   }
 
-  .ui-panel-item {
+  .lui-panel-item {
     opacity: 0;
     pointer-events: none;
     -webkit-transition: opacity 0.1s;
     transition: opacity 0.1s;
   }
 
-  .ui-panel-item.ui-panel-item-active {
+  .lui-panel-item.lui-panel-item-active {
     opacity: 1;
     pointer-events: auto;
   }
@@ -85,7 +85,7 @@
     width: -moz-max-content;
     width: max-content;
 
-    .ui-switch {
+    .lui-switch {
       background: none;
     }
 
@@ -105,7 +105,7 @@
       width: auto;
     }
 
-    .ui-switch-labeled {
+    .lui-switch {
       background: none;
       border-radius: 0;
       color: #fff;
@@ -113,112 +113,21 @@
       line-height: 32px;
       min-width: 0;
 
-      .ui-switch-input {
-        cursor: pointer;
-        height: 100%;
-        left: 0;
-        margin: 0;
-        opacity: 0;
-        position: absolute;
-        top: 0;
-        width: 100%;
-        z-index: 1;
-      }
-
-      .ui-switch-label {
-        -webkit-box-align: center;
-        -ms-flex-align: center;
-        -webkit-box-pack: justify;
-        -ms-flex-pack: justify;
-        align-items: center;
+      // 组件库 switch-label 默认两端对齐，原面板为名称与开关间隔 14px
+      .lui-switch-label {
         -webkit-column-gap: 14px;
         -moz-column-gap: 14px;
         column-gap: 14px;
-        display: -webkit-box;
-        display: -ms-flexbox;
-        display: flex;
-        justify-content: space-between;
-        vertical-align: middle;
-        width: 100%;
         font-size: 12px;
       }
 
-      .ui-switch-name {
+      .lui-switch-name {
         color: #fff;
         position: relative;
       }
 
-      .ui-switch-body {
-        background: #757575;
-        border-radius: 10px;
-        -webkit-box-sizing: border-box;
-        box-sizing: border-box;
-        display: inline-block;
-        height: 20px;
-        outline: none;
-        position: relative;
-        -webkit-transform: translateZ(0);
-        transform: translateZ(0);
-        -webkit-transition: all 0.3s;
-        transition: all 0.3s;
-        vertical-align: middle;
-        width: 30px;
-      }
-
-      .ui-switch-dot {
-        -webkit-box-align: center;
-        -ms-flex-align: center;
-        -webkit-box-pack: center;
-        -ms-flex-pack: center;
-        align-items: center;
-        background-color: #fff;
-        border-radius: 100%;
-        -webkit-box-shadow:
-          0 3px 1px 0 rgba(0, 0, 0, 0.05),
-          0 2px 2px 0 rgba(0, 0, 0, 0.1),
-          0 3px 3px 0 rgba(0, 0, 0, 0.05);
-        box-shadow:
-          0 3px 1px 0 rgba(0, 0, 0, 0.05),
-          0 2px 2px 0 rgba(0, 0, 0, 0.1),
-          0 3px 3px 0 rgba(0, 0, 0, 0.05);
-        display: -webkit-box;
-        display: -ms-flexbox;
-        display: flex;
-        height: 16px;
-        justify-content: center;
-        left: 2px;
-        line-height: 16px;
-        position: relative;
-        text-align: center;
-        top: 2px;
-        -webkit-transform: translateZ(0);
-        transform: translateZ(0);
-        -webkit-transition: all 0.3s;
-        transition: all 0.3s;
-        width: 16px;
-      }
-
-      .ui-switch-dot span {
-        display: inline-block;
-        font-size: 0;
-        height: 10px;
-        width: 10px;
-      }
-
-      &.switch-checked {
-        .ui-switch-body {
-          background: #00a1d6;
-          background: var(--nova-fn-color, #00a1d6);
-        }
-
-        .ui-switch-dot {
-          left: 100%;
-          margin-left: -18px;
-        }
-      }
-
       &:hover {
-        .ui-switch-name {
+        .lui-switch-name {
           color: #00a1d6;
           color: var(--nova-player-primary-color, #00a1d6);
         }
@@ -270,6 +179,7 @@
     }
   }
 }
+
 .nova-player-ctrl-setting-menu-right {
   -webkit-box-sizing: border-box;
   box-sizing: border-box;
@@ -282,7 +192,6 @@
   .nova-player-ctrl-setting-codec-title,
   .nova-player-ctrl-setting-loudness-title,
   .nova-player-ctrl-setting-others-title {
-    // 同 more-text：显式基础字号，避免继承 .nova-player-ctrl-btn 的 font-size: 0
     font-size: 12px;
     height: 16px;
     line-height: 16px;
@@ -296,8 +205,51 @@
   .nova-player-ctrl-setting-loudness-content {
     margin-bottom: 12px;
     width: 100%;
-    .ui-radio-item {
-      flex: 1;
+
+    .lui-radio {
+      width: 100%;
+    }
+
+    .lui-radio-button {
+      width: 100%;
+
+      // 恢复原设置面板单选按钮的尺寸与配色（24px 高 / 等分宽度 / #999 → #757575 → 主色）
+      // 原版第二页单选按 flex:1 等分内容宽度（见 HEAD settingmenu.scss）
+      .lui-radio-group {
+        height: 24px;
+        justify-content: flex-start;
+      }
+
+      .lui-radio-item {
+        -ms-flex: 1;
+        flex: 1;
+        height: 24px;
+      }
+
+      .lui-radio-label {
+        background-color: #999;
+        border-radius: 2px;
+        // label 默认 width:100%，padding 必须计入盒宽，否则会溢出盖住 item 的 8px 间距
+        box-sizing: border-box;
+        height: 24px;
+        padding: 0 12px;
+
+        .lui-radio-text {
+          color: #fff;
+          font-size: 12px;
+        }
+      }
+
+      .lui-radio-item:hover {
+        .lui-radio-label {
+          background-color: #757575;
+        }
+      }
+
+      .lui-radio-input:checked + .lui-radio-label {
+        background: #00a1d6;
+        background: var(--nova-player-primary-color, #00a1d6);
+      }
     }
   }
 
@@ -325,12 +277,12 @@
         line-height: 20px;
         width: auto;
 
-        .ui-checkbox {
+        .lui-checkbox {
           color: #fff;
           font-size: 12px;
         }
 
-        .ui-checkbox-name {
+        .lui-checkbox-name {
           color: #fff;
           font-size: 12px;
           padding: 0 8px 0 4px;

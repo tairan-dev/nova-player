@@ -1,0 +1,29 @@
+{
+  "name": "nova-native",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nova player on CicadaPlayer native backend (Electron)",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "start": "electron-vite preview",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
+    "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "build": "npm run typecheck && electron-vite build",
+    "build:win": "npm run build && electron-builder --win"
+  },
+  "dependencies": {
+    "@lumina/nova": "workspace:*",
+    "@lumina/nova-native": "workspace:*",
+    "@lumina/plugins": "workspace:*"
+  },
+  "devDependencies": {
+    "@electron-toolkit/tsconfig": "^2.0.0",
+    "@types/node": "^24.19.2",
+    "electron": "38.3.0",
+    "electron-vite": "^6.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.4"
+  }
+}

@@ -122,9 +122,6 @@ export const defaultPersistentState: PlayerPersistentState = {
   // 弹幕设置（与弹幕面板默认值一致）
   danmakuSettings: defaultDanmakuSettings,
 
-  // 字幕样式（空对象 = 全默认，面板 patch 增量合并）
-  subtitleStyle: {},
-
   // 画面设置
   isWideScreen: false,
 

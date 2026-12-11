@@ -1,0 +1,702 @@
+/* 分栏布局（优酷/爱奇艺式）：左侧播放器 + 右侧评论/选集面板。
+ *
+ * 透明窗口约束：左侧播放器区域保持透明（露出打洞的视频子窗口），
+ * 右侧面板必须不透明，否则桌面直接透出。
+ */
+
+/* B 站粉色主题：只覆盖 native demo 内的播放器变量，播放器默认样式不动 */
+.nova-player-docker {
+  --nova-player-primary-color: #fb7299;
+  --nova-player-brand_pink: #fb7299;
+  --nova-fn-color: #fb7299;
+  --nova-fn-hover-color: #fb7299;
+  --nova-primary-color: #fb7299;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* 标题栏：系统原生窗口按钮（titleBarOverlay）覆盖在右侧，
+ * 页面只保留拖拽区 + 打开文件入口，右侧留出按钮宽度 */
+#titlebar {
+  flex: 0 0 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 140px 0 8px;
+  background: #141418;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #8b8b93;
+  font: 12px/1 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  user-select: none;
+  -webkit-app-region: drag;
+}
+
+.titlebar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.titlebar-open {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #d5d5dd;
+  font: inherit;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.titlebar-open:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.titlebar-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+/* 左侧播放器区：容器透明，视频由原生子窗口呈现 */
+#main {
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
+}
+
+#player {
+  width: 100%;
+  height: 100%;
+}
+
+/* 右侧评论/选集面板 */
+#side-panel {
+  flex: 0 0 340px;
+  display: flex;
+  flex-direction: column;
+  background: #141418;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+.panel-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.panel-tab {
+  flex: 1;
+  padding: 10px 0;
+  border: none;
+  background: transparent;
+  color: #8b8b93;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s ease;
+}
+
+.panel-tab:hover {
+  color: #c9c9d1;
+}
+
+.panel-tab.is-active {
+  color: #ffffff;
+}
+
+/* 激活态底部指示线 */
+.panel-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 32px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #fb7299;
+  transform: translateX(-50%);
+}
+
+.panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 面板空态占位（评论区/选集 TODO） */
+.panel-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.panel-empty-title {
+  margin: 0;
+  color: #d5d5dd;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.panel-empty-desc {
+  margin: 0;
+  color: #6e6e78;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* 选集/视频列表 */
+.panel-playlist {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.panel-playlist[hidden] {
+  display: none;
+}
+
+.panel-playlist-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.panel-playlist-count {
+  color: #8b8b93;
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.panel-playlist-open {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #d5d5dd;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.panel-playlist-open:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.panel-playlist-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.playlist {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.playlist-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #c9c9d1;
+  font: 12px/1.4 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.playlist-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.playlist-item.is-active {
+  background: rgba(251, 114, 153, 0.16);
+  color: #ffffff;
+}
+
+.playlist-index {
+  flex: 0 0 auto;
+  min-width: 22px;
+  color: #6e6e78;
+  font-variant-numeric: tabular-nums;
+}
+
+.playlist-item.is-active .playlist-index {
+  color: #fb7299;
+}
+
+.playlist-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.playlist-empty {
+  padding: 28px 16px;
+  color: #6e6e78;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.status {
+  position: fixed;
+  top: 46px;
+  left: 12px;
+  z-index: 10;
+  max-width: 60%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.62);
+  color: #e8e8f0;
+  font: 12px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  letter-spacing: 0.2px;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+  transition: opacity 0.4s ease;
+}
+
+.status.is-error {
+  background: rgba(120, 20, 26, 0.8);
+}
+
+/* 原生画面兜底层：透明窗口里必须有一块不透明区域，防止原生子窗口
+ * 未就绪/崩溃时直接透出桌面。首帧上屏后由渲染层隐藏。 */
+.native-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  box-sizing: border-box;
+  background: #000;
+  color: #d5d5dd;
+  font: 13px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  text-align: center;
+}
+
+.native-fallback[hidden] {
+  display: none;
+}
+
+.native-fallback.is-error {
+  background: #0d0d11;
+  color: #ffb4b8;
+}
+
+.native-fallback-action {
+  min-width: 96px;
+  padding: 8px 20px;
+  border: none;
+  border-radius: 6px;
+  background: #fb7299;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.native-fallback-action:hover {
+  background: #fc8bab;
+}
+
+/* 窗口全屏（Electron 壳）：隐藏标题栏/侧栏，让播放器铺满整个窗口 */
+body.is-fullscreen #titlebar,
+body.is-fullscreen #side-panel,
+body.is-fullscreen #status {
+  display: none;
+}
+
+/* 网页全屏（播放器 fixed 铺满视口）：播放器会盖满整个窗口，但原生视频
+ * 子窗口垫在 Chromium 之下——不隐藏自己的标题栏/侧栏，不透明侧栏就会把
+ * 画面挡掉。两个类来源都要覆盖：播放器内部 webscreen-fix（控制栏按钮）
+ * 与渲染层 is-webscreen（外部 API 路径）。 */
+body.webscreen-fix #titlebar,
+body.webscreen-fix #side-panel,
+body.webscreen-fix #status,
+body.is-webscreen #titlebar,
+body.is-webscreen #side-panel,
+body.is-webscreen #status {
+  display: none;
+}
+
+/* ---------------- 添加视频（URL / JSON） ---------------- */
+
+.add-media-dialog {
+  width: min(620px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: #1b1b21;
+  color: #e8e8f0;
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.add-media-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.add-media-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.add-media-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.add-media-modes {
+  display: flex;
+  gap: 8px;
+}
+
+.add-media-mode {
+  padding: 5px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: transparent;
+  color: #c9c9d1;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.add-media-mode:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.add-media-mode.is-active {
+  border-color: #fb7299;
+  background: rgba(251, 114, 153, 0.16);
+  color: #ffd3e0;
+}
+
+.add-media-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #a8a8b3;
+  font-size: 12px;
+}
+
+.add-media-label[hidden] {
+  display: none;
+}
+
+.add-media-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #f2f2f7;
+  font: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.add-media-input:focus {
+  border-color: #fb7299;
+  box-shadow: 0 0 0 2px rgba(251, 114, 153, 0.18);
+}
+
+.add-media-textarea {
+  resize: vertical;
+  min-height: 180px;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.add-media-file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.add-media-file-btn {
+  flex: none;
+  padding: 5px 12px;
+  border: 1px solid rgba(251, 114, 153, 0.55);
+  border-radius: 6px;
+  background: rgba(251, 114, 153, 0.12);
+  color: #fb7299;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.add-media-file-btn:hover {
+  background: rgba(251, 114, 153, 0.22);
+}
+
+.add-media-file-name {
+  color: #777782;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-media-hint {
+  margin: 0;
+  color: #777782;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.add-media-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(120, 20, 26, 0.35);
+  color: #ffb4b8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.add-media-error[hidden] {
+  display: none;
+}
+
+.add-media-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.add-media-btn {
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #d5d5dd;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.add-media-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.add-media-submit {
+  border-color: transparent;
+  background: #fb7299;
+  color: #fff;
+}
+
+.add-media-submit:hover {
+  background: #fc8bab;
+}
+
+/* ---------------- API 面板（右侧 API Tab） ---------------- */
+
+.panel-api {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px 18px;
+  box-sizing: border-box;
+}
+
+.panel-api[hidden] {
+  display: none;
+}
+
+.api-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.api-hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #8b8b93;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.api-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.api-section-title {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  color: #fb7299;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.api-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+}
+
+.api-label {
+  flex: 0 0 auto;
+  width: 64px;
+  color: #8b8b93;
+  font-size: 12px;
+}
+
+.api-readout {
+  flex: 1 1 auto;
+  color: #d5d5dd;
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.api-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+
+.api-btn {
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #d5d5dd;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.api-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.api-btn.is-primary {
+  border-color: transparent;
+  background: #fb7299;
+  color: #fff;
+}
+
+.api-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.api-select,
+.api-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  background: #1c1c22;
+  color: #d5d5dd;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.api-input-wide {
+  flex: 1 1 auto;
+}
+
+.api-select:disabled,
+.api-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.api-capture {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #8b8b93;
+  font-size: 12px;
+}
+
+.api-capture-image {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+}
+
+.api-capture-download {
+  color: #fb7299;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.api-capture-download:hover {
+  text-decoration: underline;
+}

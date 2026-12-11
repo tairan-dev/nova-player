@@ -10,19 +10,22 @@ import type { VNode } from "@lumina/framework/types";
 export type UiValue = string | number;
 
 /**
- * 组件根类名：`lui lui-<name>`，附加 disabled 状态类
+ * 组件根类名：`lui lui-<name>`，附加 disabled / dark 状态类
  *
- * 深色主题不通过组件 prop / 根类切换，而是由全局 `.lui-theme-dark`
- * 覆盖 `--nova-*` CSS 变量完成（见 styles/_variables.scss）。
+ * 深色既支持全局 `.lui-theme-dark` 作用域，也支持组件自身 `dark` 属性
+ * 或外层 `.lui-dark` 容器（播放器固定深色面板统一用 `.lui-dark`）。
  */
 export const rootClass = (
   name: string,
   state?: { dark?: boolean; disabled?: boolean },
+  extra?: string,
 ): Array<string | Record<string, boolean>> => [
   "lui",
   `lui-${name}`,
+  ...(extra ? extra.split(" ").filter((item) => item !== "") : []),
   {
     "lui-disabled": Boolean(state?.disabled),
+    "lui-dark": Boolean(state?.dark),
   },
 ];
 

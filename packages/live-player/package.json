@@ -10,8 +10,7 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    },
-    "./style.css": "./dist/style.css"
+    }
   },
   "files": [
     "dist"
@@ -29,7 +28,8 @@
   "license": "MIT",
   "dependencies": {
     "@lumina/framework": "workspace:*",
-    "@lumina/nova": "workspace:*"
+    "@lumina/nova": "workspace:*",
+    "@lumina/ui": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

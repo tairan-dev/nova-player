@@ -19,6 +19,12 @@ const REQUIRED_KEYS = [
   "player.ui.tooltip.danmaku_switch.open",
   "player.ui.tooltip.preventshade",
   "player.ui.tooltip.special_more",
+  // 音量均衡三档 hover tip（音效插件设置分区）
+  "player.ui.tooltip.loudness.standard",
+  "player.ui.tooltip.loudness.dynamic",
+  "player.ui.tooltip.loudness.off",
+  // 同步屏蔽列表按钮 toast
+  "player.ui.toast.sync_block_list",
   "player.ui.tooltip.feedback",
   "player.ui.tooltip.prev",
   "player.ui.tooltip.next",

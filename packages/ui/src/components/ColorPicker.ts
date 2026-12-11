@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
+import { h, defineComponent, For, signal } from "@lumina/framework/core";
 import type { ComponentLifecycle } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 
@@ -39,11 +39,17 @@ const DEFAULT_OPTIONS = [
 export const ColorPicker = defineComponent<ColorPickerProps>(
   (props: ColorPickerProps, lifecycle: ComponentLifecycle) => {
     const current = signal<string>(props.value ?? "#FFFFFF");
-    const colors = props.options ?? DEFAULT_OPTIONS;
 
+    /** 受控同步用：只写内部状态，不向外回调（点选色板才触发 onChange） */
     const setValue = (color: string): void => {
       if (props.disabled) return;
       current.value = color;
+    };
+
+    /** 用户点选色板：写状态并向外回调 */
+    const choose = (color: string): void => {
+      if (props.disabled) return;
+      setValue(color);
       props.onChange?.(color);
     };
 
@@ -72,17 +78,20 @@ export const ColorPicker = defineComponent<ColorPickerProps>(
           h(
             "ul",
             { class: "lui-color-picker-options" },
-            ...colors.map((color) =>
-              h("li", {
-                class: [
-                  "lui-color-picker-option",
-                  { "lui-color-picker-option-active": current.value === color },
-                ],
-                style: { background: color },
-                "data-value": color,
-                onClick: () => setValue(color),
-              }),
-            ),
+            h(For, {
+              each: () => props.options ?? DEFAULT_OPTIONS,
+              key: (color: string) => color,
+              render: (color: string) =>
+                h("li", {
+                  class: [
+                    "lui-color-picker-option",
+                    { "lui-color-picker-option-active": current.value === color },
+                  ],
+                  style: { background: color },
+                  "data-value": color,
+                  onClick: () => choose(color),
+                }),
+            }),
           ),
         ),
       ),

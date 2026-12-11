@@ -4,7 +4,16 @@
  * ============================================
  */
 
-import { h, defineComponent, signal, useTemplateRef } from "@lumina/framework/core";
+import {
+  h,
+  defineComponent,
+  signal,
+  Match,
+  Show,
+  Switch,
+  onEffect,
+  useTemplateRef,
+} from "@lumina/framework/core";
 import type { ComponentLifecycle } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 
@@ -58,18 +67,21 @@ export const Input = defineComponent<InputProps>(
       const max = props.max ?? Infinity;
       const min = props.min ?? -Infinity;
       value.value = String(Math.min(max, Math.max(min, num)));
-      if (inputRef.value) inputRef.value.value = value.value;
       emitValue();
     };
 
     const setValue = (next: string): void => {
       value.value = next;
-      if (inputRef.value) inputRef.value.value = next;
       emitValue();
     };
 
+    /** 输入值同步 DOM：统一走 onEffect，命令式 API 不再手动赋值 */
+    onEffect(lifecycle, (): void => {
+      const editor = inputRef.value;
+      if (editor && editor.value !== value.value) editor.value = value.value;
+    });
+
     lifecycle.onMounted = (): void => {
-      if (inputRef.value) inputRef.value.value = value.value;
       lifecycle.emit?.("inputMounted", {
         setValue,
         getValue: () => value.value,
@@ -77,51 +89,83 @@ export const Input = defineComponent<InputProps>(
     };
 
     const type = props.type ?? "text";
-    const area = h(
-      "div",
-      { class: "lui-input-wrap" },
-      type === "textarea"
-        ? h("textarea", {
+
+    /** 多分支输入体：textarea / number / text 用 Switch + Match 表达 */
+    const editor = h(
+      Switch,
+      {},
+      h(
+        Match,
+        { when: () => type === "textarea" },
+        h(
+          "textarea",
+          {
             class: "lui-input-input",
             placeholder: props.placeholder,
             disabled: Boolean(props.disabled),
             ref: "inputRef",
             onInput: handleInput,
-          }, value.value)
-        : h("input", {
-            class: "lui-input-input",
-            type: type === "number" ? "number" : "text",
-            placeholder: props.placeholder,
-            value: value.value,
-            step: type === "number" ? props.step : undefined,
-            max: type === "number" ? props.max : undefined,
-            min: type === "number" ? props.min : undefined,
-            disabled: Boolean(props.disabled),
-            ref: "inputRef",
-            onInput: handleInput,
-          }),
-      type === "number"
-        ? h(
-            "div",
-            { class: "lui-input-stepper" },
-            h(
-              "div",
-              { class: "lui-input-stepper-half lui-input-stepper-up", onClick: () => step(1) },
-              h("span", { class: "lui-input-arrow lui-input-arrow-up" }),
-            ),
-            h(
-              "div",
-              { class: "lui-input-stepper-half lui-input-stepper-down", onClick: () => step(-1) },
-              h("span", { class: "lui-input-arrow lui-input-arrow-down" }),
-            ),
-          )
-        : null,
+          },
+          () => value.value,
+        ),
+      ),
+      h(
+        Match,
+        { when: () => type === "number" },
+        h("input", {
+          class: "lui-input-input",
+          type: "number",
+          placeholder: props.placeholder,
+          value: value.value,
+          step: props.step,
+          max: props.max,
+          min: props.min,
+          disabled: Boolean(props.disabled),
+          ref: "inputRef",
+          onInput: handleInput,
+        }),
+      ),
+      h("input", {
+        class: "lui-input-input",
+        type: "text",
+        placeholder: props.placeholder,
+        value: value.value,
+        disabled: Boolean(props.disabled),
+        ref: "inputRef",
+        onInput: handleInput,
+      }),
     );
 
     return h(
       "div",
       { class: rootClass("input", props) },
-      h("div", { class: "lui-area" }, area),
+      h(
+        "div",
+        { class: "lui-area" },
+        h(
+          "div",
+          { class: "lui-input-wrap" },
+          editor,
+          h(
+            Show,
+            { when: () => type === "number" },
+            h(
+              "div",
+              { class: "lui-input-stepper" },
+              h(
+                "div",
+                { class: "lui-input-stepper-half lui-input-stepper-up", onClick: () => step(1) },
+                h("span", { class: "lui-input-arrow lui-input-arrow-up" }),
+              ),
+              h(
+                "div",
+                { class: "lui-input-stepper-half lui-input-stepper-down", onClick: () => step(-1) },
+                h("span", { class: "lui-input-arrow lui-input-arrow-down" }),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   },
 );

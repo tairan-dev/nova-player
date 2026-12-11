@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
+import { h, defineComponent, Show, signal } from "@lumina/framework/core";
 import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
 import { CloseIcon } from "../icons";
 
@@ -53,6 +53,9 @@ export const CloseButton = defineComponent<CloseButtonProps>(
     const height = props.height ?? 16;
     const color = props.color ?? "#ffffffb3";
 
+    /** 插槽节点用函数调用传入，避免 VNode 被编译器当作响应式文本 */
+    const iconSlot = (): VNode | string => props.icon ?? "";
+
     return h(
       "div",
       {
@@ -61,20 +64,24 @@ export const CloseButton = defineComponent<CloseButtonProps>(
           "--width": `${width}px`,
           "--height": `${height}px`,
           "--color": color,
-        } as Record<string, string>,
+        },
         onClick: props.onClick,
       },
       h(
         "div",
         { class: "lui-circle-left" },
-        h("div", { class: "lui-circle-left-bar", style: { "--leftDeg": `${leftDeg()}deg` } as Record<string, string> }),
+        h("div", { class: "lui-circle-left-bar", style: { "--leftDeg": `${leftDeg()}deg` } }),
       ),
       h(
         "div",
         { class: "lui-circle-right" },
-        h("div", { class: "lui-circle-right-bar", style: { "--rightDeg": `${rightDeg()}deg` } as Record<string, string> }),
+        h("div", { class: "lui-circle-right-bar", style: { "--rightDeg": `${rightDeg()}deg` } }),
       ),
-      props.icon ?? CloseIcon(),
+      h(
+        Show,
+        { when: () => Boolean(props.icon), fallback: CloseIcon() },
+        iconSlot(),
+      ),
     );
   },
 );

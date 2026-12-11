@@ -28,6 +28,66 @@ input {
   line-height: 1;
 }
 
+.nova-player-docker {
+  /* ---------------- 播放器固定深色面板主题 ----------------
+   * 播放器面板（设置 / 弹幕设置 / 字幕设置 / 发送栏弹幕设置）始终为深色，
+   * 面板根节点携带播放器既有的 `lui-dark` 主题类；
+   * 组件库只提供通用浅色默认值，深色差异全部收敛在这一处覆盖，
+   * 不在各业务面板里重复「自定义固定值」。
+   */
+  .lui-dark.lui-panel {
+    background: hsla(0, 0%, 8%, 0.9);
+    border: none;
+  }
+
+  .lui-dark {
+    /*
+     * 深色面板不重新声明品牌色，统一从播放器主题变量派生：
+     * 组件库的 .lui-dark 默认会把 --nova-fn-color 固定回蓝色，导致面板内
+     * 按钮 / 滑杆 / 弹幕类型过滤选中态不跟随主题色。这里用更高优先级
+     * 覆盖为 --nova-player-primary-color（默认仍为 #00a1d6，视觉不变）。
+     */
+    --nova-primary-color: var(--nova-player-primary-color, #00a1d6);
+    --nova-fn-color: var(--nova-player-primary-color, #00a1d6);
+    --nova-fn-hover-color: var(--nova-player-primary-color, #00a1d6);
+
+    // 复选框：固定深色面板下文字取纯白（组件库默认取浅色主题变量）
+    .lui-checkbox-name {
+      color: #fff;
+    }
+
+    /**
+     * 复选框图标着色：组件库 icon 内部用 currentColor
+     * （未选中 = currentColor 描边空心方框；选中 = currentColor 实心方框 + 固定白色对勾），
+     * 所以这里覆盖 `color` 而不是 `fill`——给 svg 直接设 fill 会把白色对勾一起染色，
+     * 选中态就会变成“纯白方块、看不到对勾”。
+     */
+    .lui-checkbox-icon {
+      color: #fff;
+    }
+
+    .lui-checkbox:hover {
+      .lui-checkbox-name {
+        color: var(--nova-player-primary-color, #00a1d6);
+      }
+
+      .lui-checkbox-icon {
+        color: var(--nova-player-primary-color, #00a1d6);
+      }
+    }
+
+    // 选中态：主色实心方框 + 白色对勾（优先级高于 hover，悬停时仍保持主色）
+    .lui-checkbox-input:checked + .lui-checkbox-label .lui-checkbox-icon {
+      color: var(--nova-player-primary-color, #00a1d6);
+    }
+
+    // 开关：文字白色
+    .lui-switch-name {
+      color: #fff;
+    }
+  }
+}
+
 .nova-player-docker-minor {
   position: relative;
   width: 100%;
@@ -100,26 +160,6 @@ img {
 
 [hidden] {
   display: none !important;
-}
-
-.common-svg-icon {
-  display: -webkit-inline-box;
-  display: -ms-inline-flexbox;
-  display: inline-flex;
-  height: 100%;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
-  width: 100%;
-
-  svg {
-    height: 100%;
-    -webkit-transition: fill 0.15s ease-in-out;
-    transition: fill 0.15s ease-in-out;
-    width: 100%;
-    // fill: #fff;
-  }
 }
 
 .nova-player-ctrl-btn {
@@ -335,6 +375,33 @@ img {
       margin: 0 auto;
       max-width: 729px;
       padding: 0;
+    }
+  }
+}
+
+/* sendBarPosition="control"：只有发送栏自身带 state-sendbar-in-control 标记时
+ * 才套用以下规则。未配置的宿主（web 默认 sendBarPosition="bottom"）不会命中，
+ * 也不改动全屏/网页全屏已有的样式。 */
+.nova-player-container:has(.nova-player-sending-bar.state-sendbar-in-control) {
+  /* 发送栏已搬走，原发送区只剩一条分隔线，直接让位给视频区 */
+  .nova-player-sending-area {
+    display: none;
+  }
+}
+
+/* 普通窗口的控制栏比全屏矮：不搬运全屏的 34px/73px 尺寸与弹层偏移，
+ * 只让中央槽占满剩余空间，外观沿用 .nova-player-control-bottom 的既有规则 */
+.nova-player-container[data-screen="normal"] {
+  .nova-player-control-bottom-center:has(
+      > .nova-player-sending-bar.state-sendbar-in-control
+    ) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .nova-player-sending-bar.state-sendbar-in-control {
+    .nova-player-video-info {
+      display: none;
     }
   }
 }
@@ -695,6 +762,54 @@ img {
   }
 }
 
+/**
+ * 原生媒体后端（宿主注入 NativeMediaBridge，见 state-native-media）
+ *
+ * 画面由宿主原生子窗口渲染，`<video>` 退化为 DOM 锚点：
+ * - 视频区背景透明，原生子窗口从 Chromium 的「透明缺口」中透出；
+ * - `<video>` 仅保留布局盒（visibility 不参与绘制，但保留尺寸与事件坐标）。
+ *
+ * 宿主页面需保证视频矩形之上的所有祖先节点背景透明（Electron
+ * transparent 窗口 + 背景透明页面），否则原生子窗口会被盖住。
+ */
+.nova-player-container.state-native-media {
+  .nova-player-video-area {
+    background-color: transparent;
+
+    /*
+     * 显式画面比例（4:3 / 16:9）下 wrap 会收缩成画面盒，四周留白落在
+     * 页面层——页面若透明就会直接透出桌面。这里用与 wrap 同尺寸的透明
+     * 伪元素，靠外扩的黑色阴影填满信箱区：中间保持透明让原生子窗口
+     * （在页面内容之下）透出，四周由阴影显示为黑边。
+     * 未设置比例时变量缺省 100%，阴影全部落在视频区外被裁掉。
+     */
+    &::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: var(--nv-native-video-width, 100%);
+      height: var(--nv-native-video-height, 100%);
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 100vmax var(--nova-player-video-bgcolor, #000);
+      pointer-events: none;
+    }
+  }
+
+  .nova-player-video-wrap video {
+    visibility: hidden;
+  }
+
+  /* 原生模式下画面层代替 <video> 占据原来的视频盒：
+   * 只负责布局/尺寸，真正的画面由宿主原生子窗口从透明缺口中透出。 */
+  .nova-player-video-wrap .nova-player-native-layer {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+}
+
 .nova-player-docker-major {
   height: 100%;
   position: relative;
@@ -735,7 +850,9 @@ img {
 .nova-player-container[data-screen="normal"],
 .nova-player-container[data-screen="min"] {
   .nova-player-control-wrap {
-    .nova-player-sending-bar {
+    /* 未配置 sendBarPosition="control" 的发送栏保持原有隐藏行为；
+     * 带标记的发送栏才允许显示在控制栏内 */
+    .nova-player-sending-bar:not(.state-sendbar-in-control) {
       display: none;
     }
   }

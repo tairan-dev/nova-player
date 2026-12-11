@@ -5,13 +5,15 @@
  * 这些面板不是自定义元素，全部挂在根元素内部。
  */
 
-import { For, h, signal } from '@lumina/framework/core';
+import { computed, For, h, signal } from '@lumina/framework/core';
 import type { Signal } from '@lumina/framework/core';
 import type { NovaCodecCandidate, NovaContextMenuAction, NovaContextMenuTarget, NovaLineCandidate, NovaQualityCandidate, NovaVideoInfo } from '../types';
 import type { VNode } from '@lumina/framework/types';
 import { t } from '@lumina/framework/core';
+import { Button as LuiButton, Input as LuiInput, Panel as LuiPanel, Tip as LuiTip } from '@lumina/ui';
+import type { InputApi, PanelApi, TipApi } from '@lumina/ui';
 import { icon, reactive, text } from './helpers';
-import { arrowLeftIcon, arrowRightIcon, playIcon } from '../icons';
+import { arrowLeftIcon, arrowRightIcon } from '../icons';
 
 /** 面板通用 hover 注入。*/
 export interface PanelHoverProps {
@@ -26,41 +28,41 @@ export interface PanelHoverProps {
 /** 清晰度 / 线路面板参数。*/
 export interface QualityPanelProps extends PanelHoverProps {
   open: Signal<boolean>;
-  page: Signal<number>;
   candidates: Signal<NovaQualityCandidate[]>;
   current: Signal<string>;
   lines: Signal<NovaLineCandidate[]>;
   lineCurrent: Signal<string>;
   onSelectQuality: (qn: string) => void;
   onSelectLine: (line: string) => void;
+  /** Panel 挂载后回传 API（根元素在关闭 / 重开面板时重置到第一页）。*/
+  onPanelApi?: (api: PanelApi) => void;
 }
 
-/** 清晰度面板（两页：清晰度 / 线路）。*/
+/** 档位行高：带提示的档位为两行（34 + 2 + 15），否则单行 34。 */
+const qualityOptionHeight = (item: NovaQualityCandidate): number => (item.hint ? 51 : 34);
+
+/** 清晰度页固定开销：增强开关（含上间距 4）+ 底部线路入口 34 + 间隙。 */
+const QUALITY_PAGE_CHROME = 73;
+
+/** 清晰度面板（两页：清晰度 / 线路，容器由 @lumina/ui Panel 渲染）。*/
 export function QualityPanel(props: QualityPanelProps): VNode {
   const enhanceEnabled = signal(true);
+  let panelApi: PanelApi | null = null;
+  /** 翻页统一走组件库 Panel API，内部 current 信号驱动滑动。*/
+  const gotoPage = (index: number): void => {
+    panelApi?.setValue(index);
+  };
   const currentLineLabel = (): string =>
     props.lines.value.find((item) => item.line === props.lineCurrent.value)?.label ?? t('livePlayer.line.main');
+  // Panel 需要显式页面尺寸；按实际内容高度计算，避免带提示的档位把底部入口挤出面板
+  const qualityPageHeight = computed((): number =>
+    props.candidates.value.reduce((sum, item) => sum + qualityOptionHeight(item), 0) + QUALITY_PAGE_CHROME,
+  );
+  const linePageHeight = computed((): number => props.lines.value.length * 34 + 52);
 
   const qualityPage = h(
     'div',
-    {
-      ...reactive({
-        class: (): string =>
-          `nova-live-player-quality-page${props.page.value !== 0 ? ' is-hidden' : ''}`,
-      }),
-    },
-    h(
-      'button',
-      {
-        type: 'button',
-        class: 'nova-live-player-quality-page-head nova-live-player-quality-line-entry',
-        onClick: (): void => {
-          props.page.value = 1;
-        },
-      },
-      h('span', { class: 'nova-live-player-quality-line-label' }, text(currentLineLabel)),
-      icon(arrowRightIcon(), 'nova-live-player-quality-arrow-icon'),
-    ),
+    { class: 'nova-live-player-quality-page nova-live-player-quality-page-main' },
     h(
       'div',
       { class: 'nova-live-player-quality-list' },
@@ -110,23 +112,32 @@ export function QualityPanel(props: QualityPanelProps): VNode {
         h('span', { class: 'nova-live-player-quality-switch-dot' }),
       ),
     ),
+    // 主线入口固定在页面底部：鼠标从列表移动到入口全程停留在面板内，
+    // 无需防抖（对齐 player 设置菜单的 more 按钮位置）。
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'nova-live-player-quality-page-head nova-live-player-quality-page-foot nova-live-player-quality-line-entry',
+        onClick: (): void => {
+          gotoPage(1);
+        },
+      },
+      h('span', { class: 'nova-live-player-quality-line-label' }, text(currentLineLabel)),
+      icon(arrowRightIcon(), 'nova-live-player-quality-arrow-icon'),
+    ),
   );
 
   const linePage = h(
     'div',
-    {
-      ...reactive({
-        class: (): string =>
-          `nova-live-player-quality-page${props.page.value !== 1 ? ' is-hidden' : ''}`,
-      }),
-    },
+    { class: 'nova-live-player-quality-page nova-live-player-quality-page-line' },
     h(
       'button',
       {
         type: 'button',
         class: 'nova-live-player-quality-page-head nova-live-player-quality-back',
         onClick: (): void => {
-          props.page.value = 0;
+          gotoPage(0);
         },
       },
       icon(arrowLeftIcon(), 'nova-live-player-quality-back-icon'),
@@ -168,8 +179,22 @@ export function QualityPanel(props: QualityPanelProps): VNode {
       onMouseleave: (): void => props.onPointerLeave(),
       ...reactive({ hidden: (): boolean => !props.open.value }),
     },
-    qualityPage,
-    linePage,
+    h(
+      LuiPanel,
+      {
+        dark: true,
+        pages: (): Array<{ width: number; height: number }> => [
+          { width: 220, height: qualityPageHeight.value },
+          { width: 220, height: linePageHeight.value },
+        ],
+        onPanelMounted: (api: PanelApi): void => {
+          panelApi = api;
+          props.onPanelApi?.(api);
+        },
+      },
+      qualityPage,
+      linePage,
+    ),
   );
 }
 
@@ -317,16 +342,17 @@ export function InfoPanel(props: InfoPanelProps): VNode {
       { class: 'nova-live-player-info-title' },
       h('span', { class: 'nova-live-player-info-title-text' }, t('livePlayer.info.title')),
       h(
-        'button',
-        {
-          type: 'button',
-          class: 'nova-live-player-info-close',
+        'div',
+        { class: 'nova-live-player-info-close' },
+        h(LuiButton, {
+          type: 'text',
+          dark: true,
+          text: t('livePlayer.common.close'),
           onClick: (): void => {
             props.onPin();
             props.onClose();
           },
-        },
-        t('livePlayer.common.close'),
+        }),
       ),
     ),
     h(
@@ -384,16 +410,17 @@ export function HotkeyPanel(props: HotkeyPanelProps): VNode {
       { class: 'nova-live-player-hotkey-title' },
       h('span', { class: 'nova-live-player-hotkey-title-text' }, t('livePlayer.hotkey.title')),
       h(
-        'button',
-        {
-          type: 'button',
-          class: 'nova-live-player-hotkey-close',
+        'div',
+        { class: 'nova-live-player-hotkey-close' },
+        h(LuiButton, {
+          type: 'text',
+          dark: true,
+          text: t('livePlayer.common.close'),
           onClick: (): void => {
             props.onPin();
             props.onClose();
           },
-        },
-        t('livePlayer.common.close'),
+        }),
       ),
     ),
     h(
@@ -425,6 +452,14 @@ export interface CodecPanelProps extends PanelHoverProps {
 
 /** 视频编码面板。*/
 export function CodecPanel(props: CodecPanelProps): VNode {
+  /**
+   * 编码候选 hover tip：候选的 hint 从常驻小字改为 hover 气泡说明（默认向上）。
+   * Tip 为独立声明式组件，随本面板挂载 / 销毁；不挂 body、不挂控制条。
+   */
+  let tipApi: TipApi | null = null;
+  const tipBoundary = (anchor: HTMLElement): HTMLElement | null =>
+    anchor.closest<HTMLElement>('.nova-live-player-codec-panel');
+
   return h(
     'div',
     {
@@ -439,16 +474,17 @@ export function CodecPanel(props: CodecPanelProps): VNode {
       { class: 'nova-live-player-codec-title' },
       h('span', { class: 'nova-live-player-codec-title-text' }, t('livePlayer.codec.title')),
       h(
-        'button',
-        {
-          type: 'button',
-          class: 'nova-live-player-codec-close',
+        'div',
+        { class: 'nova-live-player-codec-close' },
+        h(LuiButton, {
+          type: 'text',
+          dark: true,
+          text: t('livePlayer.common.close'),
           onClick: (): void => {
             props.onPin();
             props.onClose();
           },
-        },
-        t('livePlayer.common.close'),
+        }),
       ),
     ),
     h(
@@ -467,13 +503,24 @@ export function CodecPanel(props: CodecPanelProps): VNode {
                 props.onPin();
                 props.onSelect(item.codec);
               },
+              // 编码说明从常驻小字改为 hover 气泡：默认向上，clamp 到编码面板，
+              // 无 hint 的候选项不弹气泡。
+              onMouseenter: (event: MouseEvent): void => {
+                if (!item.hint) return;
+                const anchor = event.currentTarget;
+                if (!(anchor instanceof HTMLElement)) return;
+                tipApi?.show(anchor, item.hint, {
+                  placement: 'top',
+                  boundary: tipBoundary(anchor),
+                });
+              },
+              onMouseleave: (): void => tipApi?.hide(),
               ...reactive({
                 class: (): string =>
                   `nova-live-player-codec-option${props.current.value === item.codec ? ' is-selected' : ''}`,
               }),
             },
             h('span', { class: 'nova-live-player-codec-label' }, item.label),
-            item.hint ? h('span', { class: 'nova-live-player-codec-hint' }, item.hint) : null,
           ),
       }),
     ),
@@ -485,6 +532,13 @@ export function CodecPanel(props: CodecPanelProps): VNode {
       },
       t('livePlayer.codec.empty'),
     ),
+    // 面板内浮层提示：独立声明式组件，气泡 fixed 定位，只借用控制栏 tip 动画。
+    h(LuiTip, {
+      dark: true,
+      onTipMounted: (api: TipApi): void => {
+        tipApi = api;
+      },
+    }),
   );
 }
 
@@ -549,13 +603,12 @@ export interface SendBarProps {
 
 /** 弹幕发送条。*/
 export function SendBar(props: SendBarProps): VNode {
-  let inputEl: HTMLInputElement | null = null;
+  let inputApi: InputApi | null = null;
   const submit = (): void => {
-    if (!inputEl) return;
-    const text = inputEl.value.trim();
-    if (!text) return;
-    props.onSubmit(text);
-    inputEl.value = '';
+    const value = inputApi?.getValue().trim() ?? '';
+    if (!value) return;
+    props.onSubmit(value);
+    inputApi?.setValue('');
     props.open.value = false;
   };
   return h(
@@ -564,22 +617,34 @@ export function SendBar(props: SendBarProps): VNode {
       class: 'nova-live-player-send',
       ...reactive({ hidden: (): boolean => !props.open.value }),
     },
-    h('input', {
-      type: 'text',
-      class: 'nova-live-player-send-input',
-      ...reactive({ placeholder: (): string => t('livePlayer.send.placeholder') }),
-      ref: (el: unknown): void => {
-        inputEl = el instanceof HTMLInputElement ? el : null;
-        if (inputEl) inputEl.focus();
-      },
-      onKeydown: (event: KeyboardEvent): void => {
-        if (event.key === 'Enter') submit();
-      },
-    }),
     h(
-      'button',
-      { type: 'button', class: 'nova-live-player-send-button', onClick: submit },
-      t('livePlayer.send.submit'),
+      'div',
+      {
+        class: 'nova-live-player-send-input',
+        onKeydown: (event: KeyboardEvent): void => {
+          if (event.key === 'Enter') submit();
+        },
+        ref: (el: unknown): void => {
+          if (el instanceof HTMLElement) el.querySelector('input')?.focus();
+        },
+      },
+      h(LuiInput, {
+        dark: true,
+        type: 'text',
+        placeholder: t('livePlayer.send.placeholder'),
+        onInputMounted: (api: InputApi): void => {
+          inputApi = api;
+        },
+      }),
+    ),
+    h(
+      'div',
+      { class: 'nova-live-player-send-button' },
+      h(LuiButton, {
+        type: 'blue',
+        text: t('livePlayer.send.submit'),
+        onClick: submit,
+      }),
     ),
   );
 }
@@ -621,9 +686,13 @@ export function ErrorPanel(props: ErrorPanelProps): VNode {
     h('div', { class: 'nova-live-player-error-title' }, t('livePlayer.error.title')),
     h('div', { class: 'nova-live-player-error-message' }, text((): string => props.message.value)),
     h(
-      'button',
-      { type: 'button', class: 'nova-live-player-error-retry', onClick: (): void => props.onRetry() },
-      t('livePlayer.error.retry'),
+      'div',
+      { class: 'nova-live-player-error-retry' },
+      h(LuiButton, {
+        type: 'blue',
+        text: t('livePlayer.error.retry'),
+        onClick: (): void => props.onRetry(),
+      }),
     ),
   );
 }
@@ -641,9 +710,6 @@ export function LoadingView(props: LoadingProps): VNode {
     h('span', { class: 'nova-live-player-loading-ring' }),
   );
 }
-
-/** 关闭按钮使用文本，保留 playIcon 引用避免未使用告警。*/
-export const DECORATIVE_PLAY_ICON = playIcon;
 
 
 

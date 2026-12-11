@@ -7,7 +7,9 @@
   background: #fff;
   overflow: hidden;
 
-  .lui-theme-dark & {
+  .lui-theme-dark &,
+  .lui-dark &,
+  &.lui-dark {
     border: none;
     background: rgba(21, 21, 21, 0.9);
   }

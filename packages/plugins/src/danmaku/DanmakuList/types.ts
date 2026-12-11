@@ -146,6 +146,11 @@ export interface DanmakuListHandlers {
   onBlockUser?: (row: DanmakuListRow) => void;
   /** 举报 */
   onReport?: (row: DanmakuListRow) => void;
+  /**
+   * 撤回（仅本人弹幕行出现撤回按钮；本人行不渲染举报 / 屏蔽）
+   * 视图只派发语义事件，实际删除由插件转发给外部数据源
+   */
+  onRecall?: (row: DanmakuListRow) => void;
   /** 批量屏蔽 */
   onBatchBlock?: (rows: DanmakuListRow[]) => void;
   /** 装填失败点击重试 */
@@ -172,6 +177,19 @@ export interface DanmakuListProps {
   selectable?: boolean;
   /** 交互回调 */
   handlers?: DanmakuListHandlers;
+  /**
+   * 挂载完成回调：回传视图命令 API
+   *
+   * 主要给插件用（例如弹幕设置里的「屏蔽词」入口需要展开列表并切到屏蔽页），
+   * 挂载时同步调用，调用方保存 API 即可。
+   */
+  onMounted?: (api: DanmakuListViewApi) => void;
+}
+
+/** 列表视图命令 API（挂载后回传） */
+export interface DanmakuListViewApi {
+  /** 切换面板菜单（会同时展开折叠面板） */
+  openMenu: (menu: DanmakuMenu) => void;
 }
 
 /** 列表挂载句柄（插件持有，用于数据同步与卸载） */
@@ -180,6 +198,8 @@ export interface DanmakuListViewHandle {
   setList(list: readonly PlayerDanmakuItem[]): void;
   /** 动态更新面板整体高度（px；页面宽屏 / resize 等场景运行时调用） */
   setHeight(height: number): void;
+  /** 切换面板菜单（会展开折叠面板；弹幕设置「屏蔽词」入口使用） */
+  openMenu(menu: DanmakuMenu): void;
   /** 卸载视图并释放节点 */
   dispose(): void;
 }

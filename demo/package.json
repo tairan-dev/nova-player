@@ -15,6 +15,7 @@
     "@lumina/live-player": "workspace:*",
     "@lumina/nova": "workspace:*",
     "@lumina/plugins": "workspace:*",
+    "@lumina/ui": "workspace:*",
     "dashjs": "^5.1.1",
     "hls.js": "link:../packages/plugins/hls"
   },

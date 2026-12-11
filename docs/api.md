@@ -455,43 +455,79 @@ install(player) {
 ### 4.14 插件快捷键注册
 
 播放器仍然负责键盘监听、输入框豁免、修饰键拦截和匹配顺序；
-插件只注册自己的快捷键描述与动作，快捷键面板会自动展示。
+插件只声明自己的快捷键描述与动作，快捷键面板会自动展示。
+
+声明式写法（推荐）：`hotkeys` 是插件的普通属性，不依赖 `install`，
+插件注册时由核心统一写入快捷键注册表，卸载时按插件名自动回收。
 
 ```ts
-install(player) {
-  const dispose = player.registerHotkey({
-    id: "danmaku.gift",
-    plugin: "danmaku",              // 卸载该插件时按来源自动回收
-    name: "G",
-    descKey: "player.ui.hotkey.send_gift",
-    keyMatcher: (e) => e.key === "g" || e.key === "G",
-    when: () => player.hasPlugin("danmaku"),
-    action: () => player.emit("danmaku:gift"),
-  });
-  return () => dispose();
+class GiftPlugin {
+  readonly name = "gift";
+
+  readonly hotkeys = [
+    {
+      id: "gift.send",
+      name: "G",
+      descKey: "player.ui.hotkey.send_gift",
+      binding: { key: "g" }, // 核心生成 keyMatcher；组合键直接写 modifiers
+      when: () => true,
+      action: ({ player }) => player.openPanel?.("gift"),
+    },
+  ];
 }
 ```
 
 | 字段 | 说明 |
 | --- | --- |
 | `id` | 唯一 id，重复注册会覆盖 |
-| `plugin` | 来源插件名，卸载时自动批量回收，面板按来源分组 |
+| `name` / `nameKey` | 面板显示名称；`nameKey` 优先 |
+| `desc` / `descKey` | 功能描述；`descKey` 优先 |
+| `binding` | 声明式按键：`key` / `code` + `ctrl` / `shift` / `alt` / `meta`，可传数组 |
+| `keyMatcher` | 自定义匹配函数（与 `binding` 二选一） |
 | `priority` | 大于 0 时先于内置快捷键匹配，默认排在内置之后 |
 | `when` | 运行时启用条件 |
 | `allowRepeat` | 是否允许长按重复触发，默认 false |
-| `keyMatcher` | 按键匹配函数 |
 | `preventDefault` | 是否阻止浏览器默认行为 |
-| `action` | 命中后执行，签名与内置快捷键一致 |
+| `action({ player, state })` | 命中后执行；命令经播放器端口调用 |
+
+运行时动态注册仍可用 `registerHotkey(reg)`（`reg` 需自带 `keyMatcher`）。
 
 | 方法 | 说明 |
 | --- | --- |
-| `registerHotkey(reg)` | 注册插件快捷键，返回注销函数 |
+| `registerHotkey(reg)` | 运行时注册插件快捷键，返回注销函数 |
 | `getHotkeys()` | 读取内置 + 插件快捷键列表 |
 | `getHotkeyRegistry()` | 快捷键注册表，面板订阅变化用 |
 
 ### 4.15 插件 UI 注册（右键菜单 / 面板）
 
-插件通过播放器注册右键菜单项与面板，播放器负责合并排序、提供宿主层与卸载回收。
+菜单项支持声明式写法（推荐）：`menuItems` 与 `hotkeys` 一样是普通属性，
+插件注册时写入 UI 注册表，卸载自动回收。
+
+```ts
+class ColorPlugin {
+  readonly name = "color";
+
+  readonly menuItems = [
+    {
+      id: "color.settings",
+      position: 20,
+      label: "视频色彩调整",
+      onSelect: ({ player }) => player.openPanel?.("color"),
+    },
+  ];
+}
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `position` | 分组位置，小的在前 |
+| `order` | 同一位置内的顺序，默认 0 |
+| `label` / `labelKey` | 菜单文案；`labelKey` 优先 |
+| `separatorBefore` | 是否在该项前插入分隔线 |
+| `visible` | 运行时可见条件 |
+| `onSelect({ player, state })` | 点击回调 |
+
+面板与需要动态注册的菜单项仍通过播放器命令式注册：
 
 ```ts
 install(player) {
@@ -518,7 +554,7 @@ install(player) {
 
 | 方法 | 说明 |
 | --- | --- |
-| `registerMenuItem(reg)` | 注册右键菜单项，`position` 小的在前，同位置按注册先后 |
+| `registerMenuItem(reg)` | 注册右键菜单项，`position` 小的在前，同位置按 `order`、再按注册先后 |
 | `registerPanel(reg)` | 注册插件面板，首次 `openPanel` 时挂载到面板宿主层 |
 | `openPanel(id)` / `closePanel(id)` | 打开 / 关闭插件面板 |
 | `getMenuItems()` | 读取插件注册的菜单项（内置项由 UI 层合并） |
@@ -526,21 +562,26 @@ install(player) {
 
 面板容器由播放器提供，内容、样式和显隐由插件自己管理；插件卸载时注册项与已挂载面板自动回收。
 
-### 4.16 声明式 UI 贡献（发送栏 / 控件位）
+### 4.16 声明式插槽（插件 UI 统一入口）
 
-`uiContributions` 是插件的普通属性（不依赖 `install`）：SSR 阶段即可被播放器读取并渲染，
-水合前后 DOM 一致。播放器只提供区域与宿主 props，视图组件由插件决定。
+插件通过一个 `slots` 数组声明全部 UI：区域挂载、控制栏替换、开发者可覆盖的扩展位
+都用同一种结构表达。`slots` 是普通属性（不依赖 `install`），SSR 阶段即可被读取。
 
 ```ts
-class SubtitlePlugin {
-  readonly name = "subtitle";
+class DanmakuPlugin {
+  readonly name = "danmaku";
 
-  readonly uiContributions = [
+  readonly slots = [
     {
-      id: "subtitle.menu",
-      region: "controls.right",
-      slot: "subtitle", // 接管右侧控制栏的内置 subtitle 控件位
-      render: (host) => h(SubtitleMenu, host as SubtitleMenuProps),
+      id: "plugin.danmaku.sendbar",
+      slot: "controls.sendbar",
+      content: (ctx) => h(SendBar, ctx.props),
+    },
+    {
+      id: "plugin.danmaku.layer",
+      slot: "video.overlay",
+      order: 20,
+      content: (ctx) => h(DanmakuLayer, { player: ctx.player }),
     },
   ];
 }
@@ -548,19 +589,38 @@ class SubtitlePlugin {
 
 | 字段 | 说明 |
 | --- | --- |
-| `region` | `controls.sendbar`（发送栏）/ `controls.right`（右侧控制栏） |
-| `slot` | 仅 `controls.right`：接管的内置控件键（如 `subtitle`），保持原位置 |
-| `render(host)` | 播放器传入宿主 props（状态 / 事件 / 播放器端口），插件返回视图 |
+| `id` | 插件插槽 id（`plugin.<插件名>.<用途>`），同时是开发者覆盖目标 |
+| `slot` | 挂载区域（区域 id / 其它插件 id）；替换模式下仅作语义标注 |
+| `order` | 同一区域内的排序权重，小的在前 |
+| `replace` | 接管某个原生控制键（`subtitle` / `flac` / `volume` 等） |
+| `replacePanel` | `custom`（默认）整钮接管；`native` 只替换图标 / 结果区，保留原生面板 |
+| `content` | 默认内容；`(ctx) => VNode`，`ctx` 含 `player` / `state` / 宿主 `props` |
+
+开发者覆盖：`ui.slots` 条目的 `slot` 等于插件插槽 id 时，插件默认 `content` 不渲染，
+改用开发者内容，位置 / `order` / 替换模式沿用插件项。
+
+```ts
+ui: {
+  slots: [
+    {
+      id: "app.dm-sendbar",
+      slot: "plugin.danmaku.sendbar",
+      content: (ctx) => h(AppSendBar, { player: ctx.player }),
+    },
+  ],
+}
+```
 
 | 方法 | 说明 |
 | --- | --- |
-| `getPluginUiContribution(region, slot?)` | 读取首个匹配的贡献；未命中时核心渲染内置实现 |
+| `getEffectiveSlots()` | 开发者 + 插件 + 运行时插槽合并后的有效快照（含覆盖关系） |
+| `defineSlot(item)` | 运行时声明插件插槽，返回撤销函数（动态注册入口） |
 
-发送栏在嵌入式场景无插件贡献时仍回落内置 `SendBar`；字幕菜单无插件贡献时回落内置
-`SubtitleMenu`（并按其插件标志隐藏，行为与迁移前一致）。
+控制栏替换与 `ui.slots` 的既有写法完全同语义；`native` 替换由按钮内部通过
+`createReplaceResolver` 消费，`custom` 替换由控制栏整钮接管，开发者条目优先于插件条目。
 
-发送栏设置面板通过 `SendBarProps.settings` 渲染插槽提供（入参为 `{ onMounted }`，
-用于收起时复位）：DanmakuPlugin 提供内置 `DmSetting`，无插件时发送栏回落同一面板。
+> 旧版 `uiContributions`（`region + slot + render`）仍保留读取兼容，但已标注废弃；
+> 内置插件全部迁移到 `slots`。
 
 ### 4.17 设置面板分区
 
@@ -1484,6 +1544,17 @@ player.progress.setEnergy(energy);
 player.registerPlugin(TopPlugin(...));
 player.registerPlugin(DanmakuPlugin(...));
 ```
+
+插件的声明式 `slots` 会参与 SSR 直出（如弹幕发送栏、字幕菜单），但插件样式在 Node 端不会自动注入。
+应用需要把 `@lumina/plugins/ssr` 导出的首屏样式内联到 `<head>`，否则首屏插槽内容无样式：
+
+```ts
+import { danmakuSsrCss, subtitleSsrCss } from "@lumina/plugins/ssr";
+
+<style data-ssr-plugin-css innerHTML={[danmakuSsrCss, subtitleSsrCss].join("\n")} />;
+```
+
+浏览器端 `install()` 仍通过 `injectPluginStyle` 注入完整插件样式（含弹幕画面层），两者互不影响。
 
 Demo 提供两个启动入口：
 

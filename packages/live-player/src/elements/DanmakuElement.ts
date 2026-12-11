@@ -256,5 +256,6 @@ function toPluginItem(
     color: item.color ?? defaultColor,
     uid: item.uid,
     userName: item.uname,
+    isUp: item.isUp,
   };
 }

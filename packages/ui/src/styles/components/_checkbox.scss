@@ -5,41 +5,40 @@
   display: inline-flex;
   position: relative;
   cursor: pointer;
+  /*
+   * 图标颜色变量
+   *
+   * 图标 SVG 用 inline style 写 `color: var(--lui-checkbox-icon-color, 兜底色)`：
+   * 这里按状态改变量即可换色（悬停 / 选中 / 禁用 / 深色），
+   * 而旧版内联样式表没有这个变量时会退回图标自带的兜底色，
+   * 不会出现「白底看不到勾」。
+   */
+  --lui-checkbox-icon-color: #ccd0d7;
 
-  .lui-theme-dark & {
+  .lui-theme-dark &,
+  .lui-dark &,
+  &.lui-dark {
+    --lui-checkbox-icon-color: #fff;
+
     .lui-checkbox-name {
       color: #fff;
-    }
-
-    .lui-checkbox-icon {
-      svg {
-        fill: #fff;
-      }
     }
   }
 
   &.lui-disabled,
   &.lui-disabled:hover {
+    --lui-checkbox-icon-color: #{$gray-dark};
+
     .lui-checkbox-name {
       color: $gray-dark !important;
-    }
-
-    .lui-checkbox-icon {
-      svg {
-        fill: $gray-dark !important;
-      }
     }
   }
 
   &:hover {
+    --lui-checkbox-icon-color: #{$main-color};
+
     .lui-checkbox-name {
       color: $main-color;
-    }
-
-    .lui-checkbox-icon {
-      svg {
-        fill: $main-color;
-      }
     }
   }
 
@@ -57,9 +56,7 @@
     &:checked {
       &+.lui-checkbox-label {
         .lui-checkbox-icon {
-          svg {
-            fill: $main-color;
-          }
+          --lui-checkbox-icon-color: #{$main-color};
         }
 
         .lui-checkbox-icon-default {
@@ -96,10 +93,12 @@
     margin-right: 4px;
     vertical-align: middle;
     font-size: 0;
+    // 颜色由图标 svg 的 inline style(var(--lui-checkbox-icon-color)) 决定，
+    // 这里只保留尺寸与过渡（颜色过渡跟随 svg 的 transition）
+    @include transition(opacity 0.2s);
 
     svg {
       vertical-align: top;
-      fill: #ccd0d7;
       @include transition(all 0.2s);
     }
   }

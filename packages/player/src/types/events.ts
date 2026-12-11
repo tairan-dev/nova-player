@@ -9,6 +9,7 @@
 import type { TypedEventBus } from '@lumina/framework/core/eventBus';
 import type { QualityLevel } from './streamPlugin';
 import type { DisplayMode } from './player';
+import type { MediaSurface } from './mediaSurface';
 import type {
   SubtitleAiStatusPayload,
   SubtitleItem,
@@ -144,9 +145,9 @@ export type PlayerEventMap = {
 
   // 生命周期事件
   ready: undefined;
-  mounted: { container?: HTMLElement; video?: HTMLVideoElement; sendingArea?: HTMLElement };
+  mounted: { container?: HTMLElement; video?: HTMLVideoElement; sendingArea?: HTMLElement; media?: MediaSurface };
   /** 插件约定的挂载事件名（兼容旧插件） */
-  'player:mounted': { container?: HTMLElement; video?: HTMLVideoElement; sendingArea?: HTMLElement };
+  'player:mounted': { container?: HTMLElement; video?: HTMLVideoElement; sendingArea?: HTMLElement; media?: MediaSurface };
   destroy: undefined;
 
   // 弹幕相关事件

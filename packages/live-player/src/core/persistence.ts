@@ -14,6 +14,8 @@ export interface PersistedSettings {
   volume?: number;
   /** 是否静音。 */
   muted?: boolean;
+  /** 音量均衡档位：0 关闭 / 1 标准 / 2 高动态。 */
+  loudness?: number;
   /** 清晰度 qn。 */
   quality?: string;
   /** 线路标识。 */
@@ -86,6 +88,11 @@ const sanitize = (raw: Partial<PersistedSettings>): PersistedSettings => {
   const result: PersistedSettings = {};
   if (raw.volume !== undefined) result.volume = clampNumber(raw.volume, 0, 100, 100);
   if (raw.muted !== undefined) result.muted = Boolean(raw.muted);
+  // 音量均衡只允许 0/1/2 三档，越界值回退为「关闭」
+  if (raw.loudness !== undefined) {
+    const loudness = Number(raw.loudness);
+    result.loudness = loudness === 1 || loudness === 2 ? loudness : 0;
+  }
   if (typeof raw.quality === 'string' && raw.quality) result.quality = raw.quality;
   if (typeof raw.line === 'string' && raw.line) result.line = raw.line;
   if (typeof raw.codec === 'string' && raw.codec) result.codec = raw.codec;

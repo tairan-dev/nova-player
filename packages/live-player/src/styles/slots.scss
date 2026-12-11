@@ -1,0 +1,39 @@
+/**
+ * 锚点插槽相关样式。
+ *
+ * 插槽内容直接挂进原生区域元素（不创建包装 DOM），
+ * 播放器只提供区域与层级，内容的定位 / 显隐 / 皮肤由内容自行控制：
+ * - 顶部栏容器不拦截指针事件，内容需要自己开启；
+ * - 控制栏 center 是原生布局锚点，仅负责 flex 对齐。
+ */
+
+.nova-live-player-top {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 15;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.nova-live-player-control-center {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.nova-live-player-plugin-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}

@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent, signal, onEffect, useTemplateRef } from "@lumina/framework/core";
+import { h, defineComponent, For, signal, onEffect, useTemplateRef } from "@lumina/framework/core";
 import type { ComponentLifecycle } from "@lumina/framework/types";
 import { rootClass, type UiOption } from "../shared";
 import { ChevronDownIcon } from "../icons";
@@ -76,10 +76,17 @@ export const Select = defineComponent<SelectProps>(
       open.value = next;
     };
 
+    /** 受控同步用：只写内部状态，不向外回调（点选列表项才触发 onChange） */
     const setValue = (value: string | number): void => {
       if (props.disabled) return;
       current.value = value;
       setOpen(false);
+    };
+
+    /** 用户点选列表项：写状态并向外回调 */
+    const choose = (value: string | number): void => {
+      if (props.disabled) return;
+      setValue(value);
       props.onChange?.(value);
     };
 
@@ -152,26 +159,29 @@ export const Select = defineComponent<SelectProps>(
                     : undefined,
                   ref: "listRef",
                 },
-                ...items.map((item) =>
-                  h(
-                    "li",
-                    {
-                      class: [
-                        "lui-select-item",
-                        {
-                          "lui-select-item-disabled": Boolean(item.disabled),
-                          "lui-select-item-active": item.value === current.value,
+                h(For, {
+                  each: () => props.items ?? [],
+                  key: (item: UiOption) => String(item.value),
+                  render: (item: UiOption) =>
+                    h(
+                      "li",
+                      {
+                        class: [
+                          "lui-select-item",
+                          {
+                            "lui-select-item-disabled": Boolean(item.disabled),
+                            "lui-select-item-active": item.value === current.value,
+                          },
+                          item.className ?? "",
+                        ],
+                        "data-value": item.value,
+                        onClick: () => {
+                          if (!item.disabled) choose(item.value);
                         },
-                        item.className ?? "",
-                      ],
-                      "data-value": item.value,
-                      onClick: () => {
-                        if (!item.disabled) setValue(item.value);
                       },
-                    },
-                    item.name,
-                  ),
-                ),
+                      () => item.name,
+                    ),
+                }),
               ),
             ),
           ),

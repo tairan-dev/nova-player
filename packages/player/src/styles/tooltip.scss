@@ -91,6 +91,16 @@
   }
 }
 
+.nova-player-contextmenu > li.nova-player-contextmenu-separator {
+  background: hsla(0, 0%, 100%, 0.12);
+  cursor: default;
+  height: 1px;
+  line-height: 0;
+  margin: 4px 0;
+  padding: 0;
+  pointer-events: none;
+}
+
 .nova-player-contextmenu.nova-player-active {
   opacity: 1;
   visibility: visible;

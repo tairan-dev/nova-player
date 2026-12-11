@@ -7,10 +7,13 @@
 
 import { h, signal, t } from '@lumina/framework/core';
 import type { Signal } from "@lumina/framework/core";
+import { Tip as LuiTip } from '@lumina/ui';
+import type { TipApi } from '@lumina/ui';
 import { danmakuIcon, danmakuOffIcon, danmakuSettingIcon, exitFullscreenIcon, exitMiniIcon, exitWebscreenIcon, fullscreenIcon, miniIcon, mutedIcon, pauseIcon, playIcon, refreshIcon, sendIcon, volumeIcon, webscreenIcon } from "../icons";
 import type { NovaControlAction, NovaPanelName, NovaScreenMode } from "../types";
 import type { LiveTimerRegistry } from "../core/timers";
 import type { VNode } from "@lumina/framework/types";
+import type { RegionSlotId } from "@lumina/nova";
 import { NovaLiveUiElement } from "./base";
 import { icon, reactive, text } from "../ui/helpers";
 
@@ -25,6 +28,10 @@ export interface ControlBarProps {
   muted: Signal<boolean>;
   /** 音量 0-100。 */
   volume: Signal<number>;
+  /** 音量均衡档位：0 关闭 / 1 标准 / 2 高动态。 */
+  loudness: Signal<number>;
+  /** 音量均衡档位变更回调（宿主负责状态 / 持久化 / 事件）。 */
+  onLoudness: (loudness: number) => void;
   /** 弹幕开关。 */
   danmakuOn: Signal<boolean>;
   /** 是否已安装弹幕插件（未安装时弹幕入口禁用并 Toast 提示）。 */
@@ -131,10 +138,23 @@ export class NovaLivePlayerControlBarElement extends NovaLiveUiElement {
   /** 音量浮层显示状态（实例级，重建视图不会丢失）。 */
   private readonly volumeOpen = signal(false);
 
+  /** 原生区域锚点元素（插槽内容直接挂进控件区既有元素，不创建包装 DOM）。 */
+  private readonly slotContainers = new Map<RegionSlotId, HTMLElement>();
+
   /** 注入信号与回调并重建视图。 */
   public bind(props: ControlBarProps): void {
     this.props = props;
     this.remountView();
+  }
+
+  /**
+   * 获取区域插槽容器（由根元素挂载插槽内容）。
+   *
+   * @param region - 区域 id。
+   * @returns 容器元素；区域尚未渲染时返回 null。
+   */
+  public getSlotContainer(region: RegionSlotId): HTMLElement | null {
+    return this.slotContainers.get(region) ?? null;
   }
 
   /**
@@ -147,6 +167,7 @@ export class NovaLivePlayerControlBarElement extends NovaLiveUiElement {
    */
   protected onDisconnect(): void {
     this.volumeOpen.value = false;
+    this.slotContainers.clear();
   }
 
   /** 显示音量浮层，并清除可能存在的隐藏计时器。 */
@@ -189,22 +210,20 @@ export class NovaLivePlayerControlBarElement extends NovaLiveUiElement {
         { class: "nova-live-player-control-area" },
         h(
           "div",
-          { class: "nova-live-player-control-left" },
+          {
+            class: "nova-live-player-control-left",
+            ref: (el: unknown): void => {
+              if (el instanceof HTMLElement) this.slotContainers.set("controls.left.end", el);
+              else this.slotContainers.delete("controls.left.end");
+            },
+          },
           ...LEFT_ACTIONS.map((action) =>
             this.renderButton(action, props, action === "toggle-mute"),
           ),
         ),
         h(
           "div",
-          {
-            class:
-              "nova-live-player-control-time nova-live-player-control-tip-wrap",
-          },
-          h(
-            "span",
-            { class: "nova-live-player-control-time-label" },
-            text((): string => t("livePlayer.info.liveDuration")),
-          ),
+          { class: "nova-live-player-control-time nova-live-player-control-tip-wrap" },
           h(
             "span",
             { class: "nova-live-player-control-time-value" },
@@ -218,7 +237,28 @@ export class NovaLivePlayerControlBarElement extends NovaLiveUiElement {
         ),
         h(
           "div",
-          { class: "nova-live-player-control-right" },
+          {
+            class: "nova-live-player-control-center",
+            ref: (el: unknown): void => {
+              if (el instanceof HTMLElement) this.slotContainers.set("controls.center", el);
+              else this.slotContainers.delete("controls.center");
+            },
+          },
+        ),
+        h(
+          "div",
+          {
+            class: "nova-live-player-control-right",
+            ref: (el: unknown): void => {
+              if (el instanceof HTMLElement) {
+                this.slotContainers.set("controls.right.start", el);
+                this.slotContainers.set("controls.right.end", el);
+              } else {
+                this.slotContainers.delete("controls.right.start");
+                this.slotContainers.delete("controls.right.end");
+              }
+            },
+          },
           ...RIGHT_ACTIONS.map((action) => this.renderButton(action, props, false)),
         ),
       ),
@@ -495,6 +535,29 @@ export class NovaLivePlayerControlBarElement extends NovaLiveUiElement {
       const ratio = 1 - (clientY - rect.top) / rect.height;
       props.onVolume(Math.max(0, Math.min(100, Math.round(ratio * 100))));
     };
+    /**
+     * 音量均衡三档（展示顺序：标准 / 高动态 / 关闭；value 约定 1 / 2 / 0，与点播一致）。
+     * 三档用原生按钮承载，按钮自身即 tip 锚点，避免侵入组件库 Radio 内部结构；
+     * 类名沿用 lui 风格，视觉由 control-bar.scss 作用域内定义。
+     */
+    const loudnessOptions: ReadonlyArray<{
+      value: number;
+      nameKey: string;
+      tipKey: string;
+    }> = [
+      { value: 1, nameKey: 'livePlayer.settings.loudness.standard', tipKey: 'livePlayer.tooltip.loudness.standard' },
+      { value: 2, nameKey: 'livePlayer.settings.loudness.dynamic', tipKey: 'livePlayer.tooltip.loudness.dynamic' },
+      { value: 0, nameKey: 'livePlayer.settings.loudness.off', tipKey: 'livePlayer.tooltip.loudness.off' },
+    ];
+
+    /**
+     * 音量均衡 hover tip：Tip 为独立声明式组件，挂在音量浮层 VNode 内，
+     * 随浮层一起挂载 / 销毁；气泡 fixed 定位、默认向上、clamp 到音量浮层。
+     */
+    let tipApi: TipApi | null = null;
+    const tipBoundary = (anchor: HTMLElement): HTMLElement | null =>
+      anchor.closest<HTMLElement>('.nova-live-player-volume');
+
     return h(
       "div",
       {
@@ -550,6 +613,47 @@ export class NovaLivePlayerControlBarElement extends NovaLiveUiElement {
           }),
         }),
       ),
+      // 音量均衡分区：标题 + 三档按钮；每档 hover 显示说明 tip（默认向上）。
+      h(
+        "div",
+        { class: "nova-live-player-volume-loudness" },
+        h("div", { class: "nova-live-player-volume-loudness-title" }, t('livePlayer.settings.loudness.title')),
+        h(
+          "div",
+          { class: "nova-live-player-volume-loudness-options" },
+          ...loudnessOptions.map((opt) =>
+            h(
+              "button",
+              {
+                type: "button",
+                'data-value': String(opt.value),
+                ...reactive({
+                  class: (): string =>
+                    `nova-live-player-volume-loudness-option${props.loudness.value === opt.value ? ' is-active' : ''}`,
+                }),
+                onClick: (): void => props.onLoudness(opt.value),
+                onMouseenter: (event: MouseEvent): void => {
+                  const anchor = event.currentTarget;
+                  if (!(anchor instanceof HTMLElement)) return;
+                  tipApi?.show(anchor, t(opt.tipKey), {
+                    placement: 'top',
+                    boundary: tipBoundary(anchor),
+                  });
+                },
+                onMouseleave: (): void => tipApi?.hide(),
+              },
+              t(opt.nameKey),
+            ),
+          ),
+        ),
+      ),
+      // 面板内浮层提示：独立声明式组件，气泡 fixed 定位，只借用控制栏 tip 动画。
+      h(LuiTip, {
+        dark: true,
+        onTipMounted: (api: TipApi): void => {
+          tipApi = api;
+        },
+      }),
     );
   }
 }

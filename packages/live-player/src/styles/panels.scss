@@ -227,11 +227,12 @@
 }
 
 .nova-live-player-codec-close {
-  border: 0;
-  background-color: transparent;
-  color: #9499a0;
-  font-size: 12px;
-  cursor: pointer;
+  .lui-area {
+    min-width: 0;
+    padding: 0;
+    color: #9499a0;
+    font-size: 12px;
+  }
 }
 
 .nova-live-player-codec-list {
@@ -343,11 +344,12 @@
 }
 
 .nova-live-player-info-close {
-  border: 0;
-  background-color: transparent;
-  color: #9499a0;
-  font-size: 12px;
-  cursor: pointer;
+  .lui-area {
+    min-width: 0;
+    padding: 0;
+    color: #9499a0;
+    font-size: 12px;
+  }
 }
 
 .nova-live-player-info-body {
@@ -421,7 +423,7 @@
 }
 
 .nova-live-player-info-chart-line-buffer {
-  stroke: #00aeec;
+  stroke: var(--nova-primary-color);
 }
 
 .nova-live-player-info-chart-line-dropped {
@@ -449,11 +451,12 @@
 }
 
 .nova-live-player-hotkey-close {
-  border: 0;
-  background-color: transparent;
-  color: #9499a0;
-  font-size: 12px;
-  cursor: pointer;
+  .lui-area {
+    min-width: 0;
+    padding: 0;
+    color: #9499a0;
+    font-size: 12px;
+  }
 }
 
 .nova-live-player-hotkey-body {

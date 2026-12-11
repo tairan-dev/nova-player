@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent, signal, useTemplateRef } from "@lumina/framework/core";
+import { h, defineComponent, signal, Show, onEffect, useTemplateRef } from "@lumina/framework/core";
 import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 
@@ -35,11 +35,10 @@ export const Switch = defineComponent<SwitchProps>(
     const checked = signal<boolean>(Boolean(props.value));
     const inputRef = useTemplateRef<HTMLInputElement>(lifecycle, "inputRef");
 
+    /** 受控同步用：只写内部状态，不向外回调（用户点击才触发 onChange） */
     const setValue = (value: boolean): void => {
       if (props.disabled) return;
       checked.value = value;
-      if (inputRef.value) inputRef.value.checked = value;
-      props.onChange?.(value);
     };
 
     const handleChange = (event: Event): void => {
@@ -48,8 +47,16 @@ export const Switch = defineComponent<SwitchProps>(
       props.onChange?.(checked.value);
     };
 
+    /** 圆点内容支持 VNode / 文本，用函数调用传入避免被当作响应式文本 */
+    const contentSlot = (): VNode | string => props.content ?? "";
+
+    /** 选中状态同步 DOM：统一走 onEffect，不再在命令式 API 里手动赋值 */
+    onEffect(lifecycle, (): void => {
+      const input = inputRef.value;
+      if (input && input.checked !== checked.value) input.checked = checked.value;
+    });
+
     lifecycle.onMounted = (): void => {
-      if (inputRef.value) inputRef.value.checked = checked.value;
       lifecycle.emit?.("switchMounted", {
         setValue,
         getValue: () => checked.value,
@@ -76,17 +83,17 @@ export const Switch = defineComponent<SwitchProps>(
           h(
             "span",
             { class: "lui-switch-name" },
-            props.name ?? "",
-            props.redDot ? h("span", { class: "lui-switch-reddot" }) : null,
+            () => props.name ?? "",
+            h(
+              Show,
+              { when: () => Boolean(props.redDot) },
+              h("span", { class: "lui-switch-reddot" }),
+            ),
           ),
           h(
             "span",
             { class: "lui-switch-body" },
-            h(
-              "span",
-              { class: "lui-switch-dot" },
-              h("span", null, props.content ?? ""),
-            ),
+            h("span", { class: "lui-switch-dot" }, h("span", null, contentSlot())),
           ),
         ),
       ),

@@ -40,7 +40,7 @@ describe("mountRegionSlots 内容类型", () => {
       },
     ];
 
-    const cleanup = mountRegionSlots(slots, [], "video.overlay", container, ctx);
+    const cleanup = mountRegionSlots(slots, "video.overlay", container, ctx);
 
     expect(container.innerHTML).toBe(
       "<i>vnode</i><span>native</span><b>html</b>text<u>custom</u>",
@@ -62,12 +62,11 @@ describe("mountRegionSlots 内容类型", () => {
       },
     ];
 
-    mountRegionSlots(slots, [], "controls.right.start", container, null);
+    mountRegionSlots(slots, "controls.right.start", container, null);
     expect(container.childNodes.length).toBe(0);
 
     const cleanup = mountRegionSlots(
       slots,
-      [],
       "controls.right.start",
       container,
       ctx,
@@ -92,7 +91,6 @@ describe("mountRegionSlots 内容类型", () => {
           },
         },
       ],
-      [],
       "top.end",
       container,
       ctx,
@@ -114,7 +112,6 @@ describe("mountRegionSlots 内容类型", () => {
         { id: "a", slot: "controls.right.start", content: "<b>A</b>" },
         { id: "b", slot: "controls.right.start", content: "<i>B</i>" },
       ],
-      [],
       "controls.right.start",
       container,
       ctx,
@@ -167,7 +164,6 @@ describe("mountRegionSlots 内容类型", () => {
           content: "<b>X</b>",
         },
       ],
-      [],
       "controls.right.end",
       container,
       ctx,
@@ -227,6 +223,7 @@ describe("渲染期替换：replace 目标不渲染", () => {
         id: "custom-volume",
         slot: "controls.right.start",
         replace: "volume",
+        replacePanel: "native",
         content: h("span", { class: "custom-volume" }, "vol"),
       },
     ];
@@ -251,12 +248,25 @@ describe("渲染期替换：replace 目标不渲染", () => {
     const literal = document.createElement("em");
     literal.textContent = "node";
     const slots: SlotEntry[] = [
-      { id: "node", slot: "controls.right.start", replace: "pip", content: literal },
-      { id: "html", slot: "controls.right.start", replace: "wide", content: "<u>html</u>" },
+      {
+        id: "node",
+        slot: "controls.right.start",
+        replace: "pip",
+        replacePanel: "native",
+        content: literal,
+      },
+      {
+        id: "html",
+        slot: "controls.right.start",
+        replace: "wide",
+        replacePanel: "native",
+        content: "<u>html</u>",
+      },
       {
         id: "mount",
         slot: "controls.right.start",
         replace: "full",
+        replacePanel: "native",
         content: {
           mount(target) {
             target.appendChild(document.createElement("i"));

@@ -9,10 +9,28 @@ Lumina 响应式组件库：从 B 站 nano 播放器产物中的 **nano-ui**（�
 
 ## 安装 / 使用
 
+### 按需引入（推荐）
+
+每个组件都有独立的 JS 入口与独立 CSS（CSS 自带主题变量 + 基础布局，单独引入即可）：
+
+```ts
+import { Button } from "@lumina/ui/components/Button";
+import "@lumina/ui/components/Button/style.css";
+
+// 或一次引入多个独立组件
+import { Checkbox } from "@lumina/ui/components/Checkbox";
+import "@lumina/ui/components/Checkbox/style.css";
+```
+
+### 全量引入
+
 ```ts
 import { Button, Checkbox, Slider, Select } from "@lumina/ui";
-import "@lumina/ui/style.css"; // 或按需引入 src/styles/index.scss
+import "@lumina/ui/style.css"; // 全量样式（等价于全部独立 CSS 之和）
 ```
+
+产物中 `@lumina/framework` 始终作为 external 保留，不会被打进组件包；按组件引入时只会加载
+该组件文件及其依赖的 `dist/shared.js` / `dist/icons.js` 小模块。
 
 组件都是 `defineComponent` 结果，可直接用 `h()` 组合，也可交给 `mount` / SSR 渲染：
 
@@ -101,7 +119,22 @@ src/
     components/_*.scss    # 每个组件一个嵌套 SCSS
 demo/                     # 组件测试页（模拟数据）
 scripts/smoke*.mjs        # SSR / happy-dom 挂载冒烟
+scripts/build-styles.mjs  # 每组件独立 CSS + 全量 style.css 构建
 ```
+
+### 产物结构（按需引入）
+
+```
+dist/
+  index.js / index.d.ts          # 聚合入口（re-export barrel，可 tree-shaking）
+  components/Button.js           # 每个组件一个独立 JS（preserveModules）
+  components/Button.d.ts         # 对应类型
+  components/Button.css          # 每个组件一个独立 CSS（变量 + base + 组件规则）
+  shared.js / icons.js           # 组件共享的小模块
+  style.css                      # 全量样式（兼容旧用法）
+```
+
+`dist/components/*.js` 中只保留 `@lumina/framework/*` 的 import，框架代码不外打包。
 
 ## 开发
 
@@ -109,8 +142,11 @@ scripts/smoke*.mjs        # SSR / happy-dom 挂载冒烟
 # 组件测试页（Vite dev server，默认 8687）
 pnpm --filter @lumina/ui run dev
 
-# 构建（tsc + vite lib + sass 产物）
+# 构建（tsc + vite lib 按模块产出 + 每组件 CSS）
 pnpm --filter @lumina/ui run build
+# 只构建 JS / 只构建样式
+pnpm --filter @lumina/ui run build:js
+pnpm --filter @lumina/ui run build:styles
 
 # 冒烟
 pnpm --filter @lumina/ui run smoke

@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
+import { h, defineComponent, For, Show, signal } from "@lumina/framework/core";
 import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
 import { rootClass, type UiOption } from "../shared";
 
@@ -48,6 +48,46 @@ export const Tabs = defineComponent<TabsProps>(
       } satisfies TabsApi);
     };
 
+    /** 头部：dropdown 形态不渲染普通标签栏 */
+    const header = h(
+      Show,
+      { when: () => type !== "dropdown" },
+      h(For, {
+        each: () => props.items ?? [],
+        key: (item: UiOption) => String(item.value),
+        render: (item: UiOption) =>
+          h(
+            "div",
+            {
+              class: [
+                "lui-tabs-header-item",
+                { "lui-tabs-header-item-active": item.value === current.value },
+              ],
+              "data-value": item.value,
+              onClick: () => setValue(item.value),
+            },
+            () => item.name,
+          ),
+      }),
+    );
+
+    /** 内容区：每个 tab 一个主体容器 */
+    const body = h(For, {
+      each: () => props.items ?? [],
+      key: (item: UiOption) => String(item.value),
+      render: (item: UiOption, index: number) =>
+        h(
+          "div",
+          {
+            class: [
+              "lui-tabs-body-item",
+              { "lui-tabs-body-item-active": item.value === current.value },
+            ],
+          },
+          props.renderBody?.(item, index) ?? null,
+        ),
+    });
+
     return h(
       "div",
       { class: rootClass("tabs", props) },
@@ -57,42 +97,8 @@ export const Tabs = defineComponent<TabsProps>(
         h(
           "div",
           { class: "lui-tabs-wrap" },
-          h(
-            "div",
-            { class: "lui-tabs-header" },
-            ...(type === "dropdown"
-              ? []
-              : items.map((item) =>
-                  h(
-                    "div",
-                    {
-                      class: [
-                        "lui-tabs-header-item",
-                        { "lui-tabs-header-item-active": item.value === current.value },
-                      ],
-                      "data-value": item.value,
-                      onClick: () => setValue(item.value),
-                    },
-                    item.name,
-                  ),
-                )),
-          ),
-          h(
-            "div",
-            { class: "lui-tabs-body" },
-            ...items.map((item, index) =>
-              h(
-                "div",
-                {
-                  class: [
-                    "lui-tabs-body-item",
-                    { "lui-tabs-body-item-active": item.value === current.value },
-                  ],
-                },
-                props.renderBody?.(item, index) ?? null,
-              ),
-            ),
-          ),
+          h("div", { class: "lui-tabs-header" }, header),
+          h("div", { class: "lui-tabs-body" }, body),
         ),
       ),
     );

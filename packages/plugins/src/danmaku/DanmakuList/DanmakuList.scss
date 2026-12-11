@@ -124,22 +124,9 @@
     }
   }
   .nova-player-collapse {
-    .ui-collapse-body {
+    .lui-collapse-body {
       background-color: var(--nova-aux-content-bg, #fff);
       position: relative;
-    }
-    .nova-player-wraplist {
-      display: block;
-    }
-  }
-  .nova-player-collapse-playlist {
-    margin-top: 16px;
-    .ui-collapse {
-      .ui-collapse-header {
-        .ui-collapse-arrow {
-          color: rgb(153, 153, 153);
-        }
-      }
     }
     .nova-player-wraplist {
       display: block;
@@ -406,10 +393,10 @@
     .nova-player-dm-btn-history {
       border-radius: 6px;
     }
-    .ui-collapse-header {
+    .lui-collapse-header {
       border-radius: 6px;
     }
-    .ui-dropdown-items {
+    .lui-dropdown-items {
       border-radius: 8px;
     }
   }
@@ -420,22 +407,22 @@
       height: 44px;
       line-height: 44px;
     }
-    .ui-collapse {
-      .ui-collapse-header {
+    .lui-collapse {
+      .lui-collapse-header {
         border-radius: 0px;
-        .ui-collapse-arrow {
+        .lui-collapse-arrow {
           right: 22px;
-          .ui-collapse-arrow-text {
+          .lui-collapse-arrow-text {
             .arrow-icon {
               transform: rotate(180deg);
             }
           }
         }
       }
-      .ui-collapse-wrap-folded {
-        .ui-collapse-header {
-          .ui-collapse-arrow {
-            .ui-collapse-arrow-text {
+      .lui-collapse-wrap-folded {
+        .lui-collapse-header {
+          .lui-collapse-arrow {
+            .lui-collapse-arrow-text {
               .arrow-icon {
                 transform: rotate(0deg);
               }
@@ -444,9 +431,9 @@
         }
       }
     }
-    .ui-dropdown {
-      .ui-dropdown-display {
-        .ui-dropdown-icon {
+    .lui-dropdown {
+      .lui-dropdown-display {
+        .lui-dropdown-icon {
           &:hover {
             fill: inherit;
           }
@@ -667,25 +654,22 @@
   .nova-player-dm-wrap {
     background-color: var(--nova-aux-content-bg, #fff);
     position: relative;
-    .nscroll-vertical-scrollbar {
-      width: 6px !important;
-      &.mousedown {
-        background: var(--nova-aux-content-bg, #fff) !important;
-        opacity: 1 !important;
+    .lui-long-list-scrollbar {
+      width: 6px;
+      &.lui-long-list-scrollbar-dragging {
+        background: var(--nova-aux-content-bg, #fff);
+        opacity: 1;
       }
     }
-    .nscroll-indicator {
+    .lui-long-list-thumb {
       cursor: pointer;
-      background: rgb(109, 127, 122) !important;
-      border-width: medium !important;
-      border-style: none !important;
-      border-color: currentcolor !important;
-      border-image: none !important;
+      background: rgb(109, 127, 122);
+      border: none;
     }
     &:hover {
-      .nscroll-vertical-scrollbar {
-        background: var(--nova-aux-content-bg, #fff) !important;
-        opacity: 1 !important;
+      .lui-long-list-scrollbar {
+        background: var(--nova-aux-content-bg, #fff);
+        opacity: 1;
       }
     }
   }
@@ -714,21 +698,19 @@
   .nova-player-dm-container {
     height: 100%;
     overflow: hidden;
-    .ui-long-list-item-selected {
-      .dm-info-row {
-        &::before {
-          background-color: var(--nova-dmsend-hint-icon, #757575);
-          content: "";
-          height: 100%;
-          left: 0px;
-          opacity: 0.1;
-          position: absolute;
-          top: 0px;
-          width: 100%;
-        }
-        &.dm-info-row-block {
-          background: transparent;
-        }
+    .dm-info-row-selected {
+      &::before {
+        background-color: var(--nova-dmsend-hint-icon, #757575);
+        content: "";
+        height: 100%;
+        left: 0px;
+        opacity: 0.1;
+        position: absolute;
+        top: 0px;
+        width: 100%;
+      }
+      &.dm-info-row-block {
+        background: transparent;
       }
     }
     .dm-info-row {
@@ -1015,7 +997,7 @@
           }
         }
       }
-      &.bpui-selected {
+      &.lui-selected {
         span {
           color: rgb(34, 34, 34);
           .dm-info-select-state {
@@ -1141,9 +1123,6 @@
     position: relative;
     width: auto;
     z-index: 2;
-    .ui-area {
-      line-height: 31px;
-    }
   }
   .nova-player-dm-btn-history {
     background-color: var(--nova-aux-footer-bg, #f4f4f4);
@@ -1163,9 +1142,6 @@
       color: silver;
       cursor: not-allowed;
       pointer-events: none;
-    }
-    .ui-area {
-      display: block;
     }
   }
   /* ---- 高级弹幕面板私有补充样式 ---- */
@@ -1258,7 +1234,7 @@
     &.active {
       background-color: var(--nova-primary-color, #00a1d6);
       color: rgb(255, 255, 255);
-      .ui-area {
+      .lui-area {
         background-color: var(--nova-primary-color, #00a1d6);
         color: rgb(255, 255, 255);
       }
@@ -1271,10 +1247,10 @@
   .nova-player-adv-danmaku-color-picker {
     -webkit-box-pack: start;
     justify-content: flex-start;
-    .ui-color-picker-options {
+    .lui-color-picker-options {
       margin-top: 6px;
       width: 244px;
-      .ui-color-picker-option {
+      .lui-color-picker-option {
         border: 1px solid rgba(0, 0, 0, 0.3);
         border-radius: 2px;
         box-sizing: border-box;
@@ -1380,7 +1356,7 @@
       &.nova-player-adv-danmaku-send-test {
         margin-right: 10px;
       }
-      .ui-button-large {
+      .lui-button-large {
         font-size: 14px;
       }
     }
@@ -1393,7 +1369,7 @@
     transform: translate(-50%, -50%);
     width: 90%;
     z-index: 99;
-    .ui-dialog-wrap {
+    .lui-dialog-wrap {
       width: 100%;
     }
   }
@@ -1534,13 +1510,13 @@
         -webkit-box-flex: 1;
         flex: 1 1 0%;
         vertical-align: top;
-        .ui-color-picker-options {
+        .lui-color-picker-options {
           margin-top: 5px;
         }
-        .ui-color-picker-input {
+        .lui-color-picker-input {
           width: 80px;
         }
-        .ui-color-picker-result {
+        .lui-color-picker-result {
           margin: 0px;
         }
       }
@@ -1548,27 +1524,27 @@
         -webkit-box-flex: 1;
         flex: 1 1 0%;
         vertical-align: top;
-        .ui-color-picker-options {
+        .lui-color-picker-options {
           margin-top: 5px;
         }
-        .ui-color-picker-input {
+        .lui-color-picker-input {
           width: 80px;
         }
-        .ui-color-picker-result {
+        .lui-color-picker-result {
           margin: 0px;
         }
       }
       &.nova-player-bas-visualpanel-input-x {
         -webkit-box-flex: 1;
         flex: 1 1 0%;
-        .ui-input-input {
+        .lui-input-input {
           padding: 4px 5px;
         }
       }
       &.nova-player-bas-visualpanel-input-y {
         -webkit-box-flex: 1;
         flex: 1 1 0%;
-        .ui-input-input {
+        .lui-input-input {
           padding: 4px 5px;
         }
       }
@@ -1673,7 +1649,7 @@
     }
   }
   .nova-player-bas-visualpanel-changeable-collapse {
-    .ui-collapse-header {
+    .lui-collapse-header {
       height: 25px;
     }
     .nova-player-bas-visualpanel-changeable-header {
@@ -1754,6 +1730,7 @@
     height: 20px;
     vertical-align: middle;
     width: 30px;
+    display: inline-block;
   }
   .nova-player-block-sync-btn {
     fill: var(--nova-fn-color, #00a1d6);
@@ -1977,18 +1954,6 @@
     background: var(--nova-aux-button-bg, #e5e9ef);
   }
 }
-/* ---- 虚拟滚动（超过阈值启用）：行绝对定位，滚动只更新容器 transform ---- */
-.ui-long-list-list {
-  will-change: transform;
-
-  &.nova-player-long-list-virtual {
-    .ui-long-list-item {
-      left: 0;
-      position: absolute;
-      right: 0;
-    }
-  }
-}
 
 /* ---- 历史弹幕日期选择器 ---- */
 .nova-player-date-picker {
@@ -2085,16 +2050,9 @@
     }
   }
 }
-/* ---- 组件内公共控件（ui-*）的私有覆盖 ---- */
-.ui {
-  &.ui-disabled {
-    * {
-      pointer-events: none;
-    }
-  }
-}
-.ui-switch {
-  .ui-switch-dot {
+/* ---- 组件内公共控件（lui-*）的私有覆盖（原版页面级覆盖同步） ---- */
+.lui-switch {
+  .lui-switch-dot {
     span {
       display: inline-block;
       font-size: 0px;
@@ -2103,8 +2061,8 @@
     }
   }
 }
-.ui-collapse {
-  .ui-collapse-header {
+.lui-collapse {
+  .lui-collapse-header {
     background: var(--nova-aux-header-bg, #f4f4f4);
     border-radius: 2px;
     box-sizing: border-box;
@@ -2113,8 +2071,8 @@
     height: 100%;
     position: relative;
     width: 100%;
-    .ui-collapse-arrow {
-      .ui-collapse-arrow-text {
+    .lui-collapse-arrow {
+      .lui-collapse-arrow-text {
         display: inline-flex;
         font-size: var(--nova-ui-font-size, 12px);
       }
@@ -2129,9 +2087,9 @@
       }
     }
   }
-  .ui-collapse-wrap-folded {
-    .ui-collapse-header {
-      .ui-collapse-arrow-text {
+  .lui-collapse-wrap-folded {
+    .lui-collapse-header {
+      .lui-collapse-arrow-text {
         .arrow-icon {
           transform: rotate(90deg);
         }
@@ -2139,22 +2097,22 @@
     }
   }
 }
-.ui-checkbox {
-  &.ui-dark {
-    .ui-checkbox-icon {
+.lui-checkbox {
+  &.lui-dark {
+    .lui-checkbox-icon {
       svg {
         fill: rgb(255, 255, 255);
       }
     }
   }
-  &.ui-disabled {
-    .ui-checkbox-icon {
+  &.lui-disabled {
+    .lui-checkbox-icon {
       svg {
         fill: rgb(117, 117, 117) !important;
       }
     }
     &:hover {
-      .ui-checkbox-icon {
+      .lui-checkbox-icon {
         svg {
           fill: rgb(117, 117, 117) !important;
         }
@@ -2162,16 +2120,16 @@
     }
   }
   &:hover {
-    .ui-checkbox-icon {
+    .lui-checkbox-icon {
       svg {
         fill: var(--nova-primary-color, #00a1d6);
       }
     }
   }
-  .ui-checkbox-input {
+  .lui-checkbox-input {
     &:checked {
-      + .ui-checkbox-label {
-        .ui-checkbox-icon {
+      + .lui-checkbox-label {
+        .lui-checkbox-icon {
           svg {
             fill: var(--nova-primary-color, #00a1d6);
           }
@@ -2179,7 +2137,7 @@
       }
     }
   }
-  .ui-checkbox-icon {
+  .lui-checkbox-icon {
     svg {
       fill: rgb(204, 208, 215);
       transform: translateZ(0px);
@@ -2188,8 +2146,8 @@
     }
   }
 }
-.ui-select {
-  .ui-select-item {
+.lui-select {
+  .lui-select-item {
     * {
       display: inline-block;
       pointer-events: none;
@@ -2197,10 +2155,12 @@
     }
   }
 }
-.ui-dropdown {
-  .ui-dropdown-display {
-    .nova-common-svg-icon {
-      vertical-align: top;
+.lui-dropdown {
+  .lui-dropdown-display {
+    .lui-dropdown-icon {
+      svg {
+        vertical-align: top;
+      }
     }
   }
 }

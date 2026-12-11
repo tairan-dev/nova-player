@@ -4,12 +4,14 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
+import { h, defineComponent, signal, For, Show } from "@lumina/framework/core";
 import type { ComponentLifecycle } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 
 export interface ProgressStep {
   value: number;
+  /** 档位显示名（数值文本命中档位时显示该名称，否则显示百分比） */
+  name?: string;
 }
 
 export interface ProgressProps {
@@ -36,9 +38,15 @@ export const Progress = defineComponent<ProgressProps>(
   (props: ProgressProps, lifecycle: ComponentLifecycle) => {
     const current = signal<number>(Math.max(0, Math.min(100, props.value ?? 0)));
 
+    /** 受控同步用：只写内部状态，不向外回调（业务侧自行处理交互回调） */
     const setValue = (value: number): void => {
       current.value = Math.max(0, Math.min(100, value));
-      props.onChange?.(current.value);
+    };
+
+    /** 数值文本：命中带名称的档位时显示档位名，否则显示百分比（与旧 Slider 一致） */
+    const displayValue = (): string => {
+      const mark = props.steps?.find((step) => step.value === current.value);
+      return mark?.name ?? `${Math.floor(current.value)}%`;
     };
 
     lifecycle.onMounted = (): void => {
@@ -62,11 +70,16 @@ export const Progress = defineComponent<ProgressProps>(
             { class: "lui-progress-bar", style: { width: `${current.value}%` } },
             h("span", { class: "lui-progress-dot" }),
           ),
-          props.steps && props.steps.length > 0
-            ? h(
-                "div",
-                { class: "lui-progress-step" },
-                ...props.steps.map((step) =>
+          h(
+            Show,
+            { when: () => Boolean(props.steps && props.steps.length > 0) },
+            h(
+              "div",
+              { class: "lui-progress-step" },
+              h(For, {
+                each: () => props.steps ?? [],
+                key: (step: ProgressStep) => String(step.value),
+                render: (step: ProgressStep) =>
                   h(
                     "div",
                     {
@@ -75,20 +88,22 @@ export const Progress = defineComponent<ProgressProps>(
                     },
                     h("div", { class: "lui-progress-lab" }),
                   ),
-                ),
-              )
-            : null,
+              }),
+            ),
+          ),
         ),
-        props.valWidth
-          ? h(
-              "div",
-              {
-                class: "lui-progress-val",
-                style: { width: `${props.valWidth}px` },
-              },
-              () => `${Math.floor(current.value)}%`,
-            )
-          : null,
+        h(
+          Show,
+          { when: () => Boolean(props.valWidth) },
+          h(
+            "div",
+            {
+              class: "lui-progress-val",
+              style: { width: `${props.valWidth}px` },
+            },
+            () => displayValue(),
+          ),
+        ),
       ),
     );
   },

@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
-import type { ComponentLifecycle } from "@lumina/framework/types";
+import { h, defineComponent, signal, For, Show, useTemplateRef } from "@lumina/framework/core";
+import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 import { ThumbIcon } from "../icons";
 
@@ -61,21 +61,30 @@ export interface SliderApi {
 export const Slider = defineComponent<SliderProps>(
   (props: SliderProps, lifecycle: ComponentLifecycle) => {
     const current = signal<number>(Math.max(0, Math.min(100, props.value ?? 0)));
-    let track: HTMLDivElement | null = null;
+    const trackRef = useTemplateRef<HTMLDivElement>(lifecycle, "trackRef");
     let dragging = false;
 
     const clamp = (value: number): number => Math.max(0, Math.min(100, value));
 
+    /** 受控同步用：只写内部状态，不向外回调（拖拽/点击才触发 onChange） */
     const setValue = (value: number): void => {
       current.value = clamp(value);
+    };
+
+    /** 用户拖拽/点击：写状态并向外回调 */
+    const applyValue = (value: number): void => {
+      setValue(value);
       props.onChange?.(current.value);
     };
 
     const markerList = (): SliderMark[] | null => props.steps ?? props.labels ?? null;
+    const hasMarkers = (): boolean => (markerList()?.length ?? 0) > 0;
+    const hasSegments = (): boolean =>
+      Boolean(props.segmentedDate && props.segmentedDate.length > 0);
 
     const valueFromEvent = (event: MouseEvent): number => {
-      if (!track) return current.value;
-      const rect = track.getBoundingClientRect();
+      if (!trackRef.value) return current.value;
+      const rect = trackRef.value.getBoundingClientRect();
       const ratio = props.vertical
         ? 1 - (event.clientY - rect.top) / rect.height
         : (event.clientX - rect.left) / rect.width;
@@ -84,7 +93,7 @@ export const Slider = defineComponent<SliderProps>(
 
     const handleMove = (event: MouseEvent): void => {
       if (!dragging) return;
-      setValue(valueFromEvent(event));
+      applyValue(valueFromEvent(event));
     };
 
     const handleUp = (): void => {
@@ -98,7 +107,7 @@ export const Slider = defineComponent<SliderProps>(
     const handleDown = (event: MouseEvent): void => {
       if (props.disabled) return;
       dragging = true;
-      setValue(valueFromEvent(event));
+      applyValue(valueFromEvent(event));
       if (typeof document !== "undefined") {
         document.addEventListener("mousemove", handleMove);
         document.addEventListener("mouseup", handleUp);
@@ -107,7 +116,7 @@ export const Slider = defineComponent<SliderProps>(
 
     const handleClick = (event: MouseEvent): void => {
       if (props.disabled) return;
-      setValue(valueFromEvent(event));
+      applyValue(valueFromEvent(event));
     };
 
     lifecycle.onMounted = (): void => {
@@ -128,42 +137,89 @@ export const Slider = defineComponent<SliderProps>(
     const tooltip = (): string =>
       props.formatTooltip ? props.formatTooltip(current.value) : `${Math.floor(current.value)}%`;
 
-    const renderBars = () => {
-      if (props.segmentedDate && props.segmentedDate.length > 0) {
-        return props.segmentedDate.map(() =>
-          h(
-            "div",
-            { class: "lui-bar-wrap lui-segmented" },
-            props.shadow
-              ? h("div", { class: "lui-segmented-padding shadow" })
-              : h("div", { class: "lui-segmented-padding" }),
-            props.videoProgress
-              ? h("div", { class: "lui-bar lui-bar-buffer", style: { transform: "scaleX(0.001)" } })
-              : null,
-            h("div", {
-              class: "lui-bar lui-bar-normal",
-              role: "progressbar",
-              style: { transform: `scaleX(${Math.max(0.001, percent() / 100)})` },
-            }),
-          ),
-        );
-      }
-      const barWrap = h(
-        "div",
-        { class: "lui-bar-wrap" },
-        props.videoProgress
-          ? h("div", { class: "lui-bar lui-bar-buffer", style: { transform: "scaleX(0.001)" } })
-          : null,
+    /** 普通轨道条 */
+    const normalBar = (): VNode =>
+      h("div", {
+        class: "lui-bar lui-bar-normal",
+        role: "progressbar",
+        style: { transform: `scaleX(${Math.max(0.001, percent() / 100)})` },
+      });
+
+    /** buffer 条：videoProgress 才出现 */
+    const bufferBar = (): VNode =>
+      h(
+        Show,
+        { when: () => Boolean(props.videoProgress) },
         h("div", {
-          class: "lui-bar lui-bar-normal",
-          role: "progressbar",
-          style: { transform: `scaleX(${Math.max(0.001, percent() / 100)})` },
+          class: "lui-bar lui-bar-buffer",
+          style: { transform: "scaleX(0.001)" },
         }),
       );
-      return [barWrap];
-    };
 
-    const markers = markerList();
+    /** 单条轨道 */
+    const createBar = (): VNode =>
+      h("div", { class: "lui-bar-wrap" }, bufferBar(), normalBar());
+
+    /** 分段轨道（每段一条，阴影由 shadow 决定） */
+    const createSegmentedBar = (): VNode =>
+      h(
+        "div",
+        { class: "lui-bar-wrap lui-segmented" },
+        h(
+          Show,
+          {
+            when: () => Boolean(props.shadow),
+            fallback: h("div", { class: "lui-segmented-padding" }),
+          },
+          h("div", { class: "lui-segmented-padding shadow" }),
+        ),
+        bufferBar(),
+        normalBar(),
+      );
+
+    /** 轨道条：segmentDate 非空走 For（分多条），否则单条 */
+    const barContent = h(
+      Show,
+      {
+        when: hasSegments,
+        fallback: createBar(),
+      },
+      h(For, {
+        each: () => props.segmentedDate ?? [],
+        key: (_item: unknown, index: number): number => index,
+        render: createSegmentedBar,
+      }),
+    );
+
+    /** 档位标记：Show + For，render 内部文本走 getter */
+    const markerContent = h(
+      Show,
+      { when: hasMarkers },
+      h(
+        "div",
+        { class: "lui-step" },
+        h(For, {
+          each: () => markerList() ?? [],
+          key: (mark: SliderMark) => String(mark.value),
+          render: (mark: SliderMark) =>
+            h(
+              "div",
+              {
+                class: [
+                  "lui-step-item",
+                  {
+                    "lui-step-item-0": mark.value === 0,
+                    "lui-step-item-100": mark.value === 1,
+                  },
+                ],
+                style: { left: `${mark.value * 100}%` },
+              },
+              h("div", { class: "lui-step-dot" }),
+              h("div", { class: "lui-step-name" }, () => mark.name),
+            ),
+        }),
+      ),
+    );
 
     return h(
       "div",
@@ -189,32 +245,10 @@ export const Slider = defineComponent<SliderProps>(
               : undefined,
             onMouseDown: handleDown,
             onClick: handleClick,
-            ref: (el: Element) => { track = el as HTMLDivElement; },
+            ref: "trackRef",
           },
-          ...renderBars(),
-          markers
-            ? h(
-                "div",
-                { class: "lui-step" },
-                ...markers.map((mark) =>
-                  h(
-                    "div",
-                    {
-                      class: [
-                        "lui-step-item",
-                        {
-                          "lui-step-item-0": mark.value === 0,
-                          "lui-step-item-100": mark.value === 1,
-                        },
-                      ],
-                      style: { left: `${mark.value * 100}%` },
-                    },
-                    h("div", { class: "lui-step-dot" }),
-                    h("div", { class: "lui-step-name" }, mark.name),
-                  ),
-                ),
-              )
-            : null,
+          barContent,
+          markerContent,
           h(
             "div",
             {
@@ -226,16 +260,16 @@ export const Slider = defineComponent<SliderProps>(
                   : { top: "50%", left: `${percent()}%`, transform: "translate(-50%, -50%)" }),
               },
             },
-            props.showTooltip ? h("div", { class: "lui-thumb-tooltip" }, () => tooltip()) : null,
-            props.thumbSpecial
-              ? h("div", {
-                  class: "lui-thumb-dot-special",
-                  style: {
-                    ...(props.thumbWidth ? { width: `${props.thumbWidth}px` } : {}),
-                    ...(props.thumbHeight ? { height: `${props.thumbHeight}px` } : {}),
-                  },
-                })
-              : h(
+            h(
+              Show,
+              { when: () => Boolean(props.showTooltip) },
+              h("div", { class: "lui-thumb-tooltip" }, () => tooltip()),
+            ),
+            h(
+              Show,
+              {
+                when: () => Boolean(props.thumbSpecial),
+                fallback: h(
                   "div",
                   {
                     class: "lui-thumb-dot",
@@ -244,8 +278,17 @@ export const Slider = defineComponent<SliderProps>(
                       ...(props.thumbHeight ? { height: `${props.thumbHeight}px` } : {}),
                     },
                   },
-                  props.videoProgress && !props.thumbSpecial ? ThumbIcon() : null,
+                  h(Show, { when: () => Boolean(props.videoProgress) }, ThumbIcon()),
                 ),
+              },
+              h("div", {
+                class: "lui-thumb-dot-special",
+                style: {
+                  ...(props.thumbWidth ? { width: `${props.thumbWidth}px` } : {}),
+                  ...(props.thumbHeight ? { height: `${props.thumbHeight}px` } : {}),
+                },
+              }),
+            ),
           ),
         ),
       ),

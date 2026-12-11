@@ -6,19 +6,43 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "style": "./dist/style.css",
   "exports": {
     ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     },
-    "./style.css": "./dist/style.css"
+    "./style.css": "./dist/style.css",
+    "./components/*/style.css": "./dist/components/*.css",
+    "./components/*.js": {
+      "types": "./dist/components/*.d.ts",
+      "import": "./dist/components/*.js"
+    },
+    "./components/*": {
+      "types": "./dist/components/*.d.ts",
+      "import": "./dist/components/*.js"
+    },
+    "./shared": {
+      "types": "./dist/shared.d.ts",
+      "import": "./dist/shared.js"
+    },
+    "./icons": {
+      "types": "./dist/icons.d.ts",
+      "import": "./dist/icons.js"
+    },
+    "./package.json": "./package.json"
   },
+  "sideEffects": [
+    "**/*.css"
+  ],
   "files": [
     "dist"
   ],
   "scripts": {
     "dev": "vite --config demo/vite.config.ts",
-    "build": "tsc --noEmit && vite build && sass src/styles/index.scss dist/style.css --no-source-map --style=compressed",
+    "build": "tsc --noEmit && vite build && node scripts/build-styles.mjs",
+    "build:js": "vite build",
+    "build:styles": "node scripts/build-styles.mjs",
     "build:demo": "vite build --config demo/vite.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "smoke": "node scripts/smoke.mjs && node scripts/smoke-client.mjs && node scripts/smoke-interaction.mjs",
@@ -31,7 +55,8 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@lumina/framework": "workspace:*"
+    "@lumina/framework": "workspace:*",
+    "lottie-web": "^5.13.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

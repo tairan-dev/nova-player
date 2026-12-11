@@ -541,12 +541,18 @@ export class DOMEngine {
     // 获取元素
     const element = this.elementPool.acquire();
 
-    // 组装内容：常驻点赞图标（absolute 定位 + opacity:0，不参与布局与
-    // 尺寸测量，DanmakuTip 点赞后经 .danmaku-x-liked 类淡入，与后端
-    // 点赞数 > 0 的初始态同一机制）+ 弹幕文本节点；
+    // 组装内容：UP 徽标（UP 主发送）+ 常驻点赞图标 + 弹幕文本节点；
+    // 两者都是流内元素，会参与弹幕元素尺寸测量，也会被本人弹幕的
+    // .danmaku-x-self 边框完整包住（不再用负 margin 把图标甩到框外）；
     // replaceChildren 先清空池化复用元素的旧内容（图标 + 文本），池回收
     // 侧 release 也会以 textContent='' 兜底清理
     element.replaceChildren();
+    if (item.isUp === true) {
+      const upTip = document.createElement("span");
+      upTip.className = "bili-danmaku-x-up-tip";
+      upTip.textContent = "UP";
+      element.append(upTip);
+    }
     const likedIcon = document.createElement("span");
     likedIcon.className = "danmaku-x-liked-icon";
     likedIcon.innerHTML = LIKED_ICON_SVG;

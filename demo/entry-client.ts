@@ -23,6 +23,7 @@ import {
 } from "./main";
 import { DEMO_SSR_PLAYER_CONFIG } from "./ssr-player";
 import { VideoPlayer, h } from "@lumina/nova";
+import { SvgIcon } from "@lumina/ui";
 import { createHlsPlugin } from "@lumina/plugins/hls";
 import { createDashPlugin } from "@lumina/plugins/dash";
 import { TopPlugin, EndingPlugin } from "@lumina/plugins";
@@ -2459,8 +2460,8 @@ wireDemoButton("btn-cross-modal", () => {
                     "div",
                     { class: "common-svg-container" },
                     h(
-                      "div",
-                      { class: "common-svg-icon" },
+                      SvgIcon,
+                      null,
                       h(
                         "svg",
                         {
@@ -2496,8 +2497,8 @@ wireDemoButton("btn-cross-modal", () => {
                     "div",
                     { class: "common-svg-container" },
                     h(
-                      "div",
-                      { class: "common-svg-icon" },
+                      SvgIcon,
+                      null,
                       h(
                         "svg",
                         {
@@ -2537,8 +2538,8 @@ wireDemoButton("btn-cross-modal", () => {
                     "div",
                     { class: "common-svg-container" },
                     h(
-                      "div",
-                      { class: "common-svg-icon" },
+                      SvgIcon,
+                      null,
                       h(
                         "svg",
                         {

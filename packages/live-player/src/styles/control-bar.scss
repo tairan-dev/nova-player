@@ -189,6 +189,68 @@ nova-live-player-control-bar {
   transform: translateX(-50%);
 }
 
+// 音量均衡分区：竖向音量条下方追加标题 + 三档按钮，浮层加宽以容纳。
+// 浮层仍为 hover-intent 的子节点，不引入额外开关面板。
+.nova-live-player-volume {
+  width: 132px;
+  height: auto;
+  min-height: 140px;
+  padding: 8px 0 10px;
+
+  .nova-live-player-volume-rail {
+    flex: 0 0 92px;
+    height: 92px;
+    margin-top: 8px;
+  }
+}
+
+.nova-live-player-volume-loudness {
+  width: 100%;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.nova-live-player-volume-loudness-title {
+  margin-bottom: 6px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.nova-live-player-volume-loudness-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.nova-live-player-volume-loudness-option {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  line-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+  }
+
+  &.is-active {
+    background-color: #ff6699;
+    color: #ffffff;
+  }
+}
+
 .nova-live-player-volume-value {
   flex: 0 0 auto;
   color: #ffffff;
@@ -236,10 +298,6 @@ nova-live-player-control-bar {
   font-size: 12px;
   line-height: 32px;
   white-space: nowrap;
-}
-
-.nova-live-player-control-time-label {
-  margin-right: 4px;
 }
 
 .nova-live-player-control-time-value {

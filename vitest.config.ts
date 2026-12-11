@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { resolve } from 'path';
 import * as luminaCompileV2Module from './plugins/vite-plugin-lumina-compile-v2';
 
 /** 兼容具名 / 默认两种导出形式，避免插件入口导出形式变化导致配置加载失败 */
@@ -23,6 +24,12 @@ export default defineConfig({
       exclude: [/node_modules/, /\.spec\./],
     }),
   ],
+  resolve: {
+    alias: {
+      // 测试从工作区根目录运行，根部没有 @lumina/ui 链接；直接指向源码
+      '@lumina/ui': resolve(__dirname, 'packages/ui/src/index.ts'),
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',

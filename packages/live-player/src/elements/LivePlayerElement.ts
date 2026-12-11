@@ -20,8 +20,10 @@ import { clearSettings, loadMiniPosition, loadSettings, saveMiniPosition, saveSe
 import { detectStreamKind } from '../core/stream';
 import type { StreamQuality } from '../core/stream';
 import { isDanmakuPluginInstance, LivePluginHost } from '../core/pluginHost';
+import { mountRegionSlots } from '@lumina/nova';
+import type { RegionSlotId, SlotContext } from '@lumina/nova';
 import { LiveTimerRegistry } from '../core/timers';
-import { pauseIcon, playIcon, refreshIcon } from '../icons';
+import { closeIcon, pauseIcon, playIcon, replaceIcon } from '../icons';
 import { mergeLivePlayerMessages } from '../i18n/locales';
 import { DEFAULT_DANMAKU_SETTING } from '../types';
 import type { NovaCodecCandidate, NovaContextMenuAction, NovaContextMenuTarget, NovaControlAction, NovaDanmakuItem, NovaDanmakuSetting, NovaErrorContent, NovaLiveDanmakuPlugin, NovaLivePlayerOptions, NovaLivePlugin, NovaLineCandidate, NovaPanelName, NovaQualityCandidate, NovaScreenMode, NovaVideoInfo } from '../types';
@@ -42,6 +44,7 @@ import {
   ToastView,
 } from '../ui/panels';
 import type { InfoChartSeries, MenuEntry } from '../ui/panels';
+import type { PanelApi } from '@lumina/ui';
 import { DmSettingPanel } from '../ui/dm-setting';
 
 /** 根元素标签名。*/
@@ -133,6 +136,20 @@ export class LivePlayerElement extends NovaLiveUiElement {
   /** 插件宿主（与点播播放器同一套 PluginManager）。*/
   private pluginHost: LivePluginHost | null = null;
 
+  /** 区域插槽容器（根元素内的非控制栏区域）。*/
+  private readonly slotContainers = new Map<RegionSlotId, HTMLElement>();
+
+  /** 当前区域插槽的清理函数。*/
+  private slotCleanups: Array<() => void> = [];
+
+  /** 宿主插槽刷新的注销函数。*/
+  private unregisterSlotsRefresh: (() => void) | null = null;
+
+  /** 插件面板容器与当前面板。*/
+  private pluginPanelEl: HTMLElement | null = null;
+  private pluginPanelId = '';
+  private pluginPanelCleanup: (() => void) | null = null;
+
   /** 开发者传入的弹幕插件（唯一入口）。*/
   private danmakuPlugin: NovaLiveDanmakuPlugin | null = null;
 
@@ -145,6 +162,8 @@ export class LivePlayerElement extends NovaLiveUiElement {
   /** 音量 / 静音 / 清晰度 / 线路 / 倍速 / 屏幕。 */
   private volumeValue = 80;
   private mutedValue = false;
+  /** 音量均衡档位：0 关闭 / 1 标准 / 2 高动态（与点播 value 约定一致）。 */
+  private loudnessValue = 0;
   private qualityValue = '';
   private lineValue = '';
   private speedRate = 1;
@@ -254,6 +273,8 @@ export class LivePlayerElement extends NovaLiveUiElement {
 
   private readonly sPlaying = signal(false);
   private readonly sMuted = signal(false);
+  /** 音量均衡档位信号（控制条音量浮层三档 radio 读取）。 */
+  private readonly sLoudness = signal(0);
   private readonly sVolume = signal(80);
   private readonly sDanmakuOn = signal(true);
   /** 是否已安装弹幕插件（驱动弹幕层与控制条入口的条件渲染）。 */
@@ -280,6 +301,8 @@ export class LivePlayerElement extends NovaLiveUiElement {
   private readonly sMenuY = signal(0);
   private readonly sMenuItems = signal<MenuEntry[]>([]);
   private readonly sMenuTarget = signal<NovaContextMenuTarget | null>(null);
+  /** 插件面板是否打开（插件经 player.openPanel 打开）。 */
+  private readonly sPluginPanelOpen = signal(false);
   private readonly sToastVisible = signal(false);
   private readonly sToastMessage = signal('');
   private readonly sToastType = signal('info');
@@ -288,7 +311,8 @@ export class LivePlayerElement extends NovaLiveUiElement {
   private readonly sLoading = signal(false);
   private readonly sInfoValues = signal<Record<keyof NovaVideoInfo, string>>(createEmptyInfo());
   private readonly sLiveTime = signal('00:00:00');
-  private readonly sQualityPage = signal(0);
+  /** 清晰度面板（@lumina/ui Panel）实例，用于翻页与重开时回到第一页。 */
+  private qualityPanelApi: PanelApi | null = null;
   private readonly sQualityCandidates = signal<NovaQualityCandidate[]>([]);
   private readonly sQualityValue = signal('');
   private readonly sLineCandidates = signal<NovaLineCandidate[]>([]);
@@ -339,6 +363,15 @@ export class LivePlayerElement extends NovaLiveUiElement {
 
   get muted(): boolean {
     return this.mutedValue;
+  }
+
+  /** 音量均衡档位：0 关闭 / 1 标准 / 2 高动态。*/
+  get loudness(): number {
+    return this.loudnessValue;
+  }
+
+  set loudness(value: number) {
+    this.setLoudness(value);
   }
 
   set muted(value: boolean) {
@@ -462,6 +495,33 @@ export class LivePlayerElement extends NovaLiveUiElement {
       ErrorPanel({ visible: this.sErrorVisible, message: this.sErrorMessage, onRetry: (): void => this.reload() }),
       ToastView({ visible: this.sToastVisible, message: this.sToastMessage, type: this.sToastType }),
       SendBar({ open: this.sSendOpen, onSubmit: (value): void => this.sendDanmaku(value) }),
+      // 顶部区域锚点：插槽内容直接挂进顶部容器（不创建包装 DOM），
+      // 定位 / 显隐 / 皮肤由内容自行控制。
+      h(
+        'div',
+        {
+          class: 'nova-live-player-top',
+          ref: (el: unknown): void => {
+            if (el instanceof HTMLElement) {
+              this.registerSlotContainer('top.start', el);
+              this.registerSlotContainer('top.end', el);
+            } else {
+              this.registerSlotContainer('top.start', null);
+              this.registerSlotContainer('top.end', null);
+            }
+          },
+        },
+      ),
+      // 插件面板容器：内容由插件注册项挂载，显隐由宿主统一控制。
+      h('div', {
+        class: 'nova-live-player-plugin-panel',
+        ...reactive({
+          hidden: (): boolean => !this.sPluginPanelOpen.value,
+        }),
+        ref: (el: unknown): void => {
+          this.pluginPanelEl = el instanceof HTMLElement ? el : null;
+        },
+      }),
       h(CONTROL_BAR_TAG, {
         ref: (el: unknown): void => {
           this.controlEl = el instanceof NovaLivePlayerControlBarElement ? el : null;
@@ -470,6 +530,8 @@ export class LivePlayerElement extends NovaLiveUiElement {
               playing: this.sPlaying,
               muted: this.sMuted,
               volume: this.sVolume,
+              loudness: this.sLoudness,
+              onLoudness: (loudness): void => this.setLoudness(loudness),
               danmakuOn: this.sDanmakuOn,
               danmakuAvailable: this.sDanmakuAvailable,
               qualityLabel: this.sQualityLabel,
@@ -485,96 +547,81 @@ export class LivePlayerElement extends NovaLiveUiElement {
               onPanelHover: (name): void => this.hoverPanelOpen(name),
               onPanelLeave: (name): void => this.schedulePanelClose(name),
             });
+            // 控制栏重挂后区域容器才就绪：下一微任务补齐插槽挂载。
+            queueMicrotask((): void => {
+              if (this.initialized) this.refreshSlots();
+            });
           }
         },
       }),
       this.renderMiniChrome(),
-      h(
-        Show,
-        { when: (): boolean => this.sQualityOpen.value },
-        QualityPanel({
-          open: this.sQualityOpen,
-          page: this.sQualityPage,
-          candidates: this.sQualityCandidates,
-          current: this.sQualityValue,
-          lines: this.sLineCandidates,
-          lineCurrent: this.sLineValue,
-          onSelectQuality: (qn): void => void this.setQuality(qn),
-          onSelectLine: (line): void => { this.setLine(line); },
-          onPointerEnter: (): void => this.keepPanel('quality'),
-          onPointerLeave: (): void => this.leavePanel('quality'),
-          onPin: (): void => this.pinPanel('quality'),
-        }),
-      ),
-      h(
-        Show,
-        { when: (): boolean => this.sDmOpen.value },
-        DmSettingPanel({
-          setting: this.sDmSetting,
-          page: this.sDmPage,
-          visible: this.sDmOpen,
-          onChange: (patch): void => this.updateDanmakuSetting(patch),
-          onReset: (): void => this.resetDanmakuSetting(),
-          onPointerEnter: (): void => this.keepPanel('danmaku'),
-          onPointerLeave: (): void => this.leavePanel('danmaku'),
-          onPin: (): void => this.pinPanel('danmaku'),
-        }),
-      ),
-      h(
-        Show,
-        { when: (): boolean => this.sInfoOpen.value },
-        InfoPanel({
-          open: this.sInfoOpen,
-          values: this.sInfoValues,
-          rows: INFO_ROWS,
-          series: this.sInfoSeries,
-          onClose: (): void => this.closePanel('info'),
-          onPointerEnter: (): void => this.keepPanel('info'),
-          onPointerLeave: (): void => this.leavePanel('info'),
-          onPin: (): void => this.pinPanel('info'),
-        }),
-      ),
-      h(
-        Show,
-        { when: (): boolean => this.sHotkeyOpen.value },
-        HotkeyPanel({
-          open: this.sHotkeyOpen,
-          rows: NOVA_LIVE_HOTKEYS,
-          onClose: (): void => this.closePanel('hotkey'),
-          onPointerEnter: (): void => this.keepPanel('hotkey'),
-          onPointerLeave: (): void => this.leavePanel('hotkey'),
-          onPin: (): void => this.pinPanel('hotkey'),
-        }),
-      ),
-      h(
-        Show,
-        { when: (): boolean => this.sCodecOpen.value },
-        CodecPanel({
-          open: this.sCodecOpen,
-          candidates: this.sCodecCandidates,
-          current: this.sCodecValue,
-          onSelect: (codec): void => void this.setCodec(codec),
-          onClose: (): void => this.closePanel('codec'),
-          onPointerEnter: (): void => this.keepPanel('codec'),
-          onPointerLeave: (): void => this.leavePanel('codec'),
-          onPin: (): void => this.pinPanel('codec'),
-        }),
-      ),
-      h(
-        Show,
-        { when: (): boolean => this.sMenuOpen.value },
-        ContextMenu({
-          open: this.sMenuOpen,
-          x: this.sMenuX,
-          y: this.sMenuY,
-          items: this.sMenuItems,
-          target: this.sMenuTarget,
-          onAction: (action): void => this.handleMenuAction(action),
-          onClose: (): void => {
-            this.sMenuOpen.value = false;
-          },
-        }),
-      ),
+      QualityPanel({
+        open: this.sQualityOpen,
+        candidates: this.sQualityCandidates,
+        current: this.sQualityValue,
+        lines: this.sLineCandidates,
+        lineCurrent: this.sLineValue,
+        onSelectQuality: (qn): void => void this.setQuality(qn),
+        onSelectLine: (line): void => { this.setLine(line); },
+        onPointerEnter: (): void => this.keepPanel('quality'),
+        onPointerLeave: (): void => this.leavePanel('quality'),
+        onPin: (): void => this.pinPanel('quality'),
+        onPanelApi: (api): void => {
+          this.qualityPanelApi = api;
+        },
+      }),
+      h(DmSettingPanel, {
+        setting: (): NovaDanmakuSetting => this.sDmSetting.value,
+        page: (): number => this.sDmPage.value,
+        visible: (): boolean => this.sDmOpen.value,
+        setPage: (page): void => {
+          this.sDmPage.value = page;
+        },
+        onChange: (patch): void => this.updateDanmakuSetting(patch),
+        onReset: (): void => this.resetDanmakuSetting(),
+        onPointerEnter: (): void => this.keepPanel('danmaku'),
+        onPointerLeave: (): void => this.leavePanel('danmaku'),
+        onPin: (): void => this.pinPanel('danmaku'),
+      }),
+      InfoPanel({
+        open: this.sInfoOpen,
+        values: this.sInfoValues,
+        rows: INFO_ROWS,
+        series: this.sInfoSeries,
+        onClose: (): void => this.closePanel('info'),
+        onPointerEnter: (): void => this.keepPanel('info'),
+        onPointerLeave: (): void => this.leavePanel('info'),
+        onPin: (): void => this.pinPanel('info'),
+      }),
+      HotkeyPanel({
+        open: this.sHotkeyOpen,
+        rows: NOVA_LIVE_HOTKEYS,
+        onClose: (): void => this.closePanel('hotkey'),
+        onPointerEnter: (): void => this.keepPanel('hotkey'),
+        onPointerLeave: (): void => this.leavePanel('hotkey'),
+        onPin: (): void => this.pinPanel('hotkey'),
+      }),
+      CodecPanel({
+        open: this.sCodecOpen,
+        candidates: this.sCodecCandidates,
+        current: this.sCodecValue,
+        onSelect: (codec): void => void this.setCodec(codec),
+        onClose: (): void => this.closePanel('codec'),
+        onPointerEnter: (): void => this.keepPanel('codec'),
+        onPointerLeave: (): void => this.leavePanel('codec'),
+        onPin: (): void => this.pinPanel('codec'),
+      }),
+      ContextMenu({
+        open: this.sMenuOpen,
+        x: this.sMenuX,
+        y: this.sMenuY,
+        items: this.sMenuItems,
+        target: this.sMenuTarget,
+        onAction: (action): void => this.handleMenuAction(action),
+        onClose: (): void => {
+          this.sMenuOpen.value = false;
+        },
+      }),
     );
   }
 
@@ -627,7 +674,7 @@ export class LivePlayerElement extends NovaLiveUiElement {
             'aria-label': (): string => t('livePlayer.mini.close'),
           }),
           onClick: (): void => this.closeMiniByUser(),
-        }),
+        }, icon(closeIcon(), 'nova-live-player-mini-close-glyph')),
       ),
       h(
         'div',
@@ -685,7 +732,7 @@ export class LivePlayerElement extends NovaLiveUiElement {
                 'aria-label': t('livePlayer.control.refresh'),
                 onClick: (): void => this.reload(),
               },
-              icon(refreshIcon(), 'nova-live-player-mini-icon-glyph'),
+              icon(replaceIcon(), 'nova-live-player-mini-icon-glyph'),
             ),
           ),
         ),
@@ -708,9 +755,29 @@ export class LivePlayerElement extends NovaLiveUiElement {
     // 避免初始 render（可能早于 onConnect）读到默认 false 后无人再触发挂载。
     this.danmakuAvailable = this.resolveDanmakuPlugin() !== null;
     this.sDanmakuAvailable.value = this.danmakuAvailable;
-    this.pluginHost = new LivePluginHost();
-    this.pluginHost.onStreamQualities = (list, current): void => this.applyStreamQualities(list, current);
-    this.pluginHost.onStreamError = (message): void => this.reportStreamError(message);
+    const host = new LivePluginHost();
+    host.attachBridge({
+      play: (): Promise<void> => this.play(),
+      pause: (): void => this.pause(),
+      seek: (time): void => {
+        if (this.videoEl) this.videoEl.currentTime = time;
+      },
+      isPlaying: (): boolean => this.videoEl?.paused === false,
+      getVideoElement: (): HTMLVideoElement | null => this.videoEl,
+      setVolumePercent: (volume): void => this.setVolume(volume),
+      getVolumePercent: (): number => this.volumeValue,
+      setMuted: (muted): void => this.setMuted(muted),
+      isMuted: (): boolean => this.mutedValue,
+      toggleMute: (): void => this.toggleMute(),
+      openPanel: (id): void => this.openPluginPanel(id),
+      closePanel: (id): void => {
+        if (!id || id === this.pluginPanelId) this.closePluginPanel();
+      },
+    });
+    host.onStreamQualities = (list, current): void => this.applyStreamQualities(list, current);
+    host.onStreamError = (message): void => this.reportStreamError(message);
+    this.unregisterSlotsRefresh = host.registerSlotsRefresh((): void => this.refreshSlots());
+    this.pluginHost = host;
     this.ensurePlugins();
     this.bindMediaEvents();
     document.addEventListener('keydown', this.onKeyDown);
@@ -742,8 +809,13 @@ export class LivePlayerElement extends NovaLiveUiElement {
     document.removeEventListener('fullscreenchange', this.onFullscreenChange);
     document.removeEventListener('pointerdown', this.onDocumentPointerDown, true);
     for (const cleanup of this.mediaCleanups.splice(0)) cleanup();
+    this.clearSlots();
+    this.unregisterSlotsRefresh?.();
+    this.unregisterSlotsRefresh = null;
+    this.closePluginPanel();
     this.pluginHost?.destroy();
     this.pluginHost = null;
+    this.qualityPanelApi = null;
     this.danmakuPlugin = null;
     this.volumeHovered = false;
     this.pointerInside = false;
@@ -851,6 +923,24 @@ export class LivePlayerElement extends NovaLiveUiElement {
     }
     if (!this.restoring && previous !== next) {
       dispatchPlayerEvent(this, 'volumechange', { volume: next });
+      this.persistState();
+    }
+  }
+
+  /**
+   * 设置音量均衡档位：0 关闭 / 1 标准 / 2 高动态。
+   *
+   * 直播流插件当前未提供 loudness 处理能力（与 codec 偏好同理），
+   * 因此这里落地为「UI 状态 + 对外事件 + 持久化」；上层应用监听
+   * loudnesschange 后可自行接入音频处理链路。
+   */
+  public setLoudness(loudness: number): void {
+    const next = loudness === 1 || loudness === 2 ? loudness : 0;
+    const previous = this.loudnessValue;
+    this.loudnessValue = next;
+    this.sLoudness.value = next;
+    if (!this.restoring && previous !== next) {
+      dispatchPlayerEvent(this, 'loudnesschange', { loudness: next });
       this.persistState();
     }
   }
@@ -1491,7 +1581,9 @@ export class LivePlayerElement extends NovaLiveUiElement {
     this.closeOtherPanels(name);
     this.sControlVisible.value = true;
     if (name === 'quality') {
+      const wasOpen = this.sQualityOpen.value;
       this.sQualityOpen.value = true;
+      if (!wasOpen) this.qualityPanelApi?.setValue(0);
       this.positionQualityPanel();
     }
     else if (name === 'speed') this.sSpeedOpen.value = true;
@@ -1549,7 +1641,7 @@ export class LivePlayerElement extends NovaLiveUiElement {
   public closePanel(name: NovaPanelName): void {
     if (name === 'quality') {
       this.sQualityOpen.value = false;
-      this.sQualityPage.value = 0;
+      this.qualityPanelApi?.setValue(0);
     } else if (name === 'speed') this.sSpeedOpen.value = false;
     else if (name === 'danmaku') {
       this.sDmOpen.value = false;
@@ -1672,6 +1764,7 @@ export class LivePlayerElement extends NovaLiveUiElement {
     const saved = loadSettings();
     if (saved.volume !== undefined) this.volumeValue = saved.volume;
     if (saved.muted !== undefined) this.mutedValue = saved.muted;
+    if (saved.loudness !== undefined) this.loudnessValue = saved.loudness;
     if (saved.quality !== undefined) this.qualityValue = saved.quality;
     if (saved.line !== undefined) this.lineValue = saved.line;
     if (saved.codec !== undefined) this.codecValue = saved.codec;
@@ -1705,6 +1798,7 @@ export class LivePlayerElement extends NovaLiveUiElement {
     if (options.persist !== undefined) this.persistEnabled = options.persist;
     if (options.volume !== undefined) this.setVolume(options.volume);
     if (options.muted !== undefined) this.setMuted(options.muted);
+    if (options.loudness !== undefined) this.setLoudness(options.loudness);
     if (options.quality !== undefined && !this.qualityValue) this.qualityValue = options.quality;
     if (options.qualityCandidates) this.setQualityCandidates(options.qualityCandidates, this.qualityValue || options.quality);
     if (options.lineCandidates) this.setLineCandidates(options.lineCandidates, this.lineValue || options.line);
@@ -1727,6 +1821,7 @@ export class LivePlayerElement extends NovaLiveUiElement {
       if (!nextAvailable) this.danmakuEl = null;
     }
     this.ensurePlugins();
+    this.pluginHost?.setDeveloperSlots(options.slots);
 
     this.syncAllUi();
     if (options.streamUrl && options.streamUrl !== this.pluginHost?.getUrl()) this.setStream(options.streamUrl);
@@ -1737,6 +1832,7 @@ export class LivePlayerElement extends NovaLiveUiElement {
   private syncAllUi(): void {
     this.sVolume.value = this.volumeValue;
     this.sMuted.value = this.mutedValue;
+    this.sLoudness.value = this.loudnessValue;
     this.sQualityCandidates.value = this.qualityCandidates;
     this.sQualityValue.value = this.qualityValue;
     this.sLineCandidates.value = this.lineCandidates;
@@ -1796,6 +1892,94 @@ export class LivePlayerElement extends NovaLiveUiElement {
     host.install(this.collectPlugins());
     if (this.codecValue) host.setCodecPreference(this.codecValue);
     this.syncDanmakuLayer();
+  }
+
+  // ============================================================
+  // 区域插槽 / 插件面板
+  // ============================================================
+
+  /** 区域插槽容器 ref 回调。*/
+  private registerSlotContainer(region: RegionSlotId, el: unknown): void {
+    if (el instanceof HTMLElement) this.slotContainers.set(region, el);
+    else this.slotContainers.delete(region);
+  }
+
+  /** 清理全部区域插槽内容。*/
+  private clearSlots(): void {
+    for (const cleanup of this.slotCleanups.splice(0)) cleanup();
+  }
+
+  /**
+   * 重新挂载全部区域插槽。
+   *
+   * 插槽内容直接挂进原生区域元素（锚点插槽，不创建包装 DOM）：
+   * - `video.overlay` → 根元素（视频区容器）；
+   * - `top.start` / `top.end` → `.nova-live-player-top`；
+   * - 控制栏区域 → 控制条原生 left / center / right 元素，
+   *   `controls.right.start` 以第一个原生按钮为 anchor 前插。
+   *
+   * 插件集合或 `options.slots` 变化后由宿主触发；挂载前先执行上一次清理，
+   * 共享容器（控制栏）不会被清空原生按钮。
+   */
+  private refreshSlots(): void {
+    this.clearSlots();
+    const host = this.pluginHost;
+    if (!host) return;
+    const ctx: SlotContext = { player: host, state: host.state };
+    const entries = host.getEffectiveSlots();
+    const regions: RegionSlotId[] = [
+      'video.overlay',
+      'top.start',
+      'top.end',
+      'controls.left.end',
+      'controls.center',
+      'controls.right.start',
+      'controls.right.end',
+    ];
+    for (const region of regions) {
+      const container =
+        region === 'video.overlay'
+          ? this
+          : (this.slotContainers.get(region) ??
+            this.controlEl?.getSlotContainer(region) ??
+            null);
+      if (!container) continue;
+      const anchor =
+        region === 'controls.right.start' && container.firstElementChild
+          ? container.firstElementChild
+          : null;
+      this.slotCleanups.push(
+        mountRegionSlots(entries, region, container as HTMLElement, ctx, anchor),
+      );
+    }
+  }
+
+  /** 打开插件面板（挂载与显隐由插件注册项控制）。*/
+  private openPluginPanel(id: string): void {
+    const host = this.pluginHost;
+    const container = this.pluginPanelEl;
+    if (!host || !container) return;
+    const registration = host.getUiRegistry().getPanel(id);
+    if (!registration) return;
+    if (this.pluginPanelId && this.pluginPanelId !== id) this.closePluginPanel();
+    if (this.pluginPanelId === id && this.sPluginPanelOpen.value) return;
+    container.replaceChildren();
+    const cleanup = registration.mount({ container });
+    this.pluginPanelCleanup = typeof cleanup === 'function' ? cleanup : null;
+    this.pluginPanelId = id;
+    registration.open?.();
+    this.sPluginPanelOpen.value = true;
+  }
+
+  /** 关闭插件面板（幂等）。*/
+  private closePluginPanel(): void {
+    const id = this.pluginPanelId;
+    if (id) this.pluginHost?.getUiRegistry().getPanel(id)?.close?.();
+    this.pluginPanelCleanup?.();
+    this.pluginPanelCleanup = null;
+    this.pluginPanelId = '';
+    this.pluginPanelEl?.replaceChildren();
+    this.sPluginPanelOpen.value = false;
   }
 
   /**
@@ -1871,11 +2055,13 @@ export class LivePlayerElement extends NovaLiveUiElement {
       if (this.liveStartedAt === 0) this.liveStartedAt = Date.now();
       this.sPlaying.value = true;
       this.danmakuEl?.resume();
+      this.pluginHost?.emitEvent('play');
       dispatchPlayerEvent(this, 'play', undefined);
     });
     bind('pause', (): void => {
       this.sPlaying.value = false;
       this.danmakuEl?.suspend();
+      this.pluginHost?.emitEvent('pause');
       dispatchPlayerEvent(this, 'pause', undefined);
     });
     bind('playing', (): void => {
@@ -1896,6 +2082,7 @@ export class LivePlayerElement extends NovaLiveUiElement {
     });
     bind('timeupdate', (): void => {
       this.updateLiveTimeText();
+      this.pluginHost?.emitEvent('timeupdate', { time: video.currentTime });
       dispatchPlayerEvent(this, 'timeupdate', {
         currentTime: video.currentTime,
         duration: Number.isFinite(video.duration) ? video.duration : 0,
@@ -1943,7 +2130,10 @@ export class LivePlayerElement extends NovaLiveUiElement {
     this.mutedValue = muted;
     this.sVolume.value = volume;
     this.sMuted.value = muted;
-    if (volumeChanged) dispatchPlayerEvent(this, 'volumechange', { volume });
+    if (volumeChanged) {
+      this.pluginHost?.emitEvent('volumechange', { volume: this.videoEl.volume });
+      dispatchPlayerEvent(this, 'volumechange', { volume });
+    }
     if (mutedChanged) dispatchPlayerEvent(this, 'mutechange', { muted });
     if (!this.restoring) this.persistState();
   }
@@ -2177,6 +2367,15 @@ export class LivePlayerElement extends NovaLiveUiElement {
       { action: 'video-info', label: t('livePlayer.menu.info'), disabled: false },
       { action: 'video-codec', label: t('livePlayer.menu.codec'), disabled: false },
     ];
+    // 插件右键菜单：位置与显隐由插件注册项决定，点击走 onSelect。
+    this.pluginHost?.getUiRegistry().listMenus().forEach((item): void => {
+      if (item.visible && !item.visible()) return;
+      items.push({
+        action: `plugin:${item.id}`,
+        label: item.labelKey ? t(item.labelKey) : item.label ?? item.id,
+        disabled: false,
+      });
+    });
     this.sMenuTarget.value = this.menuTarget;
     this.sMenuItems.value = items;
     this.sMenuX.value = Math.max(4, Math.min(x, window.innerWidth - 196));
@@ -2186,6 +2385,14 @@ export class LivePlayerElement extends NovaLiveUiElement {
 
   /** 菜单动作。*/
   private handleMenuAction(action: NovaContextMenuAction): void {
+    if (action.startsWith('plugin:')) {
+      const id = action.slice('plugin:'.length);
+      const registry = this.pluginHost?.getUiRegistry();
+      const menu = registry?.listMenus().find((item) => item.id === id);
+      if (menu?.onSelect) menu.onSelect();
+      else if (registry?.getPanel(id)) this.openPluginPanel(id);
+      return;
+    }
     if (action === 'toggle-danmaku') {
       this.setDanmakuVisible(!this.danmakuSetting.visible);
     } else if (action === 'more-danmaku-setting') {
@@ -2194,10 +2401,15 @@ export class LivePlayerElement extends NovaLiveUiElement {
         this.warnPanelBlocked(reason);
         return;
       }
+      // 右键菜单打开的面板固定住：与点播播放器一致，只在关闭按钮 /
+      // 面板外部点击 / Esc 时关闭，不因鼠标移出而延时收起。
+      this.pinPanel('danmaku');
       this.openPanel('danmaku');
     } else if (action === 'video-info') {
+      this.pinPanel('info');
       this.openPanel('info');
     } else {
+      this.pinPanel('codec');
       this.openPanel('codec');
     }
   }
@@ -2409,6 +2621,7 @@ export class LivePlayerElement extends NovaLiveUiElement {
     saveSettings({
       volume: this.volumeValue,
       muted: this.mutedValue,
+      loudness: this.loudnessValue,
       quality: this.qualityValue || undefined,
       line: this.lineValue || undefined,
       codec: this.codecValue || undefined,

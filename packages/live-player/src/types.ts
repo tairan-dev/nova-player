@@ -15,6 +15,11 @@
  * 的方法形状一致，又不把 player / plugins 的完整类型图谱拖进本包的 d.ts。
  */
 
+import type { SlotEntry } from '@lumina/nova';
+
+/** 直播播放器插槽项（复用点播播放器插槽契约）。 */
+export type NovaLiveSlotEntry = SlotEntry;
+
 /** 生命周期插件（结构对齐点播播放器 `Plugin`）。 */
 export interface NovaLivePlugin {
   /** 插件名称，必须唯一。 */
@@ -263,6 +268,8 @@ export interface NovaDanmakuItem {
   uid?: string;
   /** 发送者昵称。 */
   uname?: string;
+  /** 是否 UP 主（博主）发送：引擎在弹幕文字前渲染 UP 徽标。 */
+  isUp?: boolean;
 }
 
 /** 右键菜单上下文：命中的弹幕信息（未命中弹幕时为 null）。 */
@@ -280,7 +287,8 @@ export type NovaContextMenuAction =
   | 'toggle-danmaku'
   | 'more-danmaku-setting'
   | 'video-info'
-  | 'video-codec';
+  | 'video-codec'
+  | `plugin:${string}`;
 
 /** 控制条动作。 */
 export type NovaControlAction =
@@ -346,6 +354,8 @@ export interface NovaLivePlayerOptions {
   muted?: boolean;
   /** 初始音量 0-100。 */
   volume?: number;
+  /** 初始音量均衡档位：0 关闭 / 1 标准 / 2 高动态。 */
+  loudness?: number;
   /** 初始清晰度 qn。 */
   quality?: string;
   /** 初始清晰度候选列表。 */
@@ -393,4 +403,12 @@ export interface NovaLivePlayerOptions {
    * 未传入时弹幕层不渲染，控制条弹幕入口禁用并 Toast 提示。
    */
   danmakuPlugin?: NovaLiveDanmakuPlugin;
+  /**
+   * 开发者插槽（与点播播放器同一套区域插槽契约）。
+   *
+   * 支持区域：`video.overlay`、`controls.left.end`、`controls.center`、
+   * `controls.right.start`、`controls.right.end`、`top.start`、`top.end`。
+   * 直播自带原生发送条，`controls.sendbar` 不挂载，避免与弹幕插件发送栏重复。
+   */
+  slots?: NovaLiveSlotEntry[];
 }

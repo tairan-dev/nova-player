@@ -176,7 +176,7 @@ const buildView = (): VNode => h(
     listHeight: 160,
     itemHeight: 24,
     count: 50,
-    renderItem: (index) => `第 ${index + 1} 行`,
+    renderItem: ({ getIndex }) => `第 ${getIndex() + 1} 行`,
   }))),
   card("Swiper", wide(h(Swiper, {
     dark,

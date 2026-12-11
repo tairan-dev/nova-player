@@ -7,10 +7,23 @@
 import { defineComponent, destroy, For, h, mount, signal, t, onEffect, Show } from '@lumina/framework/core';
 import type { VNode } from "@lumina/framework/types";
 import type { DanmakuItem as PlayerDanmakuItem } from "@lumina/nova";
+import {
+  Button as LuiButton,
+  Checkbox as LuiCheckbox,
+  Collapse as LuiCollapse,
+  ColorPicker as LuiColorPicker,
+  Dialog as LuiDialog,
+  Dropdown as LuiDropdown,
+  Input as LuiInput,
+  LongList as LuiLongList,
+  Select as LuiSelect,
+  Switch as LuiSwitch,
+  Tabs as LuiTabs,
+} from "@lumina/nova";
+import type { CollapseApi as LuiCollapseApi } from "@lumina/nova";
+import type { LongListApi as LuiLongListApi } from "@lumina/nova";
 
 import {
-  CheckboxIcon,
-  CheckboxSelectedIcon,
   CloseIcon,
   CollapseArrowIcon,
   DateNextIcon,
@@ -56,6 +69,7 @@ const KEYS = {
   blockUser: "player.ui.danmaku.blockUser",
   cancelBlockUser: "player.ui.danmaku.cancelBlockUser",
   report: "player.ui.danmaku.report",
+  recall: "player.ui.danmaku.recall",
   blockList: "player.ui.danmaku.blockList",
   syncBlockList: "player.ui.danmaku.syncBlockList",
   syncBlockWord: "player.ui.danmaku.syncBlockWord",
@@ -118,7 +132,7 @@ const KEYS = {
 // 布局常量（与源组件一致）
 // ============================================
 
-/** 行高：.ui-long-list-item / .dm-info-row 固定 24px */
+/** 行高：.lui-long-list-item / .dm-info-row 固定 24px */
 const ROW_HEIGHT = 24;
 /** 列表头 .nova-player-dm-function 高度 */
 const HEADER_ROW_HEIGHT = 32;
@@ -130,10 +144,6 @@ const LIST_HEIGHT_OFFSET = HEADER_ROW_HEIGHT + FOOTER_BLOCK_HEIGHT;
 const COLLAPSE_HEADER_HEIGHT = 44;
 /** 面板默认高度 */
 const DEFAULT_VIEWPORT_HEIGHT = 380;
-/** 超过该条数启用虚拟滚动（低于阈值全量渲染，避免小列表无谓的窗口计算） */
-const VIRTUAL_THRESHOLD = 200;
-/** 虚拟滚动 overscan：可视区上下额外保留的行数 */
-const VIRTUAL_OVERSCAN = 6;
 
 /** 历史弹幕默认可用日期（yyyy-MM-dd，与源组件证据一致） */
 const DEFAULT_HISTORY_DATES: readonly string[] = [
@@ -170,7 +180,7 @@ const ADV_COLORS: readonly string[] = [
 ];
 
 /** 高级弹幕字体列表（labelKey 走 i18n） */
-const ADV_FONT_FAMILIES: ReadonlyArray<{ labelKey: string; value: string }> = [
+const ADV_FONT_FAMILIES: ReadonlyArray<AdvFontFamily> = [
   { labelKey: KEYS.fontHei, value: 'SimHei, "Microsoft JhengHei"' },
   { labelKey: KEYS.fontSong, value: "SimSun" },
   { labelKey: KEYS.fontNSong, value: "NSimSun" },
@@ -268,13 +278,6 @@ type AdvNumberField =
 /** 事件目标收窄：input 元素（替代 as 断言） */
 function inputElement(event: Event): HTMLInputElement | null {
   return event.currentTarget instanceof HTMLInputElement
-    ? event.currentTarget
-    : null;
-}
-
-/** 事件目标收窄：textarea 元素（替代 as 断言） */
-function textAreaElement(event: Event): HTMLTextAreaElement | null {
-  return event.currentTarget instanceof HTMLTextAreaElement
     ? event.currentTarget
     : null;
 }
@@ -393,68 +396,46 @@ interface NumberSpinnerProps {
   onInput: (value: string) => void;
 }
 
-/** 数字步进器（.nova-player-adv-danmaku-spinner.ui.ui-input） */
+/** 数字步进器（组件库 Input type=number，自带上下步进） */
 const NumberSpinner = defineComponent<NumberSpinnerProps>(
   (props, lifecycle) => {
-    /** 输入框 DOM 引用（value 为 DOM property，需命令式同步） */
-    let inputEl: HTMLInputElement | null = null;
+    let inputApi: {
+      setValue: (value: string) => void;
+      getValue: () => string;
+    } | null = null;
 
-    /** 值变化时同步输入框显示值（受控输入） */
+    /** 外部值变化时同步输入框（组件库 Input 的 setValue 不触发 onChange） */
     onEffect(lifecycle, () => {
       const value = props.value();
-      if (inputEl !== null && inputEl.value !== value) inputEl.value = value;
+      if (inputApi !== null && inputApi.getValue() !== value) {
+        inputApi.setValue(value);
+      }
     });
 
     return h(
       "span",
       {
-        class: "nova-player-adv-danmaku-spinner ui ui-input",
+        class: "nova-player-adv-danmaku-spinner",
         "data-min": String(props.min),
         "data-max": String(props.max),
         "data-step": String(props.step),
         "data-key": props.dataKey,
-        "data-value": props.value(),
         "data-origin": props.value(),
       },
-      h(
-        "div",
-        { class: "ui-area" },
-        h(
-          "div",
-          { class: "ui-input-wrap" },
-          h("input", {
-            class: "ui-input-input",
-            type: "number",
-            ref: (el: unknown): void => {
-              if (!(el instanceof HTMLInputElement)) return;
-              inputEl = el;
-            },
-            onInput: (event: Event): void => {
-              props.onInput(inputElement(event)?.value ?? "");
-            },
-          }),
-          h(
-            "div",
-            { class: "ui-input-stepper" },
-            h(
-              "div",
-              {
-                class: "ui-input-stepper-half ui-input-stepper-up",
-                onClick: (): void => props.stepUp(),
-              },
-              h("span", { class: "ui-input-arrow ui-input-arrow-up" }),
-            ),
-            h(
-              "div",
-              {
-                class: "ui-input-stepper-half ui-input-stepper-down",
-                onClick: (): void => props.stepDown(),
-              },
-              h("span", { class: "ui-input-arrow ui-input-arrow-down" }),
-            ),
-          ),
-        ),
-      ),
+      h(LuiInput, {
+        type: "number",
+        value: props.value(),
+        step: props.step,
+        min: props.min,
+        max: props.max,
+        onInput: props.onInput,
+        onInputMounted: (api: {
+          setValue: (value: string) => void;
+          getValue: () => string;
+        }) => {
+          inputApi = api;
+        },
+      }),
     );
   },
 );
@@ -475,54 +456,30 @@ interface CheckboxProps {
   onChange: (checked: boolean) => void;
 }
 
-/** 复选框（.nova-player-adv-danmaku-checkbox.ui.ui-checkbox） */
+/** 复选框（组件库 Checkbox，外层保留高级弹幕定位类） */
 const Checkbox = defineComponent<CheckboxProps>((props, lifecycle) => {
-  /** 原生 checkbox 引用（checked 为 DOM property） */
-  let inputEl: HTMLInputElement | null = null;
+  /** 组件库 Checkbox API（受控回显） */
+  let checkboxApi: { setValue: (value: boolean) => void } | null = null;
 
-  /** 勾选态变化时同步原生 checked */
+  /** 外部勾选态变化时同步组件库 Checkbox */
   onEffect(lifecycle, () => {
     const checked = props.checked();
-    if (inputEl !== null && inputEl.checked !== checked)
-      inputEl.checked = checked;
+    checkboxApi?.setValue(checked);
   });
 
   return h(
     "span",
     {
-      class: `nova-player-adv-danmaku-checkbox ${props.className ?? ""} ui ui-checkbox`,
+      class: `nova-player-adv-danmaku-checkbox ${props.className ?? ""}`,
     },
-    h(
-      "div",
-      { class: "ui-area" },
-      h("input", {
-        class: "ui-checkbox-input",
-        type: "checkbox",
-        ref: (el: unknown): void => {
-          if (!(el instanceof HTMLInputElement)) return;
-          inputEl = el;
-        },
-        onChange: (event: Event): void => {
-          props.onChange(inputElement(event)?.checked ?? false);
-        },
-        "aria-label": t(props.labelKey),
-      }),
-      h(
-        "label",
-        { class: "ui-checkbox-label" },
-        h(
-          "span",
-          { class: "ui-checkbox-icon ui-checkbox-icon-default" },
-          CheckboxIcon(),
-        ),
-        h(
-          "span",
-          { class: "ui-checkbox-icon ui-checkbox-icon-selected" },
-          CheckboxSelectedIcon(),
-        ),
-        h("span", { class: "ui-checkbox-name" }, t(props.labelKey)),
-      ),
-    ),
+    h(LuiCheckbox, {
+      name: t(props.labelKey),
+      value: props.checked(),
+      onChange: props.onChange,
+      onCheckboxMounted: (api: { setValue: (value: boolean) => void }) => {
+        checkboxApi = api;
+      },
+    }),
   );
 });
 
@@ -548,9 +505,6 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
 
     /** 当前菜单面板 */
     const menu = signal<DanmakuMenu>("LIST");
-
-    /** 下拉菜单展开态 */
-    const dropdownOpen = signal<boolean>(false);
 
     /** 加载状态 */
     const loadingState = signal<DanmakuLoadingState>(1);
@@ -586,9 +540,6 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
     /** 面板 body 高度（扣除折叠 header） */
     const bodyHeight = (): number =>
       Math.max(0, panelHeight() - COLLAPSE_HEADER_HEIGHT);
-
-    /** 折叠 body 高度（折叠时 0） */
-    const collapseHeight = (): number => (folded.value ? 0 : bodyHeight());
 
     /** 列表可视高度（扣除排序头与底部历史按钮） */
     const listHeight = (): number =>
@@ -652,7 +603,7 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
         positive.value = true;
       }
       orderVisible.value = true;
-      applyScroll(0);
+      longListApi?.scrollToTop();
       props.handlers?.onOrderChange?.({
         order: orderKey.value,
         positive: positive.value,
@@ -660,149 +611,11 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
     };
 
     // ============================================
-    // 滚动（虚拟列表 + 自绘滚动条）
+    // 列表滚动（虚拟窗口 / 滚动条由组件库 LongList 提供）
     // ============================================
 
-    /** 列表滚动偏移 */
-    const scrollTop = signal<number>(0);
-
-    /** 列表内容总高度 */
-    const contentHeight = (): number => sortedRows().length * ROW_HEIGHT;
-
-    /** 最大可滚动距离 */
-    const maxScroll = (): number => Math.max(0, contentHeight() - listHeight());
-
-    /** 限制滚动范围 */
-    const clampScroll = (value: number): number =>
-      Math.max(0, Math.min(maxScroll(), value));
-
-    // ---- 虚拟滚动状态 ----
-    // 关键点：像素偏移(scrollTop) 与 行步进窗口(windowStart) 分离。
-    // 滚动时仅更新容器 transform；只有跨过整行时窗口才换页，行 DOM 槽位固定复用，
-    // 不重建节点（主流虚拟列表的 windowing 语义）。
-
-    /** 虚拟窗口起始行（含 overscan，按整行步进更新） */
-    const windowStart = signal<number>(0);
-
-    /** 可视行数（含半行余量） */
-    const visibleRowCount = (): number =>
-      Math.ceil(listHeight() / ROW_HEIGHT) + 1;
-
-    /** 虚拟列表槽位数（固定长度 → For 不会在滚动时增删节点） */
-    const slotCount = (): number => visibleRowCount() + VIRTUAL_OVERSCAN * 2;
-
-    /** 窗口起始行上限（保证末尾槽位尽量填满） */
-    const maxWindowStart = (): number =>
-      Math.max(0, sortedRows().length - slotCount());
-
-    /** 是否启用虚拟滚动 */
-    const virtualMode = (): boolean => sortedRows().length > VIRTUAL_THRESHOLD;
-
-    /** 槽位索引表（长度只随视口高度变化，不随滚动变化） */
-    const slotIndexes = (): number[] =>
-      Array.from({ length: slotCount() }, (_, index) => index);
-
-    /** 虚拟窗口内 slot 对应的数据行（滚动时随窗口更新） */
-    const rowAtWindow = (slot: number): DanmakuListRow | undefined =>
-      sortedRows()[windowStart.value + slot];
-
-    /**
-     * 应用滚动位置
-     *
-     * 同步两个信号：scrollTop（像素级，驱动 transform）与 windowStart（行级，
-     * 驱动窗口内行内容）。行窗口只在跨行时变化，因此滚动过程中行 DOM 槽位不变。
-     */
-    const applyScroll = (next: number): void => {
-      const clamped = clampScroll(next);
-      if (scrollTop.value !== clamped) scrollTop.value = clamped;
-      const start = Math.min(
-        maxWindowStart(),
-        Math.max(0, Math.floor(clamped / ROW_HEIGHT) - VIRTUAL_OVERSCAN),
-      );
-      if (windowStart.value !== start) windowStart.value = start;
-    };
-
-    /** 列表滚轮 */
-    const handleListWheel = (event: WheelEvent): void => {
-      if (maxScroll() <= 0) return;
-      event.preventDefault();
-      applyScroll(scrollTop.value + event.deltaY);
-    };
-
-    /** 是否需要滚动条 */
-    const needScrollbar = (): boolean =>
-      contentHeight() > listHeight() && listHeight() > 0;
-
-    /** 滚动条滑块高度 */
-    const thumbHeight = (): number => {
-      const viewport = listHeight();
-      const content = contentHeight();
-      if (viewport <= 0 || content <= viewport) return viewport;
-      return Math.max(20, Math.min(viewport, (viewport * viewport) / content));
-    };
-
-    /** 滑块最大偏移 */
-    const maxThumbTop = (): number => Math.max(0, listHeight() - thumbHeight());
-
-    /** 滑块当前偏移 */
-    const thumbTop = (): number =>
-      maxScroll() > 0 ? (scrollTop.value / maxScroll()) * maxThumbTop() : 0;
-
-    /** 滚动条轨道 DOM */
-    let scrollbarEl: HTMLDivElement | null = null;
-    /** 滚动条滑块 DOM */
-    let thumbEl: HTMLDivElement | null = null;
-    /** 拖拽起点 Y */
-    let dragStartY = 0;
-    /** 拖拽起点滑块偏移 */
-    let dragStartTop = 0;
-    /** 是否正在拖拽 */
-    const dragging = signal<boolean>(false);
-
-    /** 点击轨道跳转 */
-    const handleTrackDown = (event: PointerEvent): void => {
-      if (
-        scrollbarEl === null ||
-        event.target === thumbEl ||
-        maxScroll() <= 0
-      ) {
-        return;
-      }
-      const rect = scrollbarEl.getBoundingClientRect();
-      const nextThumbTop = event.clientY - rect.top - thumbHeight() / 2;
-      const ratio = maxThumbTop() > 0 ? nextThumbTop / maxThumbTop() : 0;
-      applyScroll(ratio * maxScroll());
-    };
-
-    /** 滑块按下 */
-    const handleThumbDown = (event: PointerEvent): void => {
-      event.stopPropagation();
-      if (thumbEl === null || maxScroll() <= 0) return;
-      dragStartY = event.clientY;
-      dragStartTop = thumbTop();
-      dragging.value = true;
-      thumbEl.setPointerCapture(event.pointerId);
-    };
-
-    /** 滑块拖动 */
-    const handleThumbMove = (event: PointerEvent): void => {
-      if (!dragging.value || thumbEl === null) return;
-      const nextThumbTop = Math.max(
-        0,
-        Math.min(maxThumbTop(), dragStartTop + event.clientY - dragStartY),
-      );
-      const ratio = maxThumbTop() > 0 ? nextThumbTop / maxThumbTop() : 0;
-      applyScroll(ratio * maxScroll());
-    };
-
-    /** 滑块松开 */
-    const handleThumbUp = (event: PointerEvent): void => {
-      if (!dragging.value) return;
-      if (thumbEl !== null && thumbEl.hasPointerCapture(event.pointerId)) {
-        thumbEl.releasePointerCapture(event.pointerId);
-      }
-      dragging.value = false;
-    };
+    /** 列表滚动 API（LongList 挂载后回调注入） */
+    let longListApi: LuiLongListApi | null = null;
 
     // ============================================
     // 选中 / 屏蔽
@@ -871,10 +684,15 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
       props.handlers?.onBlockUser?.(row);
     };
 
-    /** 行点击：屏蔽 / 举报 / 选中 / 跳转 */
+    /** 行点击：撤回 / 屏蔽 / 举报 / 选中 / 跳转 */
     const handleRowClick = (row: DanmakuListRow, event: MouseEvent): void => {
       const target = event.target instanceof HTMLElement ? event.target : null;
       const action = target?.dataset?.action;
+      if (action === "recall") {
+        event.stopPropagation();
+        props.handlers?.onRecall?.(row);
+        return;
+      }
       if (action === "block") {
         event.stopPropagation();
         toggleBlockUser(row);
@@ -896,35 +714,23 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
     // 折叠 / 下拉 / 菜单
     // ============================================
 
-    /** 设置展开态 */
+    /** 折叠组件 API（程序化展开 / 折叠） */
+    let collapseApi: LuiCollapseApi | null = null;
+
+    /** 设置展开态（组件库 Collapse 统一维护展开信号） */
     const setExpanded = (expanded: boolean): void => {
-      folded.value = !expanded;
-      props.handlers?.onFoldChange?.(expanded);
-    };
-
-    /** 折叠 header 点击 */
-    const toggleFold = (): void => {
-      dropdownOpen.value = false;
-      setExpanded(folded.value);
-    };
-
-    /** 下拉开关 */
-    const toggleDropdown = (event: MouseEvent): void => {
-      event.stopPropagation();
-      dropdownOpen.value = !dropdownOpen.value;
-    };
-
-    /** 当前菜单文案 */
-    const menuName = (): string => {
-      if (menu.value === "BLOCK") return t(KEYS.blockMenu);
-      if (menu.value === "ADV") return t(KEYS.advMenu);
-      return t(KEYS.listTitle);
+      if (collapseApi === null) {
+        folded.value = !expanded;
+        props.handlers?.onFoldChange?.(expanded);
+        return;
+      }
+      if (expanded) collapseApi.unfold();
+      else collapseApi.fold();
     };
 
     /** 切换菜单面板 */
     const switchMenu = (next: DanmakuMenu): void => {
       menu.value = next;
-      dropdownOpen.value = false;
       if (folded.value) setExpanded(true);
       if (next !== "LIST") datePickerOpen.value = false;
       advDialogOpen.value = next === "ADV" && isLoggedIn();
@@ -1062,7 +868,7 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
       if (!enabled) return;
       selectedDateKey.value = key;
       datePickerOpen.value = false;
-      applyScroll(0);
+      longListApi?.scrollToTop();
       props.handlers?.onHistoryDate?.(key);
     };
 
@@ -1146,7 +952,7 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
       blockWords.value.filter((word) => word.tab === blockTab.value);
 
     /** 屏蔽 tab 定义（labelKey 走 i18n） */
-    const blockTabs: ReadonlyArray<{ key: BlockTab; labelKey: string }> = [
+    const blockTabs: ReadonlyArray<BlockTabItem> = [
       { key: "text", labelKey: KEYS.blockText },
       { key: "regex", labelKey: KEYS.blockRegex },
       { key: "user", labelKey: KEYS.blockUserTab },
@@ -1158,8 +964,10 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
 
     /** 高级弹幕表单状态 */
     const advForm = signal<AdvDanmakuForm>({ ...DEFAULT_ADV_FORM });
-    /** 字体下拉展开态 */
-    const fontOpen = signal<boolean>(false);
+
+    /** 组件库 ColorPicker / Select 的受控同步 API */
+    let colorPickerApi: { setValue: (color: string) => void } | null = null;
+    let fontSelectApi: { setValue: (value: string | number) => void } | null = null;
 
     /** 当前表单值 */
     const adv = (): AdvDanmakuForm => advForm.value;
@@ -1168,11 +976,6 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
     const patchAdv = (patch: Partial<AdvDanmakuForm>): void => {
       advForm.value = { ...advForm.value, ...patch };
     };
-
-    /** 当前字体文案 key */
-    const fontLabelKey = (): string =>
-      ADV_FONT_FAMILIES.find((font) => font.value === adv().fontFamily)
-        ?.labelKey ?? KEYS.fontHei;
 
     /** 写入高级弹幕数值字段（数值字段值均为字符串） */
     const setAdvValue = (field: AdvNumberField, value: string): void => {
@@ -1213,25 +1016,30 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
         },
       });
 
-    /** 高级弹幕正文输入框 DOM */
-    let advTextEl: HTMLTextAreaElement | null = null;
-    /** 弹幕出现时间输入框 DOM */
-    let advShowtimeEl: HTMLInputElement | null = null;
-    /** 弹幕颜色输入框 DOM */
-    let advColorEl: HTMLInputElement | null = null;
+    /** 组件库正文 / 出现时间输入框 API */
+    let advTextApi: {
+      setValue: (value: string) => void;
+      getValue: () => string;
+    } | null = null;
+    let advShowtimeApi: {
+      setValue: (value: string) => void;
+      getValue: () => string;
+    } | null = null;
 
-    /** 表单值变化时同步原生输入框（textarea / 颜色 / 出现时间） */
+    /** 表单值变化时同步组件库控件 */
     onEffect(lifecycle, () => {
       const form = advForm.value;
-      if (advTextEl !== null && advTextEl.value !== form.text) {
-        advTextEl.value = form.text;
+      if (advTextApi !== null && advTextApi.getValue() !== form.text) {
+        advTextApi.setValue(form.text);
       }
-      if (advShowtimeEl !== null && advShowtimeEl.value !== form.showtime) {
-        advShowtimeEl.value = form.showtime;
+      if (
+        advShowtimeApi !== null &&
+        advShowtimeApi.getValue() !== form.showtime
+      ) {
+        advShowtimeApi.setValue(form.showtime);
       }
-      if (advColorEl !== null && advColorEl.value !== form.color) {
-        advColorEl.value = form.color;
-      }
+      colorPickerApi?.setValue(form.color);
+      fontSelectApi?.setValue(form.fontFamily);
     });
 
     // ============================================
@@ -1302,62 +1110,28 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
     // 面板片段：折叠 header
     // ============================================
 
-    /** 渲染下拉菜单项 */
-    const renderMenuItem = (value: DanmakuMenu, labelKey: string): VNode =>
+    /**
+     * 面板切换下拉（组件库 Collapse 的 header 插槽内容）
+     * 三点图标点击展开下拉；下拉自身阻止冒泡，避免触发折叠
+     */
+    const renderFilter = (): VNode =>
       h(
         "div",
-        {
-          "data-value": value,
-          onClick: (event: MouseEvent): void => {
-            event.stopPropagation();
-            switchMenu(value);
+        { class: "nova-player-filter" },
+        h(LuiDropdown, {
+          items: [
+            { value: "LIST", name: t(KEYS.listTitle) },
+            { value: "BLOCK", name: t(KEYS.blockMenu) },
+            { value: "ADV", name: t(KEYS.advMenu) },
+          ],
+          value: menu.value,
+          icon: DropdownIcon,
+          onChange: (value: string | number): void => {
+            switchMenu(
+              value === "BLOCK" ? "BLOCK" : value === "ADV" ? "ADV" : "LIST",
+            );
           },
-          class: `ui-dropdown-item${menu.value === value ? " ui-hide" : ""}`,
-        },
-        (): string => t(labelKey),
-      );
-
-    /** 渲染折叠 header */
-    const renderHeader = (): VNode =>
-      h(
-        "div",
-        { class: "ui-collapse-header", onClick: toggleFold },
-        h(
-          "div",
-          { class: "ui-collapse-arrow" },
-          h(
-            "span",
-            { class: "ui-collapse-arrow-text" },
-            h("span", { class: "arrow-icon" }, CollapseArrowIcon()),
-          ),
-        ),
-        h(
-          "div",
-          { class: "nova-player-filter ui ui-dropdown" },
-          h(
-            "div",
-            { class: "ui-area" },
-            h(
-              "div",
-              {
-                class: `ui-dropdown-wrap${dropdownOpen.value ? " ui-dropdown-unfold" : ""}`,
-              },
-              h(
-                "div",
-                { class: "ui-dropdown-display", onClick: toggleDropdown },
-                h("span", { class: "ui-dropdown-name" }, () => menuName()),
-                h("span", { class: "ui-dropdown-icon" }, DropdownIcon()),
-              ),
-              h(
-                "div",
-                { class: "ui-dropdown-items" },
-                renderMenuItem("LIST", KEYS.listTitle),
-                renderMenuItem("BLOCK", KEYS.blockMenu),
-                renderMenuItem("ADV", KEYS.advMenu),
-              ),
-            ),
-          ),
-        ),
+        }),
       );
 
     // ============================================
@@ -1365,35 +1139,24 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
     // ============================================
 
     /**
-     * 渲染单条弹幕行内容（静态列表与虚拟窗口共用）
-     *     * @param getRow - 取当前行数据（虚拟窗口下随滚动窗口变化）
+     * 渲染单条弹幕行内容（组件库 LongList 提供 li 容器与行高 / 定位）
+     * @param getRow - 取当前行数据（虚拟窗口末尾槽位可能为空）
      * @param getIndex - 取当前行索引（data-index，随数据增删/排序响应式更新）
-     * @param virtualTop - 虚拟窗口行的绝对定位偏移 getter（静态列表不传）
      */
     const renderRowContent = (
       getRow: () => DanmakuListRow | undefined,
       getIndex: () => number,
-      virtualTop?: () => number,
     ): VNode => {
       /** 当前行（虚拟窗口末尾槽位可能为空） */
       const currentRow = (): DanmakuListRow | undefined => getRow();
-      /** 行容器类（选中态由信号驱动） */
-      const rowClass = (): string => {
-        const row = currentRow();
-        const active =
-          row !== undefined && selected.value.has(keyOf(row))
-            ? "ui-long-list-item-selected"
-            : "";
-        return active === ""
-          ? "ui-long-list-item"
-          : `ui-long-list-item ${active}`;
-      };
-      /** 行内容类（屏蔽态由信号驱动） */
+      /** 行内容类（屏蔽 / 选中态由信号驱动） */
       const rowDivClass = (): string => {
         const row = currentRow();
-        return `dm-info-row${
-          row !== undefined && isBlocked(row) ? " dm-info-row-block" : ""
-        }`;
+        if (row === undefined) return "dm-info-row";
+        const classes = ["dm-info-row"];
+        if (isBlocked(row)) classes.push("dm-info-row-block");
+        if (selected.value.has(keyOf(row))) classes.push("dm-info-row-selected");
+        return classes.join(" ");
       };
       /** 屏蔽按钮类（用户屏蔽态由信号驱动） */
       const blockBtnClass = (): string => {
@@ -1402,119 +1165,96 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
           row !== undefined && isBlockedUser(row) ? " dm-info-blocked" : ""
         }`;
       };
-      return h(
-        "li",
+      /** 是否本人发送（响应式：本人行只渲染撤回，不渲染屏蔽 / 举报） */
+      const isOwnRow = (): boolean => currentRow()?.own === true;
+      /**
+       * 撤回按钮（仅本人弹幕行展示）
+       * 类名与样式同 dm-info-block-btn 家族，仅类名不同；data-action=recall
+       * 由行点击统一派发，插件侧再转发给外部数据源做删除。
+       */
+      const recallBtnNode = h(
+        "span",
         {
+          class: "dm-info-recall-btn",
+          "data-action": "recall",
           "data-index": getIndex(),
-          class: rowClass(),
-          style: {
-            height: `${ROW_HEIGHT}px`,
-            ...(virtualTop === undefined ? {} : { top: `${virtualTop()}px` }),
-          },
         },
+        t(KEYS.recall),
+      );
+      /** 他人弹幕行的操作按钮：屏蔽用户 + 举报（本人行不渲染） */
+      const blockAndReportNodes = h(
+        "fragment",
+        {},
         h(
-          "div",
+          "span",
           {
+            "data-action": "block",
+            class: blockBtnClass(),
             "data-index": getIndex(),
-            onClick: (event: MouseEvent): void => {
-              const row = currentRow();
-              if (row !== undefined) handleRowClick(row, event);
-            },
-            class: rowDivClass(),
-            "data-special-danmu-text": t(KEYS.specialDanmaku),
-            "data-subtitle-danmu-text": t(KEYS.subtitleDanmaku),
-            "data-blocked-text": t(KEYS.blockedDanmaku),
-            "data-deleting-text": t(KEYS.deletingDanmaku),
-            "data-bas-danmu-text": t(KEYS.basDanmaku),
           },
-          h("span", { class: "dm-info-time" }, () => currentRow()?.time ?? ""),
-          h(
-            "span",
-            {
-              class: "dm-info-dm",
-              title: currentRow()?.text ?? "",
-              "data-index": getIndex(),
-            },
-            () => currentRow()?.text ?? "",
-          ),
-          h("span", { class: "dm-info-date" }, (): string => {
+          (): string => {
             const row = currentRow();
-            return row === undefined || row.date === ""
-              ? t(KEYS.unknownDate)
-              : row.date;
-          }),
-          h(
-            "span",
-            {
-              "data-action": "block",
-              class: blockBtnClass(),
-              "data-index": getIndex(),
-            },
-            (): string => {
-              const row = currentRow();
-              return row !== undefined && isBlockedUser(row)
-                ? t(KEYS.cancelBlockUser)
-                : t(KEYS.blockUser);
-            },
-          ),
-          h(
-            "span",
-            {
-              class: "dm-info-report-btn nova-player-db-btn",
-              "data-action": "report",
-              "data-index": getIndex(),
-            },
-            t(KEYS.report),
-          ),
+            return row !== undefined && isBlockedUser(row)
+              ? t(KEYS.cancelBlockUser)
+              : t(KEYS.blockUser);
+          },
+        ),
+        h(
+          "span",
+          {
+            class: "dm-info-report-btn nova-player-db-btn",
+            "data-action": "report",
+            "data-index": getIndex(),
+          },
+          t(KEYS.report),
         ),
       );
-    }; /** 行在当前排序数据中的索引（响应式；删除/排序后自动更新 data-index） */
-    const rowIndexOf = (row: DanmakuListRow): number =>
-      sortedRows().findIndex(
-        (item) => String(item.id) === String(row.id),
-      ); /** 渲染静态列表行 */
-    const renderRow = (row: DanmakuListRow): VNode =>
-      renderRowContent(
-        () => row,
-        () => rowIndexOf(row),
-      ); /** 渲染虚拟窗口槽位行（槽位固定，内容随窗口滚动更新） */
-    const renderWindowRow = (slot: number): VNode =>
-      renderRowContent(
-        () => rowAtWindow(slot),
-        (): number =>
-          rowAtWindow(slot) === undefined ? -1 : windowStart.value + slot,
-        () => (windowStart.value + slot) * ROW_HEIGHT,
-      );
-
-    /** 渲染列表滚动条 */
-    const renderListScrollbar = (): VNode =>
-      h(
+      return h(
         "div",
         {
-          ref: (el: unknown): void => {
-            if (!(el instanceof HTMLDivElement)) return;
-            scrollbarEl = el;
+          "data-index": getIndex(),
+          onClick: (event: MouseEvent): void => {
+            const row = currentRow();
+            if (row !== undefined) handleRowClick(row, event);
           },
-          onPointerDown: handleTrackDown,
-          class: `nscroll-vertical-scrollbar${dragging.value ? " mousedown" : ""}`,
-          style: `display: ${needScrollbar() ? "block" : "none"};`,
+          class: rowDivClass(),
+          "data-special-danmu-text": t(KEYS.specialDanmaku),
+          "data-subtitle-danmu-text": t(KEYS.subtitleDanmaku),
+          "data-blocked-text": t(KEYS.blockedDanmaku),
+          "data-deleting-text": t(KEYS.deletingDanmaku),
+          "data-bas-danmu-text": t(KEYS.basDanmaku),
         },
-        h("div", {
-          class: "nscroll-indicator",
-          ref: (el: unknown): void => {
-            if (!(el instanceof HTMLDivElement)) return;
-            thumbEl = el;
+        h("span", { class: "dm-info-time" }, () => currentRow()?.time ?? ""),
+        h(
+          "span",
+          {
+            class: "dm-info-dm",
+            title: currentRow()?.text ?? "",
+            "data-index": getIndex(),
           },
-          onPointerDown: handleThumbDown,
-          onPointerMove: handleThumbMove,
-          onPointerUp: handleThumbUp,
-          onPointerCancel: handleThumbUp,
-          style:
-            "background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.9); " +
-            `height: ${thumbHeight()}px; ` +
-            `transform: translateY(${thumbTop()}px) translateZ(0px);`,
+          () => currentRow()?.text ?? "",
+        ),
+        h("span", { class: "dm-info-date" }, (): string => {
+          const row = currentRow();
+          return row === undefined || row.date === ""
+            ? t(KEYS.unknownDate)
+            : row.date;
         }),
+        // 本人弹幕 → 撤回；他人弹幕 → 屏蔽 + 举报（Show 按行身份切换）
+        h(
+          Show,
+          { when: isOwnRow, fallback: blockAndReportNodes },
+          recallBtnNode,
+        ),
       );
+    };
+
+    /**
+     * 渲染指定槽位的弹幕行（LongList renderItem）
+     * 槽位固定，数据行与 data-index 随窗口滚动动态求值
+     */
+    const renderRow = (getIndex: () => number): VNode =>
+      renderRowContent(() => sortedRows()[getIndex()], getIndex);
 
     /** 渲染加载状态覆盖层 */
     const renderLoadStatus = (): VNode =>
@@ -1772,49 +1512,17 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
         h(
           "div",
           { class: "nova-player-dm-wrap", style: `height: ${listHeight()}px;` },
-          h(
-            "div",
-            { class: "nova-player-dm-container ui ui-long-list" },
-            h(
-              "div",
-              { class: "ui-area" },
-              h(
-                "div",
-                { class: "ui-long-list-wrap", onWheel: handleListWheel },
-                h(
-                  "ul",
-                  {
-                    class: [
-                      "ui-long-list-list",
-                      virtualMode() ? "nova-player-long-list-virtual" : "",
-                    ]
-                      .filter((name: string): boolean => name !== "")
-                      .join(" "),
-                    style:
-                      `height: ${contentHeight()}px; ` +
-                      `transform: translate(0px, ${-scrollTop.value}px) scale(1) translateZ(0px); ` +
-                      "transition-duration: 0ms; " +
-                      "transition-timing-function: cubic-bezier(0.165, 0.84, 0.44, 1);",
-                  },
-                  h(For, {
-                    // 虚拟模式：each 为固定长度槽位（不随滚动变化，For 不重建节点）；
-                    // 静态模式：小列表全量渲染
-                    each: (): ReadonlyArray<DanmakuListRow | number> =>
-                      virtualMode() ? slotIndexes() : sortedRows(),
-                    key: (item: DanmakuListRow | number): string =>
-                      typeof item === "number"
-                        ? `slot-${item}`
-                        : `${String(item.id)}|${item.time}|${item.text}|${item.date}`,
-                    render: (item: DanmakuListRow | number): VNode =>
-                      typeof item === "number"
-                        ? renderWindowRow(item)
-                        : renderRow(item),
-                  }),
-                ),
-                renderListScrollbar(),
-              ),
-            ),
-          ),
+          h(LuiLongList, {
+            className: "nova-player-dm-container",
+            listHeight: listHeight(),
+            itemHeight: ROW_HEIGHT,
+            count: sortedRows().length,
+            virtual: true,
+            renderItem: (row) => renderRow(row.getIndex),
+            onLongListMounted: (api: LuiLongListApi): void => {
+              longListApi = api;
+            },
+          }),
           renderLoadStatus(),
         ),
         // 空容器（源 DOM 保留结构，预留弹幕子面板位）
@@ -1887,34 +1595,13 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
               ),
               h(
                 "div",
-                { class: "nova-player-block-switch ui ui-switch" },
-                h(
-                  "div",
-                  { class: "ui-area" },
-                  h("input", {
-                    class: "ui-switch-input",
-                    type: "checkbox",
-                    "aria-label": t(KEYS.blockList),
-                    ref: (el: unknown): void => {
-                      if (!(el instanceof HTMLInputElement)) return;
-                      const input = el;
-                      input.checked = blockEnabled.value;
-                      input.addEventListener("change", (): void => {
-                        blockEnabled.value = input.checked;
-                      });
-                    },
-                  }),
-                  h(
-                    "label",
-                    { class: "ui-switch-label" },
-                    h("span", { class: "ui-switch-name" }),
-                    h(
-                      "span",
-                      { class: "ui-switch-body" },
-                      h("span", { class: "ui-switch-dot" }, h("span", {})),
-                    ),
-                  ),
-                ),
+                { class: "nova-player-block-switch" },
+                h(LuiSwitch, {
+                  value: blockEnabled.value,
+                  onChange: (checked: boolean): void => {
+                    blockEnabled.value = checked;
+                  },
+                }),
               ),
             ),
             h(
@@ -1950,71 +1637,29 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
             }),
             h(
               "div",
-              {
-                class: "nova-player-block-add-btn ui ui-button",
+              { class: "nova-player-block-add-btn" },
+              h(LuiButton, {
+                type: "gray",
+                text: t(KEYS.add),
                 onClick: addBlockWord,
-              },
-              h(
-                "div",
-                { class: "ui-area ui-button-gray" },
-                h("span", {}, t(KEYS.add)),
-              ),
+              }),
             ),
           ),
-          // 屏蔽 tab
+          // 屏蔽 tab（组件库 Tabs）
           h(
             "div",
-            { class: "nova-player-block-tab ui ui-tabs" },
-            h(
-              "div",
-              { class: "ui-area" },
-              h(
-                "div",
-                { class: "ui-tabs-wrap" },
-                h(
-                  "div",
-                  { class: "ui-tabs-header" },
-                  h(For, {
-                    each: blockTabs,
-                    key: (tab: BlockTabItem): string => tab.key,
-                    render: (tab: BlockTabItem): VNode => {
-                      return h(
-                        "div",
-                        {
-                          "data-value": tab.key,
-                          onClick: (): void => {
-                            blockTab.value = tab.key;
-                          },
-                          class: `ui-tabs-header-item${
-                            blockTab.value === tab.key
-                              ? " ui-tabs-header-item-active"
-                              : ""
-                          }`,
-                        },
-                        t(tab.labelKey),
-                      );
-                    },
-                  }),
-                ),
-                h(
-                  "div",
-                  { class: "ui-tabs-body" },
-                  h(For, {
-                    each: blockTabs,
-                    key: (tab: BlockTabItem): string => tab.key,
-                    render: (tab: BlockTabItem): VNode => {
-                      return h("div", {
-                        class: `ui-tabs-body-item${
-                          blockTab.value === tab.key
-                            ? " ui-tabs-body-item-active"
-                            : ""
-                        }`,
-                      });
-                    },
-                  }),
-                ),
-              ),
-            ),
+            { class: "nova-player-block-tab" },
+            h(LuiTabs, {
+              items: blockTabs.map((tab) => ({
+                value: tab.key,
+                name: t(tab.labelKey),
+              })),
+              value: blockTab.value,
+              onChange: (value: string | number): void => {
+                blockTab.value = value === "regex" ? "regex" : value === "user" ? "user" : "text";
+              },
+              renderBody: (): VNode => h("div", {}),
+            }),
           ),
           // 屏蔽词列表
           h(
@@ -2180,71 +1825,19 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
                 ),
                 h(
                   "div",
-                  {
-                    class:
-                      "nova-player-adv-danmaku-color-picker ui ui-color-picker",
-                  },
-                  h(
-                    "div",
-                    { class: "ui-area" },
-                    h(
-                      "div",
-                      { class: "ui-color-picker-wrap" },
-                      h(
-                        "div",
-                        { class: "ui-color-picker-result" },
-                        h(
-                          "span",
-                          {
-                            class: "ui-color-picker-input ui ui-input",
-                          },
-                          h(
-                            "div",
-                            { class: "ui-area" },
-                            h(
-                              "div",
-                              { class: "ui-input-wrap" },
-                              h("input", {
-                                class: "ui-input-input",
-                                type: "text",
-                                ref: (el: unknown): void => {
-                                  if (!(el instanceof HTMLInputElement)) return;
-                                  advColorEl = el;
-                                },
-                                onInput: (event: Event): void => {
-                                  patchAdv({
-                                    color: inputElement(event)?.value ?? "",
-                                  });
-                                },
-                              }),
-                            ),
-                          ),
-                        ),
-                        h("span", {
-                          class: "ui-color-picker-display",
-                          style: `background-color: ${adv().color};`,
-                        }),
-                      ),
-                      h(
-                        "ul",
-                        { class: "ui-color-picker-options" },
-                        h(For, {
-                          each: ADV_COLORS,
-                          key: (color: string): string => color,
-                          render: (color: string): VNode => {
-                            return h("li", {
-                              class: "ui-color-picker-option",
-                              "data-value": color,
-                              style: { "background-color": color },
-                              onClick: (): void => {
-                                patchAdv({ color });
-                              },
-                            });
-                          },
-                        }),
-                      ),
-                    ),
-                  ),
+                  { class: "nova-player-adv-danmaku-color-picker" },
+                  h(LuiColorPicker, {
+                    value: adv().color,
+                    options: ADV_COLORS.slice(),
+                    onChange: (color: string): void => {
+                      patchAdv({ color });
+                    },
+                    onColorPickerMounted: (api: {
+                      setValue: (color: string) => void;
+                    }) => {
+                      colorPickerApi = api;
+                    },
+                  }),
                 ),
               ),
               h(
@@ -2279,86 +1872,22 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
                   ),
                   h(
                     "span",
-                    {
-                      class: `nova-player-adv-danmaku-font-family-select ui ui-select${
-                        fontOpen.value ? " ui-select-unfold" : ""
-                      }`,
-                    },
-                    h(
-                      "div",
-                      { class: "ui-area" },
-                      h(
-                        "div",
-                        { class: "ui-select-wrap" },
-                        h(
-                          "div",
-                          { class: "ui-select-border" },
-                          h(
-                            "div",
-                            {
-                              class: "ui-select-header",
-                              onClick: (): void => {
-                                fontOpen.value = !fontOpen.value;
-                              },
-                            },
-                            h(
-                              "span",
-                              { class: "ui-select-result" },
-                              t(fontLabelKey()),
-                            ),
-                            h(
-                              "span",
-                              { class: "ui-select-arrow" },
-                              h("span", { class: "ui-select-arrow-down" }),
-                            ),
-                          ),
-                          h(
-                            "div",
-                            { class: "ui-select-list-wrap" },
-                            h(
-                              "ul",
-                              {
-                                class: "ui-select-list",
-                                style: `height: ${
-                                  fontOpen.value
-                                    ? `${ADV_FONT_FAMILIES.length * 22}px`
-                                    : "0px"
-                                }; border: none;`,
-                              },
-                              h(For, {
-                                each: ADV_FONT_FAMILIES,
-                                key: (font: AdvFontFamily): string =>
-                                  font.value,
-                                render: (font: AdvFontFamily): VNode => {
-                                  return h(
-                                    "li",
-                                    {
-                                      class: [
-                                        "ui-select-item",
-                                        adv().fontFamily === font.value
-                                          ? "ui-select-item-active"
-                                          : "",
-                                      ]
-                                        .filter(
-                                          (name: string): boolean =>
-                                            name !== "",
-                                        )
-                                        .join(" "),
-                                      "data-value": font.value,
-                                      onClick: (): void => {
-                                        patchAdv({ fontFamily: font.value });
-                                        fontOpen.value = false;
-                                      },
-                                    },
-                                    t(font.labelKey),
-                                  );
-                                },
-                              }),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    { class: "nova-player-adv-danmaku-font-family-select" },
+                    h(LuiSelect, {
+                      value: adv().fontFamily,
+                      items: ADV_FONT_FAMILIES.map((font) => ({
+                        value: font.value,
+                        name: t(font.labelKey),
+                      })),
+                      onChange: (value: string | number): void => {
+                        patchAdv({ fontFamily: String(value) });
+                      },
+                      onSelectMounted: (api: {
+                        setValue: (value: string | number) => void;
+                      }) => {
+                        fontSelectApi = api;
+                      },
+                    }),
                   ),
                   h(Checkbox, {
                     className: "nova-player-adv-danmaku-font-stroke",
@@ -2498,30 +2027,32 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
                 h(
                   "span",
                   {
-                    onClick: (): void => {
-                      patchAdv({ way: "start" });
-                    },
-                    class: `nova-player-adv-danmaku-btn nova-player-adv-danmaku-animation-way1 ui ui-button${
+                    class: `nova-player-adv-danmaku-btn nova-player-adv-danmaku-animation-way1${
                       adv().way === "start" ? " active" : ""
                     }`,
                   },
-                  h("div", { class: "ui-area ui-button-small" }, (): string =>
-                    t(KEYS.advWayStart),
-                  ),
+                  h(LuiButton, {
+                    type: "small",
+                    text: t(KEYS.advWayStart),
+                    onClick: (): void => {
+                      patchAdv({ way: "start" });
+                    },
+                  }),
                 ),
                 h(
                   "span",
                   {
-                    onClick: (): void => {
-                      patchAdv({ way: "path" });
-                    },
-                    class: `nova-player-adv-danmaku-btn nova-player-adv-danmaku-animation-way2 ui ui-button${
+                    class: `nova-player-adv-danmaku-btn nova-player-adv-danmaku-animation-way2${
                       adv().way === "path" ? " active" : ""
                     }`,
                   },
-                  h("div", { class: "ui-area ui-button-small" }, (): string =>
-                    t(KEYS.advWayPath),
-                  ),
+                  h(LuiButton, {
+                    type: "small",
+                    text: t(KEYS.advWayPath),
+                    onClick: (): void => {
+                      patchAdv({ way: "path" });
+                    },
+                  }),
                 ),
               ),
               h(
@@ -2559,11 +2090,12 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
                     "span",
                     {
                       class:
-                        "nova-player-adv-danmaku-btn nova-player-adv-danmaku-pos-start-follow ui ui-button",
+                        "nova-player-adv-danmaku-btn nova-player-adv-danmaku-pos-start-follow",
                     },
-                    h("div", { class: "ui-area ui-button-gray" }, (): string =>
-                      t(KEYS.advTracking),
-                    ),
+                    h(LuiButton, {
+                      type: "gray",
+                      text: t(KEYS.advTracking),
+                    }),
                   ),
                 ),
                 h(
@@ -2582,11 +2114,12 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
                     "span",
                     {
                       class:
-                        "nova-player-adv-danmaku-btn nova-player-adv-danmaku-pos-end-follow ui ui-button",
+                        "nova-player-adv-danmaku-btn nova-player-adv-danmaku-pos-end-follow",
                     },
-                    h("div", { class: "ui-area ui-button-gray" }, (): string =>
-                      t(KEYS.advTracking),
-                    ),
+                    h(LuiButton, {
+                      type: "gray",
+                      text: t(KEYS.advTracking),
+                    }),
                   ),
                 ),
               ),
@@ -2608,27 +2141,20 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
                 ),
                 h(
                   "div",
-                  { class: "nova-player-adv-danmaku-text-input ui ui-input" },
-                  h(
-                    "div",
-                    { class: "ui-area" },
-                    h(
-                      "div",
-                      { class: "ui-input-wrap" },
-                      h("textarea", {
-                        class: "ui-input-input",
-                        ref: (el: unknown): void => {
-                          if (!(el instanceof HTMLTextAreaElement)) return;
-                          advTextEl = el;
-                        },
-                        onInput: (event: Event): void => {
-                          patchAdv({
-                            text: textAreaElement(event)?.value ?? "",
-                          });
-                        },
-                      }),
-                    ),
-                  ),
+                  { class: "nova-player-adv-danmaku-text-input" },
+                  h(LuiInput, {
+                    type: "textarea",
+                    value: adv().text,
+                    onInput: (value: string): void => {
+                      patchAdv({ text: value });
+                    },
+                    onInputMounted: (api: {
+                      setValue: (value: string) => void;
+                      getValue: () => string;
+                    }) => {
+                      advTextApi = api;
+                    },
+                  }),
                 ),
               ),
               h(
@@ -2645,32 +2171,24 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
                 h(
                   "div",
                   {
-                    class: `nova-player-adv-danmaku-showtime-input ui ui-input${
-                      adv().currentTime ? " ui-disabled" : ""
+                    class: `nova-player-adv-danmaku-showtime-input${
+                      adv().currentTime ? " nova-player-disabled" : ""
                     }`,
                   },
-                  h(
-                    "div",
-                    { class: "ui-area" },
-                    h(
-                      "div",
-                      { class: "ui-input-wrap" },
-                      h("input", {
-                        class: "ui-input-input",
-                        type: "text",
-                        ref: (el: unknown): void => {
-                          if (!(el instanceof HTMLInputElement)) return;
-                          advShowtimeEl = el;
-                        },
-                        onInput: (event: Event): void => {
-                          patchAdv({
-                            showtime: inputElement(event)?.value ?? "",
-                          });
-                        },
-                        disabled: adv().currentTime ? "disabled" : "",
-                      }),
-                    ),
-                  ),
+                  h(LuiInput, {
+                    type: "text",
+                    value: adv().showtime,
+                    disabled: adv().currentTime,
+                    onInput: (value: string): void => {
+                      patchAdv({ showtime: value });
+                    },
+                    onInputMounted: (api: {
+                      setValue: (value: string) => void;
+                      getValue: () => string;
+                    }) => {
+                      advShowtimeApi = api;
+                    },
+                  }),
                 ),
                 h(
                   "span",
@@ -2699,27 +2217,29 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
                   "span",
                   {
                     class:
-                      "nova-player-adv-danmaku-btn nova-player-adv-danmaku-send-test ui ui-button",
+                      "nova-player-adv-danmaku-btn nova-player-adv-danmaku-send-test",
+                  },
+                  h(LuiButton, {
+                    type: "large",
+                    text: t(KEYS.advTest),
                     onClick: (): void => {
                       props.handlers?.onAdvSubmit?.(adv(), "test");
                     },
-                  },
-                  h("div", { class: "ui-area ui-button-large" }, (): string =>
-                    t(KEYS.advTest),
-                  ),
+                  }),
                 ),
                 h(
                   "span",
                   {
                     class:
-                      "nova-player-adv-danmaku-btn nova-player-adv-danmaku-send-send ui ui-button",
+                      "nova-player-adv-danmaku-btn nova-player-adv-danmaku-send-send",
+                  },
+                  h(LuiButton, {
+                    type: "large",
+                    text: t(KEYS.advSend),
                     onClick: (): void => {
                       props.handlers?.onAdvSubmit?.(adv(), "send");
                     },
-                  },
-                  h("div", { class: "ui-area ui-button-large" }, (): string =>
-                    t(KEYS.advSend),
-                  ),
+                  }),
                 ),
               ),
             ),
@@ -2748,82 +2268,57 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
         h(
           "div",
           {
-            class: "nova-player-adv-danmaku-dialog ui ui-dialog",
+            class: "nova-player-adv-danmaku-dialog",
             style: `display: ${advDialogOpen.value ? "block" : "none"};`,
           },
-          h(
-            "div",
-            { class: "ui-area" },
-            h(
+          h(LuiDialog, {
+            title: t(KEYS.advMenu),
+            body: h(
               "div",
-              { class: "ui-dialog-wrap" },
-              h("div", { class: "ui-dialog-title" }, (): string =>
-                t(KEYS.advMenu),
+              { class: "nova-player-adv-danmaku-dialog-content" },
+              h(
+                "div",
+                { class: "nova-player-adv-danmaku-dialog-text" },
+                t(KEYS.advDialogText),
               ),
               h(
                 "div",
-                { class: "ui-dialog-body" },
+                { class: "nova-player-adv-danmaku-dialog-functions" },
                 h(
-                  "div",
-                  { class: "nova-player-adv-danmaku-dialog-content" },
-                  h(
-                    "div",
-                    { class: "nova-player-adv-danmaku-dialog-text" },
-                    t(KEYS.advDialogText),
-                  ),
-                  h(
-                    "div",
-                    { class: "nova-player-adv-danmaku-dialog-functions" },
-                    h(
-                      "button",
-                      {
-                        type: "button",
-                        class: "nova-player-adv-danmaku-dialog-function",
-                        onClick: (): void => {
-                          advDialogOpen.value = false;
-                        },
-                      },
-                      t(KEYS.advDialogNo),
-                    ),
-                    h(
-                      "button",
-                      {
-                        type: "button",
-                        class: "nova-player-adv-danmaku-dialog-function",
-                        onClick: (): void => {
-                          advDialogOpen.value = false;
-                        },
-                      },
-                      t(KEYS.advDialogCoin),
-                    ),
-                  ),
+                  "button",
+                  {
+                    type: "button",
+                    class: "nova-player-adv-danmaku-dialog-function",
+                    onClick: (): void => {
+                      advDialogOpen.value = false;
+                    },
+                  },
+                  t(KEYS.advDialogNo),
+                ),
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    class: "nova-player-adv-danmaku-dialog-function",
+                    onClick: (): void => {
+                      advDialogOpen.value = false;
+                    },
+                  },
+                  t(KEYS.advDialogCoin),
                 ),
               ),
-              h(
-                "div",
-                {
-                  class: "ui-dialog-close",
-                  onClick: (): void => {
-                    advDialogOpen.value = false;
-                  },
-                },
-                CloseIcon(),
-              ),
             ),
-          ),
+            closeIcon: CloseIcon,
+            onClose: (): void => {
+              advDialogOpen.value = false;
+            },
+          }),
         ),
       );
 
     // ============================================
     // 生命周期
     // ============================================
-
-    /** 数据 / 尺寸变化时夹紧列表滚动偏移 */
-    onEffect(lifecycle, () => {
-      listHeight();
-      contentHeight();
-      applyScroll(scrollTop.peek());
-    });
 
     /** 挂载：观察面板内容高度 + 注册全局关闭监听 */
     lifecycle.onMounted = (): void => {
@@ -2841,6 +2336,8 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
       );
       document.addEventListener("mousedown", handleDocumentDown, true);
       document.addEventListener("keydown", handleDocumentKey, true);
+      // 回传视图命令 API（插件「屏蔽词」入口需要展开列表并切到屏蔽页）
+      props.onMounted?.({ openMenu: switchMenu });
     };
 
     /** 销毁：清理监听 / 定时器 / ResizeObserver */
@@ -2872,52 +2369,40 @@ export const DanmakuList = defineComponent<DanmakuListProps>(
           }`,
           "data-revision": "1",
         },
-        h(
-          "div",
-          { class: "nova-player-collapse ui ui-collapse" },
-          h(
+        h(LuiCollapse, {
+          className: "nova-player-collapse",
+          value: !folded.value,
+          bodyHeight: bodyHeight(),
+          icon: CollapseArrowIcon,
+          header: renderFilter(),
+          body: h(
             "div",
-            { class: "ui-area" },
-            h(
-              "div",
-              {
-                class: `ui-collapse-wrap${
-                  folded.value ? " ui-collapse-wrap-folded" : ""
-                }`,
-              },
-              renderHeader(),
-              h(
-                "div",
-                {
-                  class: "ui-collapse-body",
-                  style: `height: ${collapseHeight()}px;`,
-                },
-                h(
-                  "div",
-                  {
-                    class: `nova-player-wraplist${
-                      menu.value === "LIST" && loadingState.value === 0
-                        ? " mask"
-                        : ""
-                    }`,
-                    style: `height: ${bodyHeight()}px;`,
-                  },
-                  h("div", {
-                    class:
-                      "nova-player-filter-wrap nova-player-bas-danmaku-visual nova-player-bscrollbar",
-                  }),
-                  renderListPanel(),
-                  renderBlockPanel(),
-                  renderAdvPanel(),
-                  h("div", {
-                    class: "nova-player-setting",
-                    style: { display: "none" },
-                  }),
-                ),
-              ),
-            ),
+            {
+              class: `nova-player-wraplist${
+                menu.value === "LIST" && loadingState.value === 0 ? " mask" : ""
+              }`,
+              style: `height: ${bodyHeight()}px;`,
+            },
+            h("div", {
+              class:
+                "nova-player-filter-wrap nova-player-bas-danmaku-visual nova-player-bscrollbar",
+            }),
+            renderListPanel(),
+            renderBlockPanel(),
+            renderAdvPanel(),
+            h("div", {
+              class: "nova-player-setting",
+              style: { display: "none" },
+            }),
           ),
-        ),
+          onChange: (open: boolean): void => {
+            folded.value = !open;
+            props.handlers?.onFoldChange?.(open);
+          },
+          onCollapseMounted: (api: LuiCollapseApi): void => {
+            collapseApi = api;
+          },
+        }),
         h("ul", { class: "nova-player-contextmenu nova-player-white" }),
       ),
     );
@@ -2947,6 +2432,8 @@ export function mountDanmakuListView(
     height?: number;
     historyDates?: readonly string[];
     handlers?: DanmakuListProps["handlers"];
+    /** 挂载完成回调（回传视图命令 API） */
+    onMounted?: DanmakuListProps["onMounted"];
   },
 ): DanmakuListViewHandle {
   /** 响应式数据源（插件 updateList 写它，视图自动更新） */
@@ -2955,6 +2442,9 @@ export function mountDanmakuListView(
   /** 响应式高度源（插件 setListHeight 写它，panelHeight 派生自动重算） */
   const heightSignal = signal<number | undefined>(options?.height);
 
+  /** 视图命令 API（挂载完成回传，handle.openMenu 转发） */
+  let listApi: { openMenu: (menu: DanmakuMenu) => void } | null = null;
+
   /** 视图 VNode（dispose 时 destroy） */
   const vnode = h(DanmakuList, {
     rows: rowsSignal,
@@ -2962,6 +2452,10 @@ export function mountDanmakuListView(
     height: heightSignal,
     historyDates: options?.historyDates,
     handlers: options?.handlers,
+    onMounted: (api): void => {
+      listApi = api;
+      options?.onMounted?.(api);
+    },
   });
 
   mount(vnode, container);
@@ -2972,6 +2466,9 @@ export function mountDanmakuListView(
     },
     setHeight(height: number): void {
       heightSignal.value = height;
+    },
+    openMenu(menu: DanmakuMenu): void {
+      listApi?.openMenu(menu);
     },
     dispose(): void {
       destroy(vnode);

@@ -282,6 +282,11 @@ export class DanmakuTip {
         } else if ((item.like ?? 0) <= 0) {
           item.element.classList.remove("danmaku-x-liked");
         }
+        // 点赞图标是流内元素：显隐会改变弹幕宽度，同步渲染项尺寸，
+        // 让轨道避让按真实宽度判定（否则后续弹幕可能与加宽后的本条重叠）
+        const rect = item.element.getBoundingClientRect();
+        item.width = rect.width;
+        item.height = rect.height;
       }
       this.applyLikeState();
       this.handlers.onLike?.(item, liked);

@@ -1,0 +1,58 @@
+{
+  "name": "@lumina/nova-native",
+  "version": "2.0.0",
+  "description": "Native media backend bridge for Nova player (CicadaPlayer.exe over Electron IPC)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./main": {
+      "types": "./dist/main.d.ts",
+      "import": "./dist/main.js",
+      "require": "./dist/main.cjs"
+    },
+    "./preload": {
+      "types": "./dist/preload.d.ts",
+      "import": "./dist/preload.js",
+      "require": "./dist/preload.cjs"
+    },
+    "./protocol": {
+      "types": "./dist/protocol.d.ts",
+      "import": "./dist/protocol.js",
+      "require": "./dist/protocol.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "node ../../scripts/lint.mjs src --ext .ts",
+    "lint:fix": "node ../../scripts/lint.mjs src --ext .ts --fix"
+  },
+  "keywords": [
+    "nova",
+    "native",
+    "electron",
+    "cicadaplayer"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@lumina/nova": "workspace:*"
+  },
+  "devDependencies": {
+    "@lumina/nova": "workspace:*",
+    "@types/node": "^20.0.0",
+    "typescript": "^6.0.3",
+    "vite": "^5.2.0",
+    "vite-plugin-dts": "^3.8.0"
+  }
+}

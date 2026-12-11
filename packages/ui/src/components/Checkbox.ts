@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent, signal, useTemplateRef } from "@lumina/framework/core";
+import { h, defineComponent, signal, Show, onEffect, useTemplateRef } from "@lumina/framework/core";
 import type { ComponentLifecycle } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 import { CheckboxDefaultIcon, CheckboxSelectedIcon } from "../icons";
@@ -34,10 +34,9 @@ export const Checkbox = defineComponent<CheckboxProps>(
     const checked = signal<boolean>(Boolean(props.value));
     const inputRef = useTemplateRef<HTMLInputElement>(lifecycle, "inputRef");
 
+    /** 受控同步用：只写内部状态，不向外回调（用户点击才触发 onChange） */
     const setValue = (value: boolean): void => {
       checked.value = value;
-      if (inputRef.value) inputRef.value.checked = value;
-      props.onChange?.(value);
     };
 
     const handleChange = (event: Event): void => {
@@ -46,8 +45,13 @@ export const Checkbox = defineComponent<CheckboxProps>(
       props.onChange?.(checked.value);
     };
 
+    /** 选中状态同步 DOM：统一走 onEffect，不再在命令式 API 里手动赋值 */
+    onEffect(lifecycle, (): void => {
+      const input = inputRef.value;
+      if (input && input.checked !== checked.value) input.checked = checked.value;
+    });
+
     lifecycle.onMounted = (): void => {
-      if (inputRef.value) inputRef.value.checked = checked.value;
       lifecycle.emit?.("checkboxMounted", {
         setValue,
         getValue: () => checked.value,
@@ -77,8 +81,12 @@ export const Checkbox = defineComponent<CheckboxProps>(
           h(
             "span",
             { class: "lui-checkbox-name" },
-            props.name ?? "",
-            props.redDot ? h("span", { class: "lui-checkbox-reddot" }) : null,
+            () => props.name ?? "",
+            h(
+              Show,
+              { when: () => Boolean(props.redDot) },
+              h("span", { class: "lui-checkbox-reddot" }),
+            ),
           ),
         ),
       ),

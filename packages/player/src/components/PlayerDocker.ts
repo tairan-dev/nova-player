@@ -10,6 +10,7 @@ import type { PlayerEventBus } from "../types/events";
 import { useComponentUnmount } from "../core/componentUnmount";
 import type { EnergyProgressProvider, ProgressPreviewProvider } from "../types/player";
 import { createHotkeyHandlers, type HotkeyContext } from "../core/hotkeys";
+import type { HotkeyConfig } from "../core/hotkeys";
 import { isBrowser, safeResizeObserver, safeIntersectionObserver } from '@lumina/framework/utils';
 import { Controls } from "./Controls";
 import type { ControlsAPI } from "./Controls";
@@ -32,10 +33,11 @@ import { PlayerEventEnum } from "../types/events";
 import { PlayerStateKeyEnum, StateContext, type PlayerStateMap } from "../store/runtimeState";
 import { ConfigStoreContext, type ConfigStore } from "../store/configStore";
 import type { VideoPlayer } from "../player/VideoPlayer";
-import { PlayerContext, isSlotMount, mountRegionSlots, resolveSlotContent, type SlotContent, type SlotContext, type SlotMount } from "../types/slots";
+import { PlayerContext, isSlotMount, mountRegionSlots, pickSlotEntries, resolveReplaceVNode, resolveSlotContent, type SlotContent, type SlotContext, type SlotMount } from "../types/slots";
 import { PlayerState } from "../types/player";
 import type { VNode } from "@lumina/framework/types";
 import type { DisplayMode, PlayerConfig, PlayerEndingStyle, ProgressSegment } from "../types/player";
+import type { PlaybackStatsSnapshot } from "../types/mediaSurface";
 
 import type { QualityLevel } from "../types/streamPlugin";
 import { Toast } from "./Toast";
@@ -45,7 +47,6 @@ import { State } from "./State";
 import { createBufferSpeedSampler } from "../utils/media/bufferSpeed";
 import { BrowserCapabilityDetector } from "../utils/browserCapabilityDetector";
 import type { BufferSpeedSampler } from "../utils/media/bufferSpeed";
-import { SendBar, type SendBarProps } from "./SendBar";
 import type { VideoInfoApi } from "./VideoInfo";
 import { RelationStrip } from "./RelationStrip";
 import { Mini, type MiniApi } from "./Mini";
@@ -74,6 +75,24 @@ interface SendBarAPI {
   focusInput: () => void;
   /** 让弹幕输入框失去焦点 */
   blurInput: () => void;
+}
+
+/**
+ * 发送栏宿主 props
+ *
+ * SendBar 组件由弹幕插件通过 slots 声明渲染，核心只负责按同一份契约
+ * 提供状态与回调，不再直接依赖组件实现。
+ */
+interface SendBarHostProps {
+  danmakuSwitch: boolean;
+  placeholder?: string;
+  onInputFocus: () => void;
+  onInputBlur: () => void;
+  onDanmakuSwitch: (checked: boolean) => void;
+  onSendDanmaku: (text: string) => void;
+  onShowTooltip: (tooltip: Tooltip) => void;
+  onHideTooltip: (tooltip?: Tooltip) => void;
+  onSendBarMounted?: (api: SendBarAPI) => void;
 }
 
 /** Toast 组件挂载后回传的控制 API */
@@ -129,20 +148,6 @@ interface TopAPI {
   show: () => void;
   /** 隐藏顶部栏 */
   hide: () => void;
-}
-
-/** 字幕层 API */
-interface SubtitleLayerAPI {
-  /** 字幕容器元素 */
-  subtitleWrap: HTMLElement | null;
-  /** 设置字幕字体大小 */
-  setFontSize: (size: number) => void;
-  /** 设置字幕颜色 */
-  setColor: (color: string) => void;
-  /** 设置字幕背景颜色 */
-  setBackgroundColor: (color: string) => void;
-  /** 设置字幕位置（顶部/居中/底部） */
-  setPosition: (position: "top" | "center" | "bottom") => void;
 }
 
 /** 互动层 API */
@@ -214,24 +219,6 @@ export type PlayerDockerEvents = {
   fullscreenToggle: undefined;
   /** 选集菜单选择，值为列表下标（由 VideoPlayer 接到 switchTo(index)） */
   eplistChange: number;
-  /** 字幕开关变化 */
-  subtitleToggle: boolean;
-  /** 字幕语言切换 */
-  subtitleLangChange: string;
-  /** 字幕样式变化（只带变化字段） */
-  subtitleStyleChange: {
-    fontSize?: number;
-    color?: string;
-    position?: "top" | "bottom";
-    offset?: number;
-    strokeColor?: string;
-    strokeWidth?: number;
-    opacity?: number;
-    scale?: boolean;
-    fade?: boolean;
-  };
-  /** 双语字幕开关变化 */
-  bilingualChange: boolean;
   /** 设置菜单项变化 */
   settingChange: { key: string; value: boolean | string | number };
   /** 点击「更多设置」 */
@@ -294,7 +281,6 @@ export type PlayerDockerEvents = {
   danmakuLayerMounted: DanmakuLayerAPI;
   showDmTip: { event: MouseEvent; element: HTMLElement };
   hideDmTip: { element: HTMLElement };
-  subtitleLayerMounted: SubtitleLayerAPI;
   interactionLayerMounted: InteractionLayerAPI;
   /** 互动视频层容器挂载完成，回传根容器引用（互动视频插件注入点） */
   interactiveVideoLayerMounted: InteractiveVideoLayerAPI;
@@ -332,7 +318,7 @@ export type PlayerDockerEvents = {
 export interface PlayerPluginFlags {
   /** 弹幕插件：控制弹幕层 RowDm 与底部弹幕发送栏 SendBar */
   danmaku: boolean;
-  /** 字幕插件：控制字幕层 SubtitleLayer 与控制栏字幕按钮 / 字幕设置面板 */
+  /** 字幕插件：控制字幕层 SubtitleLayer 显隐（按钮与设置面板由插件区域插槽自管） */
   subtitle: boolean;
   /** 交互插件：控制交互层 InteractionLayer */
   interaction: boolean;
@@ -397,6 +383,20 @@ export interface PlayerDockerProps {
   getNativeStreamPlayer?: () => unknown;
 
   /**
+   * 原生媒体后端标志
+   *
+   * true 时不渲染 `<video>`，改为 `.nova-player-native-layer` 占位层：
+   * 画面由宿主原生子窗口渲染，DOM 层只负责布局尺寸与原生 rect 上报。
+   */
+  nativeMode?: boolean;
+
+  /**
+   * 播放统计快照提供者（信息面板动态信息行 + 三张曲线图数据源）
+   * 原生 / 流媒体 / HTML5 后端各自填充真实值，面板不再使用静态默认行。
+   */
+  getPlaybackStats?: () => PlaybackStatsSnapshot | null;
+
+  /**
    * 预览图提供者（progress.previewProvider 配置注入）
    *
    * 进度条悬停时按「悬停时间 + 总时长」询问外部预览帧，
@@ -417,10 +417,9 @@ export interface PlayerDockerProps {
    *
    * 由 VideoPlayer 注入：`() => pluginFlags.value`——普通函数不触发
    * props 代理的 Signal 解包（reactiveProps 仅解包 Signal / _rp thunk），
-   * 全透传链（Controls → RightControls → SubtitleMenu）拿到的都是
-   * 函数本体；effect / 响应式表达式内调用时读取 signal.value 自动
-   * 建立依赖，插件装卸即时联动显隐。未装插件的图层经 Show 控制
-   * 流条件挂载，DOM 完全不进入文档流。
+   * Show 控制流的 when 回调内调用时读取 signal.value 自动建立依赖，
+   * 插件装卸即时联动图层显隐。未装插件的图层经 Show 条件挂载，
+   * DOM 完全不进入文档流。
    * 未传（直接使用 PlayerDocker 的场景）时保持既有行为：全部渲染。
    */
   plugins?: () => PlayerPluginFlags;
@@ -681,8 +680,7 @@ export const PlayerDocker = defineComponent<
     const videoArea = playerVideoAreaRef.value;
     if (!videoArea) return;
     videoOverlaySlotCleanup = mountRegionSlots(
-      readUi()?.slots,
-      resolvedPlayer?.getSlotDefinitions() ?? [],
+      resolvedPlayer?.getEffectiveSlots?.() ?? readUi()?.slots,
       "video.overlay",
       videoArea,
       slotContext,
@@ -700,15 +698,14 @@ export const PlayerDocker = defineComponent<
     topStartSlotCleanup = null;
     topEndSlotCleanup?.();
     topEndSlotCleanup = null;
-    const slots = readUi()?.slots;
-    const definitions = resolvedPlayer?.getSlotDefinitions() ?? [];
+    const slots =
+      resolvedPlayer?.getEffectiveSlots?.() ?? readUi()?.slots;
     const view = topRootRef.value;
     const wrap = view?.parentElement as HTMLElement | null;
     if (!view || !wrap) return;
     // top.start 插在顶部内容之前，top.end 追加在末尾；不创建任何占位 DOM
     topStartSlotCleanup = mountRegionSlots(
       slots,
-      definitions,
       "top.start",
       wrap,
       slotContext,
@@ -716,7 +713,6 @@ export const PlayerDocker = defineComponent<
     );
     topEndSlotCleanup = mountRegionSlots(
       slots,
-      definitions,
       "top.end",
       wrap,
       slotContext,
@@ -759,6 +755,16 @@ export const PlayerDocker = defineComponent<
     stateMgr?.get(PlayerStateKeyEnum.STATE) === PlayerState.PLAYING;
 
   /**
+   * 弹幕发送栏是否常驻控制栏中央
+   *
+   * `ui.sendBarPosition === "control"` 时与全屏/cross 形态一致：发送栏沉入
+   * `.nova-player-control-bottom-center`，进出全屏不再搬回底部。
+   */
+  const isSendBarInControl = (): boolean =>
+    (resolvedPlayer?.props ?? configStore?.get() ?? props.config)?.ui
+      ?.sendBarPosition === "control";
+
+  /**
    * 应用画面显示模式：写状态 + 同步容器 `data-screen` + 向上广播 `displayModeChange`。
    *
    * 说明：全屏（full）不属于 `DisplayMode`（无 'full'），由 `player.isFullscreen` 承载；
@@ -785,7 +791,9 @@ export const PlayerDocker = defineComponent<
    * - wide / web / cross / full：移动到 `.nova-player-control-bottom-center`（底部控制栏中央）
    *   cross 为固定形态：发送栏移入中央后定死，全屏进出不再搬回底部
    * - normal / mini：移回 `.nova-player-sending-area`
-   * 仅搬移已有的 `.nova-player-sending-bar` 节点，不改变任何类名与内部结构
+   * 仅搬移已有的 `.nova-player-sending-bar` 节点；配置命中「常驻控制栏」时
+   * 额外在发送栏自身打 `state-sendbar-in-control` 标记，控制栏内样式只命中
+   * 带标记的发送栏，未配置的宿主（含 web）DOM 与样式保持原样
    * @param mode - 目标显示模式（full 为浏览器全屏，不属于 DisplayMode，仅内部使用）
    */
   let sendingBarHome: HTMLElement | null = null;
@@ -796,6 +804,7 @@ export const PlayerDocker = defineComponent<
       ".nova-player-sending-bar",
     );
     if (!bar) return;
+    bar.classList.toggle("state-sendbar-in-control", isSendBarInControl());
     const center = playerContainerRef.value?.querySelector<HTMLElement>(
       ".nova-player-control-bottom-center",
     );
@@ -803,7 +812,8 @@ export const PlayerDocker = defineComponent<
       mode === "wide" ||
       mode === "web" ||
       mode === "cross" ||
-      mode === "full"
+      mode === "full" ||
+      isSendBarInControl()
     ) {
       // center 现在常驻 controls.center 插槽出口，必须判断发送栏自身是否已在中央
       if (mode === "full" && center && bar.parentElement === center) return;
@@ -848,6 +858,8 @@ export const PlayerDocker = defineComponent<
   const initVideo = (): void => {
     const video = videoRef.value;
     if (!video) return;
+    // 原生后端：画面由宿主子窗口渲染，占位层没有媒体属性可初始化
+    if (props.nativeMode) return;
 
     video.crossOrigin = "anonymous";
     video.preload = "auto";
@@ -927,6 +939,8 @@ export const PlayerDocker = defineComponent<
 
   /** 播放头是否还能继续播（有后续数据）：判断"是否真的在缓冲"的准确依据 */
   const canContinuePlayback = (): boolean => {
+    // 原生后端没有可读取的 media 缓冲：缓冲显隐由原生事件驱动
+    if (props.nativeMode) return true;
     const video = videoRef.value;
     if (!video || video.paused) return true;
     if (video.readyState >= 3) return true;
@@ -1143,20 +1157,6 @@ export const PlayerDocker = defineComponent<
     hideDmTip?: (element: HTMLElement) => void;
   } = {};
 
-  /** 字幕组件 API，由 SubtitleLayer 组件挂载后填充 */
-  const subtitleApi: {
-    /** 字幕容器元素 */
-    subtitleWrap?: HTMLElement | null;
-    /** 设置字幕字体大小 */
-    setFontSize?: (size: number) => void;
-    /** 设置字幕颜色 */
-    setColor?: (color: string) => void;
-    /** 设置字幕背景颜色 */
-    setBackgroundColor?: (color: string) => void;
-    /** 设置字幕位置 */
-    setPosition?: (position: "top" | "center" | "bottom") => void;
-  } = {};
-
   /** 互动层组件 API，由 InteractionLayer 组件挂载后填充 */
   const interactionApi: {
     /** 互动层容器元素 */
@@ -1300,7 +1300,6 @@ export const PlayerDocker = defineComponent<
 
   /** 懒挂载面板的 VNode 缓存（首次使用创建，之后复用；销毁时统一 destroy） */
   const lazyPanelVNodes: {
-    color?: VNode;
     info?: VNode;
     keyboard?: VNode;
   } = {};
@@ -1312,6 +1311,9 @@ export const PlayerDocker = defineComponent<
 
   /** 进行中的面板加载任务：同一面板并发打开只加载/挂载一次 */
   const panelLoading = new Map<PanelName, Promise<void>>();
+
+  /** 首次加载期间收到的打开请求：面板 API 就绪后补执行，避免首次点击无反应 */
+  const pendingPanelOpen = new Set<PanelName>();
 
   /**
    * 挂载单个面板：组件与样式都动态 import，首次打开才进入网络
@@ -1343,11 +1345,15 @@ export const PlayerDocker = defineComponent<
         src: props.src,
         // 原生流媒体实例提供者：码率曲线优先读 hls.js/dash.js 的静态码率
         getNativePlayer: props.getNativeStreamPlayer,
+        // 播放统计快照：信息行与三张曲线图的统一数据源（原生/Web 均真实）
+        getPlaybackStats: props.getPlaybackStats,
         onClose: () => {
           videoInfoApi.close?.();
         },
         onVideoInfoMounted: (api: VideoInfoApi) => {
           Object.assign(videoInfoApi, api);
+          // 打开请求早于挂载回调时，API 就绪后补一次 open
+          if (pendingPanelOpen.delete("info")) api.open?.();
         },
         // 动态挂载发生在渲染栈之外（右键菜单回调），组件拿不到 __parent 链
         // 上的 Provider，这里显式注入 StateContext（与 VideoPlayer.render()
@@ -1366,6 +1372,7 @@ export const PlayerDocker = defineComponent<
         onHotkeyPanelMounted: (api: HotkeyPanelApi) => {
           hotkeyPanelApi.open = api.open;
           hotkeyPanelApi.close = api.close;
+          if (pendingPanelOpen.delete("keyboard")) api.open?.();
         },
       });
       mount(lazyPanelVNodes.keyboard, videoArea);
@@ -1380,6 +1387,19 @@ export const PlayerDocker = defineComponent<
     const task = mountPanel(name).finally(() => panelLoading.delete(name));
     panelLoading.set(name, task);
     return task;
+  };
+
+  /** 打开核心懒挂载面板：API 尚未就绪时记下请求，挂载完成后补开 */
+  const openCorePanel = (name: PanelName): void => {
+    void ensurePanel(name).then(() => {
+      if (name === "info") {
+        if (videoInfoApi.open) videoInfoApi.open();
+        else pendingPanelOpen.add("info");
+        return;
+      }
+      if (hotkeyPanelApi.open) hotkeyPanelApi.open();
+      else pendingPanelOpen.add("keyboard");
+    });
   };
 
   // ============================================
@@ -1841,6 +1861,18 @@ export const PlayerDocker = defineComponent<
 
   /** 切换播放/暂停 */
   const togglePlayPause = (): void => {
+    // 走播放器端口：原生后端下 <video> 只是 DOM 锚点，直接操作它不会
+    // 影响原生解码进程（表现为点了暂停画面照播）
+    const player = props.player;
+    if (player) {
+      if (player.isPlaying()) {
+        player.pause();
+      } else {
+        void player.play();
+      }
+      showControls("video");
+      return;
+    }
     const video = videoRef.value;
     if (!video) return;
     // 以 video 元素自身的暂停态为准，避免依赖任何本地状态副本
@@ -1855,6 +1887,13 @@ export const PlayerDocker = defineComponent<
 
   /** 切换全屏模式 */
   const toggleFullscreen = (): void => {
+    // 全屏同样走播放器端口：客户端壳可将全屏接管为窗口全屏，
+    // 原生画面区域才不会因浏览器元素全屏而失配
+    const player = props.player;
+    if (player) {
+      void player.toggleFullscreen();
+      return;
+    }
     if (!playerContainerRef.value) return;
     if (document.fullscreenElement) {
       document.exitFullscreen();
@@ -1968,6 +2007,13 @@ export const PlayerDocker = defineComponent<
 
   /** 切换静音状态：静音时音量条归零，取消静音恢复上一次非零音量 */
   const toggleMute = (): void => {
+    const player = props.player;
+    if (player) {
+      player.toggleMute();
+      controlsApi.updateMute?.(player.isMuted());
+      controlsApi.updateVolumeDisplay?.(player.getVolume());
+      return;
+    }
     const muted = readMuted() || readVolume() === 0;
     if (muted) {
       setVolume(lastNonZeroVolume > 0 ? lastNonZeroVolume : 1);
@@ -1981,6 +2027,12 @@ export const PlayerDocker = defineComponent<
   const setVolume = (vol: number): void => {
     const clamped = Math.min(1, Math.max(0, vol));
     if (clamped > 0) lastNonZeroVolume = clamped;
+    const player = props.player;
+    if (player) {
+      // native 后端的音量由桥接层转发给原生进程，不能只改 DOM video
+      player.setVolume(clamped);
+      return;
+    }
     const nextMuted = clamped === 0;
     if (videoRef.value) {
       videoRef.value.volume = clamped;
@@ -1997,11 +2049,21 @@ export const PlayerDocker = defineComponent<
   /**
    * 跳转到指定时间（秒）
    *
-   * 同步三处：video 元素的 currentTime、运行时状态 CURRENT_TIME，
-   * 以及依赖进度更新的 UI（时间文本 / 进度条）。
-   * 弹幕引擎自行监听 video seeking 事件完成 seek 重建，无需在此驱动。
+   * 同步运行时状态 CURRENT_TIME 与依赖进度更新的 UI（时间文本 / 进度条）。
+   * native 后端由播放器把 seek 转发给原生进程；裸 video 的 currentTime
+   * 只是占位，改了不会真正跳转。
    */
   const seekTo = (time: number): void => {
+    const player = props.player;
+    if (player) {
+      const duration = player.getDuration();
+      const target =
+        duration > 0 ? Math.min(Math.max(0, time), duration) : Math.max(0, time);
+      player.seek(target);
+      controlsApi.updateCurrent?.(target);
+      progressBarApi.updateProgress?.(target);
+      return;
+    }
     const video = videoRef.value;
     if (!video) return;
     const duration = Number.isFinite(video.duration) ? video.duration : 0;
@@ -2013,8 +2075,13 @@ export const PlayerDocker = defineComponent<
     progressBarApi.updateProgress?.(target);
   };
 
-  /** 应用播放速率（同步 video、状态与事件总线） */
+  /** 应用播放速率（native 后端由播放器桥接层下发到原生进程） */
   const applyPlaybackRate = (rate: number): void => {
+    const player = props.player;
+    if (player) {
+      player.setPlaybackRate(rate);
+      return;
+    }
     if (videoRef.value) videoRef.value.playbackRate = rate;
     stateMgr?.set(PlayerStateKeyEnum.PLAYBACK_RATE, rate);
     props.events?.emit(PlayerEventEnum.RATE_CHANGE, rate);
@@ -2156,6 +2223,10 @@ export const PlayerDocker = defineComponent<
     exitFullscreen: (): void => {
       // SSR 阶段不触碰 document
       if (!isBrowser()) return;
+      if (props.player) {
+        void props.player.exitFullscreen();
+        return;
+      }
       if (document.fullscreenElement) {
         void document.exitFullscreen();
       }
@@ -2168,6 +2239,11 @@ export const PlayerDocker = defineComponent<
     },
     getVolume: (): number => readVolume(),
     seekBy: (seconds: number): void => {
+      const player = props.player;
+      if (player) {
+        player.seek(player.getCurrentTime() + seconds);
+        return;
+      }
       const video = videoRef.value;
       if (!video) return;
       const duration = Number.isFinite(video.duration)
@@ -2222,7 +2298,9 @@ export const PlayerDocker = defineComponent<
   /** keydown / keyup 需成对注册：→ 键的「长按倍速」依赖 keyup 还原速率 */
   const hotkeyHandlers = createHotkeyHandlers(
     hotkeyCtx,
-    hotkeyRegistry ? () => hotkeyRegistry.list() : undefined,
+    hotkeyRegistry
+      ? (): HotkeyConfig[] => hotkeyRegistry.list()
+      : undefined,
   );
   const onKeyboard = hotkeyHandlers.onKeydown;
   const onKeyboardUp = hotkeyHandlers.onKeyup;
@@ -2252,11 +2330,20 @@ export const PlayerDocker = defineComponent<
    * 全屏不属于 `DisplayMode`（无 'full'），因此不写 `player.displayMode`，
    * 由 `player.isFullscreen` 单独承载。
    */
-  const onFullscreenChange = (): void => {
+  /**
+   * 应用全屏态 UI（data-screen / 发送栏 / 滚轮 / 提示工具）
+   *
+   * 浏览器全屏事件与宿主窗口全屏（`fullscreenHost`，如 Electron 原生窗口）
+   * 都收敛到这里；宿主全屏下 `document.fullscreenElement` 恒为 null，
+   * 只能由 IS_FULLSCREEN 状态驱动。
+   */
+  const applyFullscreenUi = (active: boolean): void => {
     if (!playerContainerRef.value) return;
-    if (document.fullscreenElement) {
+    if (active) {
       playerContainerRef.value.setAttribute("data-screen", "full");
-      stateMgr?.set(PlayerStateKeyEnum.IS_FULLSCREEN, true);
+      if (stateMgr?.get(PlayerStateKeyEnum.IS_FULLSCREEN) !== true) {
+        stateMgr?.set(PlayerStateKeyEnum.IS_FULLSCREEN, true);
+      }
       // 进入全屏：开始监听整页滚轮（既有实现 handleFullscreenChange:475；
       // 从网页全屏直接进入全屏时重复绑定，同函数引用幂等）
       syncVolumeWheelBinding();
@@ -2283,7 +2370,9 @@ export const PlayerDocker = defineComponent<
             ? "cross"
             : "normal";
       playerContainerRef.value.setAttribute("data-screen", target);
-      stateMgr?.set(PlayerStateKeyEnum.IS_FULLSCREEN, false);
+      if (stateMgr?.get(PlayerStateKeyEnum.IS_FULLSCREEN) !== false) {
+        stateMgr?.set(PlayerStateKeyEnum.IS_FULLSCREEN, false);
+      }
       // 退出全屏：按当前是否仍在网页全屏决定是否继续监听整页滚轮
       syncVolumeWheelBinding();
       // 退出全屏：发送栏按恢复模式归位（cross → 保持控制栏中央；normal → 回发送区域）
@@ -2294,6 +2383,10 @@ export const PlayerDocker = defineComponent<
         "player.ui.tooltip.fullscreen.enter",
       );
     }
+  };
+
+  const onFullscreenChange = (): void => {
+    applyFullscreenUi(Boolean(document.fullscreenElement));
   };
 
   /**
@@ -2640,7 +2733,7 @@ export const PlayerDocker = defineComponent<
       plugin: "core",
       mount: (): void => {},
       open: (): void => {
-        void ensurePanel("keyboard").then(() => hotkeyPanelApi.open?.());
+        openCorePanel("keyboard");
       },
       close: (): void => {
         hotkeyPanelApi.close?.();
@@ -2651,7 +2744,7 @@ export const PlayerDocker = defineComponent<
       plugin: "core",
       mount: (): void => {},
       open: (): void => {
-        void ensurePanel("info").then(() => videoInfoApi.open?.());
+        openCorePanel("info");
       },
       close: (): void => {
         videoInfoApi.close?.();
@@ -2674,11 +2767,12 @@ export const PlayerDocker = defineComponent<
         });
       }
     }
-    // cross 固定形态：弹幕发送栏首次出现即移入控制栏中央并定死
+    // cross 固定形态 / sendBarPosition="control"：弹幕发送栏首次出现即移入
+    // 控制栏中央并定死
     // （发送栏由 danmaku 插件驱动按需渲染——embedded 场景挂载时已存在，
     //  运行时注入插件的场景晚于此处，故用一次性 MutationObserver 兜底：
-    //  命中首次出现即完成搬移并自我销毁，零轮询、仅 cross 配置下创建）
-    if (props.config?.mode === "cross") {
+    //  命中首次出现即完成搬移并自我销毁，零轮询、仅配置命中时创建）
+    if (props.config?.mode === "cross" || isSendBarInControl()) {
       const placeSendBarOnce = (): boolean => {
         if (playerContainerRef.value?.querySelector(".nova-player-sending-bar")) {
           moveSendBar("cross");
@@ -2719,6 +2813,18 @@ export const PlayerDocker = defineComponent<
     );
     if (offWideTooltip) cleanupFns.push(offWideTooltip);
     syncWideTooltip(stateMgr?.get(PlayerStateKeyEnum.IS_WIDE_SCREEN) ?? false);
+
+    // 宿主窗口全屏（Electron 原生窗口）不触发 document.fullscreenchange：
+    // 由 IS_FULLSCREEN 状态驱动同一套全屏 UI（data-screen="full" + 发送栏入控制栏）。
+    // 浏览器全屏时 document.fullscreenElement 非空，交给 fullscreenchange 处理。
+    const offFullscreenUi = stateMgr?.subscribe(
+      PlayerStateKeyEnum.IS_FULLSCREEN,
+      (isFullscreen) => {
+        if (document.fullscreenElement) return;
+        applyFullscreenUi(isFullscreen);
+      },
+    );
+    if (offFullscreenUi) cleanupFns.push(offFullscreenUi);
 
     // 触发挂载完成回调
     // 【sendingArea 不再是挂载硬依赖】未装 danmaku 插件时发送区经
@@ -2961,7 +3067,8 @@ export const PlayerDocker = defineComponent<
           !(props.config?.playback?.pauseAfterEnd ?? false),
     onRestart: (): void => {
       seekTo(0);
-      void videoRef.value?.play();
+      if (props.player) void props.player.play();
+      else void videoRef.value?.play();
     },
     onLike: (): void => {
       lifecycle.emit?.("like");
@@ -2993,45 +3100,59 @@ export const PlayerDocker = defineComponent<
   });
 
   /** 发送栏宿主 props：内容由插件贡献，播放器只提供状态与回调 */
-  const buildSendBarProps = (): SendBarProps & {
-    onSendBarMounted?: (api: SendBarAPI) => void;
-  } => ({
+  const buildSendBarProps = (): SendBarHostProps => ({
     danmakuSwitch: stateMgr?.get(PlayerStateKeyEnum.DANMAKU_VISIBLE) ?? true,
     placeholder: embeddedMode
       ? t("player.ui.embed.send_placeholder")
       : undefined,
-    onInputFocus: () => {
+    onInputFocus: (): void => {
       isSendFocus = true;
       showControls("control");
     },
-    onInputBlur: () => {
+    onInputBlur: (): void => {
       isSendFocus = false;
     },
-    onDanmakuSwitch: (checked: boolean) => {
+    onDanmakuSwitch: (checked: boolean): void => {
       stateMgr?.set(PlayerStateKeyEnum.DANMAKU_VISIBLE, checked);
       props.events?.emit(PlayerEventEnum.DANMAKU_TOGGLE, {
         visible: checked,
       });
     },
-    onSendDanmaku: (text: string) => {
+    onSendDanmaku: (text: string): void => {
       props.events?.emit(PlayerEventEnum.DANMAKU_SEND, { text });
       lifecycle.emit?.("sendDanmaku", text);
     },
     onShowTooltip: handleShowTooltip,
-    onHideTooltip: (tooltip?: Parameters<typeof handleHideTooltip>[0]) => {
+    onHideTooltip: (tooltip?: Parameters<typeof handleHideTooltip>[0]): void => {
       if (tooltip) handleHideTooltip(tooltip);
     },
-    onSendBarMounted: (api: SendBarAPI) => {
+    onSendBarMounted: (api: SendBarAPI): void => {
       Object.assign(sendBarApi, api);
     },
   });
 
-  /** 发送栏渲染：插件贡献优先，外链模式无插件时回落内置 SendBar */
+  /**
+   * 发送栏渲染：有效插槽优先，其次是旧版 uiContributions
+   *
+   * 组件实现归属弹幕插件；核心不提供内置回落，未装弹幕插件时
+   * 发送栏区域保持为空。
+   */
   const renderSendBar = (): VNode | null => {
+    const entries =
+      resolvedPlayer?.getEffectiveSlots?.() ?? readUi()?.slots;
+    const entry = pickSlotEntries(entries, "controls.sendbar")[0];
+    if (entry) {
+      return resolveReplaceVNode(
+        entry,
+        slotContext
+          ? { ...slotContext, props: buildSendBarProps() }
+          : null,
+      );
+    }
     const contribution =
       resolvedPlayer?.getPluginUiContribution?.("controls.sendbar") ?? null;
     if (contribution) return contribution.render(buildSendBarProps());
-    return embeddedMode ? h(SendBar, buildSendBarProps()) : null;
+    return null;
   };
 
   return h(
@@ -3085,13 +3206,20 @@ export const PlayerDocker = defineComponent<
                 class: "nova-player-video-wrap",
                 ref: "playerVideoWrapRef",
               },
-              h("video", {
-                class: "nova-player-video",
-                crossorigin: "anonymous",
-                preload: "auto",
-                playsinline: "",
-                ref: "videoRef",
-              }),
+              // 媒体渲染层：原生后端由宿主子窗口出画，DOM 只保留同位置占位层；
+              // Web 后端仍是浏览器 <video>（默认路径完全不变）
+              props.nativeMode
+                ? h("div", {
+                    class: "nova-player-native-layer",
+                    ref: "videoRef",
+                  })
+                : h("video", {
+                    class: "nova-player-video",
+                    crossorigin: "anonymous",
+                    preload: "auto",
+                    playsinline: "",
+                    ref: "videoRef",
+                  }),
             ),
           ),
           // 视频海报
@@ -3195,17 +3323,7 @@ export const PlayerDocker = defineComponent<
           h(
             Show,
             { when: (): boolean => hasPlugin("subtitle") },
-            h(SubtitleLayer, {
-              visible: true,
-              onSubtitleLayerMounted: (data: SubtitleLayerAPI) => {
-                subtitleApi.subtitleWrap = data.subtitleWrap;
-                subtitleApi.setFontSize = data.setFontSize;
-                subtitleApi.setColor = data.setColor;
-                subtitleApi.setBackgroundColor = data.setBackgroundColor;
-                subtitleApi.setPosition = data.setPosition;
-                lifecycle.emit?.("subtitleLayerMounted", data);
-              },
-            }),
+            h(SubtitleLayer, { visible: true }),
           ),
           // 对话框容器
           h(Dialog, {
@@ -3301,8 +3419,6 @@ export const PlayerDocker = defineComponent<
             backrate: readBackrate(),
             scene: embeddedMode ? "embedded" : "station",
             hiRes: hiResSupported && hiResAvailableSignal.value,
-            /** 插件安装标志读取器：字幕按钮按 subtitle 标志显隐（getter 本体透传给 SubtitleMenu） */
-            plugins: props.plugins,
             previewProvider: props.previewProvider,
             energyProvider: props.energyProvider,
             skipPoints: props.config?.progress?.skipPoints,
@@ -3349,32 +3465,6 @@ export const PlayerDocker = defineComponent<
             // 选集面板选择某一集：透传列表下标，由 VideoPlayer 调 switchTo() 切集
             onEplistChange: (index: number) => {
               lifecycle.emit?.("eplistChange", index);
-            },
-            // 字幕设置面板：即时应用到字幕层 + 向上转发（由 VideoPlayer 落地）
-            onSubtitleToggle: (visible: boolean) => {
-              lifecycle.emit?.("subtitleToggle", visible);
-            },
-            onSubtitleLangChange: (lang: string) => {
-              lifecycle.emit?.("subtitleLangChange", lang);
-            },
-            onSubtitleStyleChange: (patch: {
-              fontSize?: number;
-              color?: string;
-              position?: "top" | "bottom";
-              offset?: number;
-              strokeColor?: string;
-              strokeWidth?: number;
-              opacity?: number;
-              scale?: boolean;
-              fade?: boolean;
-            }) => {
-              // 全部向上转发，由 VideoPlayer 落到字幕插件真实 API
-              // （插件对字幕文本元素有唯一 inline 样式所有权，
-              // 层级即时反馈会被插件样式覆盖，不再在此重复应用）
-              lifecycle.emit?.("subtitleStyleChange", patch);
-            },
-            onBilingualChange: (enabled: boolean) => {
-              lifecycle.emit?.("bilingualChange", enabled);
             },
             // 设置菜单：向上转发，由 VideoPlayer 统一应用
             onSettingChange: (payload: {
@@ -3476,11 +3566,7 @@ export const PlayerDocker = defineComponent<
         onOpenPanel: (panel: "color" | "audio" | "keyboard" | "info") => {
           // audio / color 面板已迁移到插件，由 player.openPanel 处理
           if (panel === "audio" || panel === "color") return;
-          // 面板组件与样式都按需加载：加载完成后再调用面板自身 open
-          void ensurePanel(panel).then(() => {
-            if (panel === "keyboard") hotkeyPanelApi.open?.();
-            if (panel === "info") videoInfoApi.open?.();
-          });
+          openCorePanel(panel);
         },
       }),
     ),

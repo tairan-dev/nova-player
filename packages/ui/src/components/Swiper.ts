@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
+import { h, defineComponent, signal, For, Show } from "@lumina/framework/core";
 import type { ComponentLifecycle } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 import { EnterIcon } from "../icons";
@@ -79,9 +79,11 @@ export const Swiper = defineComponent<SwiperProps>(
             ],
             style: { height: `${height}px` },
           },
-          list.length
-            ? h("div", { class: "lui-swiper-pre", onClick: prev }, EnterIcon())
-            : null,
+          h(
+            Show,
+            { when: () => list.length > 0 },
+            h("div", { class: "lui-swiper-pre", onClick: prev }, EnterIcon()),
+          ),
           h(
             "div",
             { class: "lui-swiper-overhide" },
@@ -93,30 +95,35 @@ export const Swiper = defineComponent<SwiperProps>(
                   transform: `translateX(${-current.value * (width + 12)}px)`,
                 },
               },
-              ...list.map((item, index) =>
-                h(
-                  "div",
-                  {
-                    class: [
-                      "lui-swiper-item",
-                      { "lui-swiper-item-active": index === current.value },
-                    ],
-                    style: {
-                      width: `${width}px`,
-                      height: `${height}px`,
-                      margin: props.margin ?? "0 0 0 25px",
+              h(For, {
+                each: () => props.list ?? [],
+                key: (item: SwiperItem) => String(item.edgeId),
+                render: (item: SwiperItem, index: number) =>
+                  h(
+                    "div",
+                    {
+                      class: [
+                        "lui-swiper-item",
+                        { "lui-swiper-item-active": index === current.value },
+                      ],
+                      style: {
+                        width: `${width}px`,
+                        height: `${height}px`,
+                        margin: props.margin ?? "0 0 0 25px",
+                      },
+                      onClick: () => props.onClickItem?.(item, index),
                     },
-                    onClick: () => props.onClickItem?.(item, index),
-                  },
-                  h("div", { class: "lui-swiper-img" }, h("img", { src: item.cover, alt: item.title })),
-                  h("div", { class: "lui-swiper-text" }, item.title),
-                ),
-              ),
+                    h("div", { class: "lui-swiper-img" }, h("img", { src: item.cover, alt: item.title })),
+                    h("div", { class: "lui-swiper-text" }, () => item.title),
+                  ),
+              }),
             ),
           ),
-          list.length
-            ? h("div", { class: "lui-swiper-next", onClick: next }, EnterIcon())
-            : null,
+          h(
+            Show,
+            { when: () => list.length > 0 },
+            h("div", { class: "lui-swiper-next", onClick: next }, EnterIcon()),
+          ),
         ),
       ),
     );

@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent } from "@lumina/framework/core";
+import { h, defineComponent, For } from "@lumina/framework/core";
 import type { ComponentLifecycle } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 
@@ -27,7 +27,6 @@ export interface MenuProps {
 
 export const Menu = defineComponent<MenuProps>(
   (props: MenuProps, lifecycle: ComponentLifecycle) => {
-    const items = props.items ?? [];
     const handleClick = (item: MenuItem): void => {
       item.onClick?.();
       if (item.link && typeof window !== "undefined") window.open(item.link);
@@ -44,17 +43,20 @@ export const Menu = defineComponent<MenuProps>(
         h(
           "ul",
           { class: "lui-menu-items" },
-          ...items.map((item, index) =>
-            h(
-              "li",
-              {
-                class: "lui-menu-item",
-                "data-index": index,
-                onClick: () => handleClick(item),
-              },
-              item.name,
-            ),
-          ),
+          h(For, {
+            each: () => props.items ?? [],
+            key: (_item: MenuItem, index: number) => index,
+            render: (item: MenuItem, index: number) =>
+              h(
+                "li",
+                {
+                  class: "lui-menu-item",
+                  "data-index": index,
+                  onClick: () => handleClick(item),
+                },
+                () => item.name,
+              ),
+          }),
         ),
       ),
     );

@@ -55,12 +55,13 @@ export enum PlayMode {
 import type { Plugin } from "../core/plugin";
 import { LogLevel } from '@lumina/framework/utils';
 import type { MediaManifestSource, QualityLevel } from "./streamPlugin";
+import type { NativeMediaBridge } from "./mediaSurface";
 // 弹幕 Provider 契约（纯类型，零运行时依赖）
 import type { DanmakuItem } from "./danmaku";
 // 阶段 C.1：插槽类型（SlotEntry / EndingSlot / SlotContext / SlotId）
 import type { SlotEntry, SlotContent } from "./slots";
 // 沿用 slots.ts 中已定义的同名类型，避免在此重复声明导致类型漂移
-export type { SlotEntry, SlotEntryContent, SlotId, RegionSlotId, PluginSlotId, PluginSlotDefinition, NativeControlKey, EndingSlot, TopSlot, SlotContent, SlotMount } from "./slots";
+export type { SlotEntry, SlotEntryContent, SlotId, RegionSlotId, PluginSlotId, PluginSlotDefinition, PluginSlotItem, NativeControlKey, EndingSlot, TopSlot, SlotContent, SlotMount } from "./slots";
 
 // ============================================
 // 播放器配置接口（命名空间化）
@@ -275,6 +276,14 @@ export interface UiConfig {
    * 默认 false（显示阴影）；运行时可通过 setBoxShadowDisabled 切换。
    */
   disableBoxShadow?: boolean;
+  /**
+   * 弹幕发送栏位置
+   *
+   * - "bottom"（默认）：视频底部独立发送区域（.nova-player-sending-area）
+   * - "control"：常驻沉入底部控制栏中央（.nova-player-control-bottom-center），
+   *   与全屏 / cross 形态一致，进出全屏不再搬回底部
+   */
+  sendBarPosition?: "bottom" | "control";
   /**
    * 初始加载遮罩是否随首屏直出显示（LoadingPanel 初值）
    *
@@ -562,6 +571,26 @@ export interface I18nPlayerConfig {
 }
 
 /**
+ * 全屏宿主（Electron / 客户端壳）
+ *
+ * 提供后播放器的全屏切换交由宿主执行（如窗口级全屏），播放器仍统一维护
+ * 全屏状态并广播 FULLSCREEN_CHANGE；未提供时走浏览器 Fullscreen API。
+ *
+ * 原生画面（native 后端）是粘贴在宿主窗口上的子窗口，浏览器元素全屏会
+ * 触发窗口/合成器重建并让画面区域失配，客户端壳应改用窗口全屏。
+ */
+export interface PlayerFullscreenHost {
+  /** 进入全屏 */
+  request(): void | Promise<void>;
+  /** 退出全屏 */
+  exit(): void | Promise<void>;
+  /** 当前是否处于全屏（同步读取） */
+  isActive(): boolean;
+  /** 订阅宿主侧全屏状态变化（如用户按 Esc / 系统手势退出），返回取消订阅函数 */
+  onChange?(handler: (active: boolean) => void): () => void;
+}
+
+/**
  * 播放器配置（命名空间形态）
  *
  * 顶层只保留资源类三项，其余按功能分组。
@@ -575,6 +604,20 @@ export type PlayerConfig = {
   src?: PlayerSource;
   /** 封面图 URL */
   poster?: string;
+  /**
+   * 原生播放后端桥接（Electron / N-API 宿主注入）
+   *
+   * 提供后播放器不再依赖 <video> 解码：控制命令、状态事件、时间轴
+   * 全部走原生桥；弹幕 / 字幕 / 控制栏等 UI 与插件保持复用。
+   * 视频内容区矩形通过 bridge.setVideoRect 上报，供宿主原生子窗口定位。
+   */
+  native?: NativeMediaBridge;
+  /**
+   * 全屏宿主覆盖（Electron / 客户端壳）
+   *
+   * 原生后端下窗口全屏必须由宿主执行，避免浏览器元素全屏让原生画面区域失配。
+   */
+  fullscreenHost?: PlayerFullscreenHost;
   /** 播放器名称（用于容器 aria-label / 日志；缺省“嗨哩播放器”，与视频标题 ui.title 无关） */
   playerName?: string;
 

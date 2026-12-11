@@ -68,6 +68,8 @@ interface MenuModelItem {
   action?: string;
   onSelect?: () => void;
   isVersion?: boolean;
+  /** 在该项前渲染分隔线（插件功能组之间） */
+  separatorBefore?: boolean;
 }
 
 /** 内置菜单项与位置 */
@@ -145,6 +147,7 @@ export const Context = defineComponent<ContextProps>(
             text: item.labelKey ? t(item.labelKey) : (item.label ?? ""),
             action: item.dataAction,
             onSelect: item.onSelect,
+            separatorBefore: item.separatorBefore,
           },
         });
       });
@@ -239,7 +242,7 @@ export const Context = defineComponent<ContextProps>(
             : "menu-item",
         render: (raw: unknown): VNode => {
           const item = raw as MenuModelItem;
-          return h(
+          const node = h(
             "li",
             {
               "data-action": item.action,
@@ -247,6 +250,14 @@ export const Context = defineComponent<ContextProps>(
             },
             item.isVersion ? `${item.text} ${version}` : item.text,
           );
+          return item.separatorBefore
+            ? h(
+                "fragment",
+                {},
+                h("li", { class: "nova-player-contextmenu-separator" }),
+                node,
+              )
+            : node;
         },
       });
 

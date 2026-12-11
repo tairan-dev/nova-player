@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ============================================
  * 设置面板组件 (SettingMenu)
  * ============================================
@@ -7,7 +7,7 @@
  *   hover 定时器（rafTimeout）仅负责延迟时序并写信号，不直接操作 DOM
  * - 面板翻页（第一页设置 / 第二页更多设置）由 pageIndexSignal 一站式驱动：
  *   页签 active 类 / state-show-right / 外框尺寸 / move 位移全部为派生绑定，
- *   过渡由 .ui-panel-wrap / .ui-panel-move 上的 CSS transition 承担
+ *   过渡由 .lui-panel-wrap / .lui-panel-move 上的 CSS transition 承担
  */
 
 import { h, defineComponent, useTemplateRef, useContext, useReactiveState, signal, computed, onEffect, For, t } from '@lumina/framework/core';
@@ -19,12 +19,23 @@ import { ConfigStoreContext } from "../store/configStore";
 import type { PlayerStateMap, TypedStateManager } from "../store/runtimeState";
 import { PlayerContext, createReplaceResolver } from "../types/slots";
 import type { VNode } from "@lumina/framework/types";
-import { LottieIcon, LottieIconApi } from "./LottieIcon";
-import { Switch } from "./Switch";
-import { Checkbox } from "./Checkbox";
+import { LottieIcon, LottieIconApi } from "@lumina/ui";
+import {
+  Panel as LuiPanel,
+  Radio as LuiRadio,
+  Switch as LuiSwitch,
+  Checkbox as LuiCheckbox,
+  Tip as LuiTip,
+} from "@lumina/ui";
+import type { TipApi } from "@lumina/ui";
 import { ArrowRight } from "./icons";
-import { RadioGroup } from "./RadioGroup";
-import type { RadioGroupOption } from "./RadioGroup";
+
+/** 设置面板单选组选项（组件库 Radio labels 的适配结构） */
+interface RadioGroupOption {
+  label: string;
+  value: boolean | string | number;
+  checked?: boolean;
+}
 import type { PluginSettingSection } from "../core/plugin";
 import settingHoverAnimationData from "../assets/lottie-icon/settings-animation.json";
 
@@ -68,6 +79,13 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
     let hideTimer: AnimationFrameID | null = null;
 
     /**
+     * 面板内浮层提示 API（单选组选项 hover tip）：
+     * 由声明式组件 <LuiTip> 挂载后回填；tip 默认显示在选项上方。
+     * 组件随本面板一起挂载 / 销毁，无全局单例、无挂 body。
+     */
+    let tipApi: TipApi | null = null;
+
+    /**
      * 响应式信号：面板展开态
      * 驱动根节点 state-show 类（编译器包装为 __reactiveAttrs，
      * 变化时经 normalizeClass 精准更新类名），
@@ -78,12 +96,15 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
     /**
      * 响应式信号：当前页下标（0 设置主面板 / 1 更多设置）
      * 一站式驱动翻页三联动（替代旧的 switchPanelPage 命令式工具与 pageBox 量测回退）：
-     *   - 页签 ui-panel-item-active 类 / .ui-area 的 state-show-right（响应式 class）
-     *   - 外框 .ui-panel-wrap 的宽高跟随当前页（响应式 style）
-     *   - .ui-panel-move 的 translateX 位移（响应式 style）
+     *   - 页签 lui-panel-item-active 类 / .lui-area 的 state-show-right（响应式 class）
+     *   - 外框 .lui-panel-wrap 的宽高跟随当前页（响应式 style）
+     *   - .lui-panel-move 的 translateX 位移（响应式 style）
      * 写信号即可，过渡由各节点 CSS transition 承担
      */
     const pageIndexSignal = signal<number>(0);
+
+    /** Panel 挂载后暴露的 setValue（点击时直接调用，使用 Panel 自带翻页机制） */
+    let panelApi: { setValue: (index: number) => void } | null = null;
 
     /**
      * 配置显隐派生信号：父层经 visible prop 传入（支持 Signal 形态，
@@ -127,6 +148,7 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
      */
     const resetPage = (): void => {
       pageIndexSignal.value = 0;
+      panelApi?.setValue(0);
     };
 
     const handleMouseLeave = (): void => {
@@ -176,15 +198,18 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
       }, 300);
     };
 
-    /** 更多设置：翻到第二页（写页码信号驱动翻页三联动） */
+    /** 更多设置：翻到第二页（写信号记录状态，直接调用 Panel 自带 setValue 翻页） */
     const handleMoreClick = (): void => {
       pageIndexSignal.value = 1;
+      panelApi?.setValue(1);
       lifecycle.emit?.("moreSettingClick");
     };
 
     /**
-     * renderRadioGroup：单选组渲染助手
-     * 响应式迁移后单选组不再需要 DOM 引用（refKey 残留传参会触发未注册告警），已一并移除
+     * renderRadioGroup：单选组（@lumina/ui Radio，button 样式）
+     *
+     * 受控模式：外部状态信号 → onEffect → radioApi.setValue 原位同步选中态；
+     * 面板点击 → onChange → settingChange 事件回传（由外层写回状态）。
      *
      * @param options - 选项列表
      * @param key - 设置项 key（settingChange 事件回传）
@@ -192,19 +217,103 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
      *        与运行时状态 CODEC_PREFER_TYPE 双向同步——onSelect 经
      *        applySettingChange → setCodecPrefer → state.set 写回，
      *        外部 API 改值时信号驱动选中态原位更新）
+     * @param tipKeys - 可选：与 options 顺序一一对应的 i18n key 数组，
+     *        传入后每个选项 hover 显示面板内 tip（如播放策略四档说明）。
+     *        用 DOM 索引匹配选项（Radio 组件 label 顺序与 options 一致），
+     *        不依赖 value——codec 的 value(0/3/1/2) 与选项顺序并不相同。
      */
     const renderRadioGroup = (
       options: RadioGroupOption[],
       key: string,
       checkedValue?: Signal<boolean | string | number | undefined>,
-    ): VNode =>
-      RadioGroup(options, {
-        name: key,
-        ...(checkedValue ? { checkedValue } : {}),
-        onSelect: (option) => {
-          lifecycle.emit?.("settingChange", { key, value: option.value });
+      tipKeys?: string[],
+    ): VNode => {
+      let radioApi: { setValue: (value: string | number) => void } | null = null;
+      const labels = options.map((option) => ({
+        value: option.value as string | number,
+        name: option.label,
+      }));
+      const initial =
+        (checkedValue?.value as string | number | undefined) ??
+        (options.find((option) => option.checked === true)?.value as
+          | string
+          | number
+          | undefined) ??
+        labels[0]?.value;
+      if (checkedValue) {
+        const sig = checkedValue;
+        onEffect(lifecycle, () => {
+          const value = sig.value;
+          if (value !== undefined && value !== null) {
+            radioApi?.setValue(value as string | number);
+          }
+        });
+      }
+
+      /**
+       * 选项 hover tip（事件委托）：
+       * Radio 组件的每个选项渲染为 `.lui-radio-item` label，未暴露单选项的
+       * 事件属性，因此在容器上委托 mouseover/mouseout。用 closest 命中 label，
+       * 再用它在父节点 children 中的索引取 tipKeys[i]（label 顺序 = options
+       * 顺序）。移入移出用 relatedTarget 判定是否仍在同一 label 内，避免
+       * 鼠标在 label 内部子元素间移动时反复触发。
+       */
+      const handleTipOver = (event: MouseEvent): void => {
+        if (!tipKeys || tipKeys.length === 0) return;
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+        const item = target.closest<HTMLElement>(".lui-radio-item");
+        if (!item || !item.parentElement) return;
+        const index = Array.prototype.indexOf.call(
+          item.parentElement.children,
+          item,
+        );
+        const tipKey = tipKeys[index];
+        if (!tipKey) return;
+        // 边界取真正的面板框 .lui-panel-wrap（随页切换改宽），
+        // 保证气泡不越出当前面板、左右留边；取不到再退回外层盒子
+        const boundary =
+          item.closest<HTMLElement>(".lui-panel-wrap") ??
+          item.closest<HTMLElement>(".nova-player-ctrl-setting-box");
+        // tip 默认在选项上方（用户约定：除「高级」图标外一律向上）
+        tipApi?.show(item, t(tipKey), {
+          placement: "top",
+          boundary,
+        });
+      };
+      const handleTipOut = (event: MouseEvent): void => {
+        if (!tipKeys || tipKeys.length === 0) return;
+        const next = event.relatedTarget;
+        if (next instanceof HTMLElement && next.closest(".lui-radio-item")) {
+          return;
+        }
+        tipApi?.hide();
+      };
+
+      const radioNode = h(LuiRadio, {
+        style: "button",
+        labels,
+        value: (initial ?? 0) as string | number,
+        onChange: (value: string | number) => {
+          const option = options.find((item) => item.value === value);
+          lifecycle.emit?.("settingChange", {
+            key,
+            value: option?.value ?? value,
+          });
+        },
+        onRadioMounted: (api: { setValue: (value: string | number) => void }) => {
+          radioApi = api;
         },
       });
+
+      // 仅在需要 tip 时包一层委托容器；无 tip 的单选组保持原 DOM 结构不变
+      if (!tipKeys || tipKeys.length === 0) return radioNode;
+      return h(
+        "div",
+        { onMouseover: handleTipOver, onMouseout: handleTipOut },
+        radioNode,
+      );
+    };
 
     /**
      * 开关 API 容器：三个 Switch + 关灯 Checkbox 挂载后暴露 setChecked，
@@ -242,27 +351,27 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
     );
     /** 配置中心（读取 progress.skipPoints / ui.endingStyle 决定是否展示跳过头尾） */
     const configStore = useContext(ConfigStoreContext);
-  const player = useContext(PlayerContext);
-  /** 原生设置图标替换解析器：命中 replace 时图标容器在渲染期不创建 */
-  const replaceResolver = createReplaceResolver(player);
-  /** 设置按钮图标位：插槽接管时返回插槽内容（可能为 null），否则渲染原生 Lottie 图标 */
-  const renderSettingIcon = (): VNode | null => {
-    const hit = replaceResolver.take("setting");
-    if (hit.replaced) return hit.node;
-    return h(
-      "div",
-      {
-        class: "nova-player-ctrl-btn-icon",
-      },
-      h(LottieIcon, {
-        name: "setting",
-        animationData: settingHoverAnimationData,
-        loop: false,
-        autoplay: false,
-        ref: "settingIconRef",
-      }),
-    );
-  };
+    const player = useContext(PlayerContext);
+    /** 原生设置图标替换解析器：命中 replace 时图标容器在渲染期不创建 */
+    const replaceResolver = createReplaceResolver(player);
+    /** 设置按钮图标位：插槽接管时返回插槽内容（可能为 null），否则渲染原生 Lottie 图标 */
+    const renderSettingIcon = (): VNode | null => {
+      const hit = replaceResolver.take("setting");
+      if (hit.replaced) return hit.node;
+      return h(
+        "div",
+        {
+          class: "nova-player-ctrl-btn-icon",
+        },
+        h(LottieIcon, {
+          name: "setting",
+          animationData: settingHoverAnimationData,
+          loop: false,
+          autoplay: false,
+          ref: "settingIconRef",
+        }),
+      );
+    };
 
     /**
      * 响应式信号：高能进度条渲染态（设置面板复选框 = 是否渲染开关）
@@ -302,10 +411,10 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
       : signal<boolean | undefined>(undefined);
     const skipIntroOutroSignal: Signal<boolean | undefined> = stateMgr
       ? useReactiveState(
-          stateMgr,
-          PlayerStateKeyEnum.SKIP_INTRO_OUTRO,
-          lifecycle,
-        )
+        stateMgr,
+        PlayerStateKeyEnum.SKIP_INTRO_OUTRO,
+        lifecycle,
+      )
       : signal<boolean | undefined>(undefined);
     const lightoffSignal: Signal<boolean | undefined> = stateMgr
       ? useReactiveState(stateMgr, PlayerStateKeyEnum.LIGHTOFF, lifecycle)
@@ -359,8 +468,8 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
       isOgvEnding ||
       Boolean(
         skipPointsConfig &&
-          (skipPointsConfig.introEnd !== undefined ||
-            skipPointsConfig.outroStart !== undefined),
+        (skipPointsConfig.introEnd !== undefined ||
+          skipPointsConfig.outroStart !== undefined),
       );
 
     /** 首页高度：有「跳过头尾」开关时多一行（32px） */
@@ -378,28 +487,28 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
       checked?: boolean;
       onChange: (checked: boolean) => void;
     }> = [
-      {
-        cls: "nova-player-ctrl-setting-mirror",
-        name: t("player.ui.settings.mirror"),
-        key: "mirror",
-        checked: mirrorSignal.value ?? false,
-        onChange: handleMirrorChange,
-      },
-      {
-        cls: "nova-player-ctrl-setting-loop",
-        name: t("player.ui.settings.loop"),
-        key: "loop",
-        checked: loopSignal.value ?? false,
-        onChange: handleLoopChange,
-      },
-      {
-        cls: "nova-player-ctrl-setting-autoplay",
-        name: t("player.ui.settings.autostart"),
-        key: "autostart",
-        checked: autostartSignal.value ?? false,
-        onChange: handleAutostartChange,
-      },
-    ];
+        {
+          cls: "nova-player-ctrl-setting-mirror",
+          name: t("player.ui.settings.mirror"),
+          key: "mirror",
+          checked: mirrorSignal.value ?? false,
+          onChange: handleMirrorChange,
+        },
+        {
+          cls: "nova-player-ctrl-setting-loop",
+          name: t("player.ui.settings.loop"),
+          key: "loop",
+          checked: loopSignal.value ?? false,
+          onChange: handleLoopChange,
+        },
+        {
+          cls: "nova-player-ctrl-setting-autoplay",
+          name: t("player.ui.settings.autostart"),
+          key: "autostart",
+          checked: autostartSignal.value ?? false,
+          onChange: handleAutostartChange,
+        },
+      ];
 
     /**
      * 插件设置分区（声明式贡献）
@@ -453,6 +562,7 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
       cancelRaf(pipSyncTimer!);
       pipSyncTimer = null;
       clearTimers();
+      // Tip 是声明式子节点，随组件树卸载自动清理，无需手动 destroy
     };
 
     // 原生设置图标被插槽接管时：图标容器渲染期不创建，直接渲染插槽内容
@@ -476,347 +586,319 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
         "div",
         { class: "nova-player-ctrl-setting-box" },
         h(
-            "div",
-            {
-              class: "nova-player-ctrl-setting-menu ui ui-panel ui-dark",
+          LuiPanel,
+          {
+            // 业务包裹类挂在组件库 Panel 根节点；深色主题由 Panel 的 dark 属性输出
+            className: "nova-player-ctrl-setting-menu",
+            dark: true,
+            // 页尺寸按页派生（第二页高度随插件设置分区变化）
+            pages: () => [
+              { width: SETTING_PAGE_MAIN.width, height: mainPageHeight },
+              { width: SETTING_PAGE_MORE.width, height: morePageHeight.value },
+            ],
+            value: 0,
+            // 按 Panel 自带机制翻页：挂载后取 setValue，点击时直接调用
+            onPanelMounted: (api: { setValue: (index: number) => void }) => {
+              panelApi = api;
             },
+          },
+          h(
+            "div",
+            { class: "nova-player-ctrl-setting-menu-left" },
+            h(For, {
+              each: () => switches,
+              key: (item: unknown) =>
+                typeof item === "object" && item !== null && "key" in item
+                  ? String((item as { key: string }).key)
+                  : "",
+              render: (item: unknown) => {
+                if (
+                  typeof item !== "object" ||
+                  item === null ||
+                  !("cls" in item) ||
+                  !("name" in item) ||
+                  !("checked" in item) ||
+                  !("onChange" in item) ||
+                  !("key" in item)
+                ) {
+                  return h("div", {});
+                }
+                const sw = item as {
+                  cls: string;
+                  name: string;
+                  key: "mirror" | "loop" | "autostart";
+                  checked?: boolean;
+                  onChange: (checked: boolean) => void;
+                };
+                return h(
+                  "div",
+                  { class: sw.cls },
+                  h(LuiSwitch, {
+                    name: sw.name,
+                    value: sw.checked ?? false,
+                    onChange: sw.onChange,
+                    // 挂载后捕获 API：onEffect 依持久化/运行时状态受控同步勾选态
+                    onSwitchMounted: (api: {
+                      setValue: (value: boolean) => void;
+                    }) => {
+                      switchApis[sw.key] = { setChecked: api.setValue };
+                    },
+                  }),
+                );
+              },
+            }),
             h(
               "div",
               {
-                // 翻到第二页时加 state-show-right（pageIndexSignal 响应式驱动）
-                class: ["ui-area", { "state-show-right": pageIndexSignal.value > 0 }],
+                class: "nova-player-ctrl-setting-oped",
+                style: {
+                  display: showSkipIntroOutro ? "" : "none",
+                },
               },
               h(
                 "div",
+                { class: "nova-player-ctrl-setting-switch" },
+                h(LuiSwitch, {
+                  name: t("player.ui.settings.skip_intro_outro"),
+                  value: skipIntroOutroSignal.value ?? false,
+                  onChange: handleSkipIntroOutroChange,
+                  onSwitchMounted: (api: {
+                    setValue: (value: boolean) => void;
+                  }) => {
+                    skipIntroOutroApi = { setChecked: api.setValue };
+                  },
+                }),
+              ),
+            ),
+            h(
+              "div",
+              {
+                class: "nova-player-ctrl-setting-more",
+                onClick: handleMoreClick,
+              },
+              h(
+                "span",
+                { class: "nova-player-ctrl-setting-more-text" },
+                t("player.ui.settings.more"),
+              ),
+              h(
+                "span",
+                { class: "nova-player-ctrl-setting-more-arrow" },
+                ArrowRight(),
+              ),
+            ),
+          ),
+          h(
+            "div",
+            { class: "nova-player-ctrl-setting-menu-right" },
+            h(
+              "div",
+              { class: "nova-player-ctrl-setting-handoff" },
+              h(
+                "div",
+                { class: "nova-player-ctrl-setting-handoff-title" },
+                t("player.ui.settings.handoff.title"),
+              ),
+              h(
+                "div",
                 {
-                  class: "ui-panel-wrap",
-                // 外框尺寸跟随当前页（响应式 style 派生，过渡由 CSS transition 承担）
-                // 第二页高度 = 基础高度 + 插件设置分区声明高度
-                style: {
-                  width: `${(pageIndexSignal.value === 0 ? SETTING_PAGE_MAIN : SETTING_PAGE_MORE).width}px`,
-                  height: `${
-                    pageIndexSignal.value === 0
-                      ? mainPageHeight
-                      : morePageHeight.value
-                  }px`,
+                  class: "nova-player-ctrl-setting-handoff-content",
                 },
+                renderRadioGroup(
+                  [
+                    {
+                      label: t("player.ui.settings.handoff.auto"),
+                      value: 0,
+                    },
+                    {
+                      label: t("player.ui.settings.handoff.pause"),
+                      value: 2,
+                    },
+                  ],
+                  "handoff",
+                  // 受控模式：播完暂停持久化值驱动选中态
+                  handoffValueSignal,
+                ),
+              ),
+            ),
+            h(
+              "div",
+              { class: "nova-player-ctrl-setting-aspect" },
+              h(
+                "div",
+                { class: "nova-player-ctrl-setting-aspect-title" },
+                t("player.ui.settings.aspect.title"),
+              ),
+              h(
+                "div",
+                {
+                  class: "nova-player-ctrl-setting-aspect-content",
                 },
+                renderRadioGroup(
+                  [
+                    {
+                      label: t("player.ui.settings.aspect.auto"),
+                      value: "0:0",
+                    },
+                    { label: "4:3", value: "4:3" },
+                    { label: "16:9", value: "16:9" },
+                  ],
+                  "aspect",
+                  aspectSignal,
+                ),
+              ),
+            ),
+            h(
+              "div",
+              { class: "nova-player-ctrl-setting-codec" },
+              h(
+                "div",
+                { class: "nova-player-ctrl-setting-codec-title" },
+                t("player.ui.settings.codec.title"),
+              ),
+              h(
+                "div",
+                {
+                  // radio 根节点与主题类由 @lumina/ui Radio 输出
+                  class: "nova-player-ctrl-setting-codec-content",
+                },
+                renderRadioGroup(
+                  // 响应式迁移后单选组不再需要 DOM 引用，refKey 参数已删除（避免运行时未注册告警）
+                  [
+                    {
+                      label: t("player.ui.settings.codec.default"),
+                      value: 0,
+                    },
+                    { label: "AV1", value: 3 },
+                    { label: "HEVC", value: 1 },
+                    { label: "AVC", value: 2 },
+                  ],
+                  "codec",
+                  // 受控模式：选中态与运行时状态/持久化值双向同步
+                  // （构造时即持久化值——下次加载即上次设置），
+                  // 不再用静态 checked 标记
+                  codecPreferSignal,
+                  // 播放策略四档说明：按「选项顺序」而非 value 映射
+                  // （value 顺序为 0/3/1/2，与展示顺序 default/AV1/HEVC/AVC 不同）
+                  [
+                    "player.ui.tooltip.codec.default",
+                    "player.ui.tooltip.codec.av1",
+                    "player.ui.tooltip.codec.hevc",
+                    "player.ui.tooltip.codec.avc",
+                  ],
+                ),
+              ),
+            ),
+            // 插件设置分区：内容与状态由插件持有，核心只负责
+            // 排序、挂载和高度累加（声明式贡献，SSR 首帧一致）
+            h(For, {
+              each: (): PluginSettingSection[] =>
+                settingSectionsSignal.value,
+              key: (section: unknown): string =>
+                (section as PluginSettingSection).id,
+              render: (section: unknown): VNode => {
+                const entry = section as PluginSettingSection;
+                if (!player) return h("div", {});
+                return entry.render({ player }) ?? h("div", {});
+              },
+            }),
+            h(
+              "div",
+              { class: "nova-player-ctrl-setting-others" },
+              h(
+                "div",
+                { class: "nova-player-ctrl-setting-others-title" },
+                t("player.ui.settings.others"),
+              ),
+              h(
+                "div",
+                { class: "nova-player-ctrl-setting-others-content" },
                 h(
                   "div",
                   {
-                    class: "ui-panel-move",
-                    // 位移由 pageIndexSignal 派生：第二页时左移一页宽（过渡由 CSS transition 承担）
-                    style: {
-                      width: `${SETTING_PAGE_MAIN.width + SETTING_PAGE_MORE.width}px`,
-                      transform: `translateX(${pageIndexSignal.value === 0 ? 0 : -SETTING_PAGE_MAIN.width}px)`,
-                    },
+                    class:
+                      "nova-player-ctrl-setting-checkbox nova-player-ctrl-setting-lightoff",
                   },
-                  h(
-                    "div",
-                    {
-                      // 页签 active 类由 pageIndexSignal 响应式驱动
-                      class: [
-                        "ui-panel-item",
-                        { "ui-panel-item-active": pageIndexSignal.value === 0 },
-                      ],
-                      style: {
-                        width: `${SETTING_PAGE_MAIN.width}px`,
-                        height: `${mainPageHeight}px`,
-                      },
+                  h(LuiCheckbox, {
+                    name: t("player.ui.settings.lightoff"),
+                    // 受控初值（关灯不持久化，恒 false 即默认开灯），
+                    // 后续经 LIGHTOFF 运行时状态 + onCheckboxMounted API 同步
+                    value: lightoffSignal.value ?? false,
+                    onChange: handleLightoffChange,
+                    onCheckboxMounted: (api: {
+                      setValue: (value: boolean) => void;
+                    }) => {
+                      lightoffApi = { setChecked: api.setValue };
                     },
-                  h(
-                    "div",
-                    { class: "nova-player-ctrl-setting-menu-left" },
-                    ...switches.map((item) =>
-                      h(
-                        "div",
-                        { class: `${item.cls} ui ui-switch` },
-                        h(Switch, {
-                          size: "middle",
-                          name: item.name,
-                          checked: item.checked,
-                          onChange: item.onChange,
-                          // 挂载后捕获 API：onEffect 依持久化/运行时状态受控同步勾选态
-                          onSwitchMounted: (api: {
-                            setChecked: (value: boolean) => void;
-                          }) => {
-                            switchApis[item.key] = api;
-                          },
-                        }),
-                      ),
-                    ),
-                    h(
-                      "div",
-                      {
-                        class: "nova-player-ctrl-setting-oped",
-                        style: {
-                          display: showSkipIntroOutro ? "" : "none",
-                        },
-                      },
-                      h(
-                        "div",
-                        { class: "ui ui-switch" },
-                        h(Switch, {
-                          size: "small",
-                          name: t("player.ui.settings.skip_intro_outro"),
-                          checked: skipIntroOutroSignal.value ?? false,
-                          onChange: handleSkipIntroOutroChange,
-                          onSwitchMounted: (api: {
-                            setChecked: (value: boolean) => void;
-                          }) => {
-                            skipIntroOutroApi = api;
-                          },
-                        }),
-                      ),
-                    ),
-                    h(
-                      "div",
-                      {
-                        class: "nova-player-ctrl-setting-more",
-                        onClick: handleMoreClick,
-                      },
-                      h(
-                        "span",
-                        { class: "nova-player-ctrl-setting-more-text" },
-                        t("player.ui.settings.more"),
-                      ),
-                      h(
-                        "span",
-                        { class: "nova-player-ctrl-setting-more-arrow" },
-                        ArrowRight(),
-                      ),
-                    ),
-                  ),
+                  }),
+                ),
+                h("div", {
+                  class:
+                    "nova-player-ctrl-setting-checkbox nova-player-ctrl-setting-widesave",
+                  style: { display: "none" },
+                }),
+                h("div", {
+                  class:
+                    "nova-player-ctrl-setting-checkbox nova-player-ctrl-setting-panoram",
+                  style: { display: "none" },
+                }),
+                h(
+                  "div",
+                  {
+                    class:
+                      "nova-player-ctrl-setting-checkbox nova-player-ctrl-setting-highenergy",
+                  },
+                  h(LuiCheckbox, {
+                    name: t("player.ui.settings.highenergy"),
+                    // 复选框 = 是否渲染开关（默认渲染）；常驻开关是右侧图钉图标
+                    value: pbpRenderedSignal.value ?? true,
+                    onChange: (checked: boolean) => {
+                      stateMgr?.set(
+                        PlayerStateKeyEnum.PBP_RENDERED,
+                        checked,
+                      );
+                      lifecycle.emit?.("settingChange", {
+                        key: "highenergy",
+                        value: checked,
+                      });
+                    },
+                    onCheckboxMounted: (api: {
+                      setValue: (value: boolean) => void;
+                    }) => {
+                      highenergyApi = { setChecked: api.setValue };
+                    },
+                  }),
                 ),
                 h(
                   "div",
                   {
-                    // 第二页页签 active 类由 pageIndexSignal 响应式驱动
-                    class: [
-                      "ui-panel-item",
-                      { "ui-panel-item-active": pageIndexSignal.value === 1 },
-                    ],
-                    style: { width: `${SETTING_PAGE_MORE.width}px` },
+                    class:
+                      "nova-player-ctrl-setting-checkbox nova-player-ctrl-setting-pip",
                   },
-                  h(
-                    "div",
-                    { class: "nova-player-ctrl-setting-menu-right" },
-                    h(
-                      "div",
-                      { class: "nova-player-ctrl-setting-handoff" },
-                      h(
-                        "div",
-                        { class: "nova-player-ctrl-setting-handoff-title" },
-                        t("player.ui.settings.handoff.title"),
-                      ),
-                      h(
-                        "div",
-                        {
-                          class:
-                            "nova-player-ctrl-setting-handoff-content ui ui-radio ui-dark",
-                        },
-                        h(
-                          "div",
-                          { class: "ui-area" },
-                          renderRadioGroup(
-                            // 响应式迁移后单选组不再需要 DOM 引用，refKey 参数已删除（避免运行时未注册告警）
-                            [
-                              {
-                                label: t("player.ui.settings.handoff.auto"),
-                                value: 0,
-                              },
-                              {
-                                label: t("player.ui.settings.handoff.pause"),
-                                value: 2,
-                              },
-                            ],
-                            "handoff",
-                            // 受控模式：播完暂停持久化值驱动选中态
-                            // （构造时即上次选择，外部 API 改值时原位更新）
-                            handoffValueSignal,
-                          ),
-                        ),
-                      ),
-                    ),
-                    h(
-                      "div",
-                      { class: "nova-player-ctrl-setting-aspect" },
-                      h(
-                        "div",
-                        { class: "nova-player-ctrl-setting-aspect-title" },
-                        t("player.ui.settings.aspect.title"),
-                      ),
-                      h(
-                        "div",
-                        {
-                          class:
-                            "nova-player-ctrl-setting-aspect-content ui ui-radio ui-dark",
-                        },
-                        h(
-                          "div",
-                          { class: "ui-area" },
-                          renderRadioGroup(
-                            // 响应式迁移后单选组不再需要 DOM 引用，refKey 参数已删除（避免运行时未注册告警）
-                            [
-                              {
-                                label: t("player.ui.settings.aspect.auto"),
-                                value: "0:0",
-                              },
-                              { label: "4:3", value: "4:3" },
-                              { label: "16:9", value: "16:9" },
-                            ],
-                            "aspect",
-                            // 受控模式：画面比例持久化值驱动选中态
-                            // （构造期 "0:0"，MOUNTED 恢复持久化值时原位更新）
-                            aspectSignal,
-                          ),
-                        ),
-                      ),
-                    ),
-                    h(
-                      "div",
-                      { class: "nova-player-ctrl-setting-codec" },
-                      h(
-                        "div",
-                        { class: "nova-player-ctrl-setting-codec-title" },
-                        t("player.ui.settings.codec.title"),
-                      ),
-                      h(
-                        "div",
-                        {
-                          class:
-                            "nova-player-ctrl-setting-codec-content ui ui-radio ui-dark",
-                        },
-                        h(
-                          "div",
-                          { class: "ui-area" },
-                          renderRadioGroup(
-                          // 响应式迁移后单选组不再需要 DOM 引用，refKey 参数已删除（避免运行时未注册告警）
-                          [
-                            {
-                              label: t("player.ui.settings.codec.default"),
-                              value: 0,
-                            },
-                            { label: "AV1", value: 3 },
-                            { label: "HEVC", value: 1 },
-                            { label: "AVC", value: 2 },
-                          ],
-                          "codec",
-                          // 受控模式：选中态与运行时状态/持久化值双向同步
-                          // （构造时即持久化值——下次加载即上次设置），
-                          // 不再用静态 checked 标记
-                          codecPreferSignal,
-                        ),
-                        ),
-                      ),
-                    ),
-                    // 插件设置分区：内容与状态由插件持有，核心只负责
-                    // 排序、挂载和高度累加（声明式贡献，SSR 首帧一致）
-                    h(For, {
-                      each: (): PluginSettingSection[] =>
-                        settingSectionsSignal.value,
-                      key: (section: unknown): string =>
-                        (section as PluginSettingSection).id,
-                      render: (section: unknown): VNode => {
-                        const entry = section as PluginSettingSection;
-                        if (!player) return h("div", {});
-                        return entry.render({ player }) ?? h("div", {});
-                      },
-                    }),
-                    h(
-                      "div",
-                      { class: "nova-player-ctrl-setting-others" },
-                      h(
-                        "div",
-                        { class: "nova-player-ctrl-setting-others-title" },
-                        t("player.ui.settings.others"),
-                      ),
-                      h(
-                        "div",
-                        { class: "nova-player-ctrl-setting-others-content" },
-                        h(
-                          "div",
-                          {
-                            class:
-                              "nova-player-ctrl-setting-checkbox nova-player-ctrl-setting-lightoff",
-                          },
-                          h(Checkbox, {
-                            label: t("player.ui.settings.lightoff"),
-                            // 受控初值（关灯不持久化，恒 false 即默认开灯），
-                            // 后续经 LIGHTOFF 运行时状态 + onCheckboxMounted API 同步
-                            checked: lightoffSignal.value ?? false,
-                            onChange: handleLightoffChange,
-                            onCheckboxMounted: (api: {
-                              setChecked: (value: boolean) => void;
-                            }) => {
-                              lightoffApi = api;
-                            },
-                          }),
-                        ),
-                        h("div", {
-                          class:
-                            "nova-player-ctrl-setting-checkbox nova-player-ctrl-setting-widesave",
-                          style: { display: "none" },
-                        }),
-                        h("div", {
-                          class:
-                            "nova-player-ctrl-setting-checkbox nova-player-ctrl-setting-panoram",
-                          style: { display: "none" },
-                        }),
-                        h(
-                          "div",
-                          {
-                            class:
-                              "nova-player-ctrl-setting-checkbox nova-player-ctrl-setting-highenergy",
-                          },
-                          h(Checkbox, {
-                            label: t("player.ui.settings.highenergy"),
-                            // 复选框 = 是否渲染开关（默认渲染）；常驻开关是右侧图钉图标
-                            checked: pbpRenderedSignal.value ?? true,
-                            onChange: (checked: boolean) => {
-                              stateMgr?.set(
-                                PlayerStateKeyEnum.PBP_RENDERED,
-                                checked,
-                              );
-                              lifecycle.emit?.("settingChange", {
-                                key: "highenergy",
-                                value: checked,
-                              });
-                            },
-                            onCheckboxMounted: (api: {
-                              setChecked: (value: boolean) => void;
-                            }) => {
-                              highenergyApi = api;
-                            },
-                          }),
-                        ),
-                        h(
-                          "div",
-                          {
-                            class:
-                              "nova-player-ctrl-setting-checkbox nova-player-ctrl-setting-pip",
-                          },
-                          h(Checkbox, {
-                            label: t("player.ui.settings.pip"),
-                            // 受控回显：状态源 IS_PIP（控制栏 / 浏览器原生 PiP 同步）
-                            checked: pipSignal.value ?? false,
-                            onChange: handlePipChange,
-                            onCheckboxMounted: (api: {
-                              setChecked: (value: boolean) => void;
-                            }) => {
-                              pipApi = api;
-                            },
-                          }),
-                        ),
-                      ),
-                    ),
-                  ),
+                  h(LuiCheckbox, {
+                    name: t("player.ui.settings.pip"),
+                    // 受控回显：状态源 IS_PIP（控制栏 / 浏览器原生 PiP 同步）
+                    value: pipSignal.value ?? false,
+                    onChange: handlePipChange,
+                    onCheckboxMounted: (api: {
+                      setValue: (value: boolean) => void;
+                    }) => {
+                      pipApi = { setChecked: api.setValue };
+                    },
+                  }),
                 ),
               ),
             ),
           ),
         ),
       ),
+      // 面板浮层提示：独立声明式组件，随本节点挂载 / 销毁；
+      // 气泡 fixed 定位，不影响面板布局，挂载后回填 tipApi 供选项 hover 调用
+      h(LuiTip, {
+        onTipMounted: (api: TipApi): void => {
+          tipApi = api;
+        },
+      }),
     );
   },
 );

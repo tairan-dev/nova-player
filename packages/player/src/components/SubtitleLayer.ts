@@ -4,7 +4,7 @@
  * ============================================
  * 字幕DOM容器在player侧，字幕逻辑实现在插件侧
  * 与弹幕(RowDm)和互动(InteractionLayer)采用相同的低耦合模式
- * 字幕插件将自身DOM注入到 .nova-player-subtitle-wrap 容器中
+ * 字幕插件将自身DOM注入到本组件渲染的 .nova-subtitle-x-subtitle-panel 容器中
  *
  * 职责划分（唯一定位 owner 是 SubtitlePlugin）：
  * - 本组件：面板容器 + 字号/颜色 signal 样式（经 __reactiveAttrs 增量更新）
@@ -98,28 +98,21 @@ export const SubtitleLayer = defineComponent<SubtitleLayerProps>(
       backgroundColorSig.value = color;
     };
 
-    /**
-     * 设置字幕位置档位：委托插件侧（唯一定位 owner）——
-     * 经事件总线转发到 SubtitlePlugin（其 applyPosition 写
-     * panel data-position 属性），本组件不写定位样式
-     * @param position - 字幕位置（top / center / bottom）
-     */
-    const setPosition = (position: SubtitlePosition): void => {
-      lifecycle.emit?.("subtitlePositionChange", position);
-    };
-
     // ============================================
     // 生命周期
     // ============================================
 
-    /** 组件挂载后对外暴露字幕容器引用和样式控制方法 */
+    /**
+     * 组件挂载后对外暴露字幕容器引用和样式控制方法。
+     * 定位档位由 SubtitlePlugin.applyPosition 自管（写 panel 的 data-position），
+     * 本组件不参与定位，故不暴露 setPosition。
+     */
     lifecycle.onMounted = (): void => {
       lifecycle.emit?.("subtitleLayerMounted", {
         subtitleWrap: subtitleWrapRef.value,
         setFontSize,
         setColor,
         setBackgroundColor,
-        setPosition,
       });
     };
 

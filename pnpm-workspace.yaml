@@ -1,8 +1,10 @@
 packages:
-  - 'packages/*'
-  - 'demo'
-  - 'demo-prod'
+  - packages/*
+  - demo
+  - demo-prod
+  - demo-native
 
 onlyBuiltDependencies:
   - esbuild
   - '@parcel/watcher'
+  - electron

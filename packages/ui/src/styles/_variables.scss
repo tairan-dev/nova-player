@@ -1,7 +1,8 @@
 // ============================================
 // Lumina UI 主题变量
 // ============================================
-// 默认亮色 token 挂在 :root，深色覆盖挂在 .lui-theme-dark（全局 class）。
+// 默认亮色 token 挂在 :root；深色覆盖挂在 .lui-theme-dark（全局主题）
+// 与 .lui-dark（组件 dark 属性 / 播放器固定深色面板）两种作用域上。
 // 消费方可直接在任意作用域覆盖 --nova-* 变量实现主题定制，无需改组件。
 
 :root {
@@ -43,7 +44,8 @@
 }
 
 // 深色主题：只覆盖变量，组件无需感知
-.lui-theme-dark {
+.lui-theme-dark,
+.lui-dark {
   --nova-primary-color: #00a1d6;
   --nova-fn-color: #00a1d6;
   --nova-fn-hover-color: #00b5e5;

@@ -7,6 +7,7 @@ export const LIVE_PLAYER_EVENTS = {
   progress: 'nova-live-player:progress',
   volumechange: 'nova-live-player:volumechange',
   mutechange: 'nova-live-player:mutechange',
+  loudnesschange: 'nova-live-player:loudnesschange',
   qualitychange: 'nova-live-player:qualitychange',
   qualitycandidates: 'nova-live-player:qualitycandidates',
   linechange: 'nova-live-player:linechange',
@@ -35,6 +36,7 @@ export interface LivePlayerEventDetailMap {
   progress: { buffered: number; percent: number };
   volumechange: { volume: number };
   mutechange: { muted: boolean };
+  loudnesschange: { loudness: number };
   qualitychange: { quality: string; label: string };
   qualitycandidates: { candidates: ReadonlyArray<{ qn: string; label: string }>; current: string };
   linechange: { line: string; label: string };

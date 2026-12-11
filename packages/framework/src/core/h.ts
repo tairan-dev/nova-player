@@ -587,6 +587,15 @@ export function defineComponent<P, E = void>(
       );
       throw e;
     }
+    /**
+     * 组件根直接渲染另一个组件时，vnode 上已经挂着内层组件的 lifecycle。
+     * 直接覆盖会让内层组件的 onMounted / effects 全部丢失，
+     * 这里用无真实 DOM 的 fragment 边界承接外层 lifecycle：
+     * 内层子节点先挂载（onMounted 子先父后），外层钩子随后执行。
+     */
+    if (vnode.lifecycle !== undefined) {
+      vnode = h("fragment", {}, vnode);
+    }
     vnode.lifecycle = lc;
 
     if (vnode.__providers) {

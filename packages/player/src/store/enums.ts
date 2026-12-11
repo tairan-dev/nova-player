@@ -116,10 +116,6 @@ export enum StateKeyEnum {
   /** 弹幕设置（弹幕面板全部可调项，增量合并） */
   danmaku_settings = 'danmaku_settings',
 
-  // ========== 字幕样式 ==========
-  /** 字幕样式增量 patch */
-  subtitle_style = 'subtitle_style',
-
   // ========== 系统信息 ==========
   gpu_renderer = 'gpu_renderer',
   max_video_qn = 'max_video_qn',

@@ -11,12 +11,15 @@ import type { VNode } from "@lumina/framework/types";
 import type { TypedStateManager } from "@lumina/framework/core/state";
 import { StateContext, PlayerStateKeyEnum, type PlayerStateMap } from "../store/runtimeState";
 import {
+  formatBitrate,
   generateBitrateChart,
   generateBufferChart,
   generateFPSChart,
 } from "../utils/media/chart";
 import { readNativeBitrate } from "../utils/media/monitor";
 import { renderSvgMarkup } from "../utils/svgMarkup";
+import { SvgIcon } from "@lumina/ui";
+import type { PlaybackStatsSnapshot } from "../types/mediaSurface";
 import type {
   BitrateDataPoint,
   BufferDataPoint,
@@ -50,6 +53,14 @@ export interface VideoInfoProps {
   getNativePlayer?: () => unknown;
   /** 信息项数组，未提供时使用默认信息项 */
   items?: VideoInfoItem[];
+  /**
+   * 播放统计快照提供者
+   *
+   * 由 PlayerDocker 转发 VideoPlayer.getPlaybackStats()。信息行与三张
+   * 曲线图都从这一份真实数据取值（原生后端为 1Hz 桥接统计，Web 后端为
+   * 流媒体插件统计 + video 元素采样兜底），不再展示静态占位值。
+   */
+  getPlaybackStats?: () => PlaybackStatsSnapshot | null;
   /** 关闭面板的回调函数 */
   onClose?: () => void;
 }
@@ -76,17 +87,29 @@ const MAX_CHART_POINTS = 60;
 const CHART_SIZE = { width: 280, height: 80 };
 
 /**
- * 支持 Chrome 解码字节计数的 video 元素（webkitDecodedByteCount 非
- * W3C 标准属性，lib.dom 无声明，经类型谓词而非 as 断言收窄）
+ * 支持 Chrome 解码字节计数的 video 元素
+ *
+ * 标准扩展属性是 `webkitVideoDecodedByteCount`（旧内核为
+ * `webkitDecodedByteCount`），lib.dom 无声明，经类型谓词收窄。
  */
 interface DecodedBytesVideo extends HTMLVideoElement {
   /** 累计已解码视频字节数（Chrome 扩展），差分除以时间即估算码率 */
+  webkitVideoDecodedByteCount?: number;
+  /** 旧内核别名 */
   webkitDecodedByteCount?: number;
 }
 
-/** 类型谓词：判断 video 是否支持解码字节计数 */
-const hasDecodedBytes = (video: HTMLVideoElement): video is DecodedBytesVideo =>
-  "webkitDecodedByteCount" in video;
+/** 读取已解码视频字节数（新旧属性名兼容），无此能力返回 null */
+const readDecodedBytes = (video: HTMLVideoElement): number | null => {
+  const target = video as DecodedBytesVideo;
+  if (typeof target.webkitVideoDecodedByteCount === "number") {
+    return target.webkitVideoDecodedByteCount;
+  }
+  if (typeof target.webkitDecodedByteCount === "number") {
+    return target.webkitDecodedByteCount;
+  }
+  return null;
+};
 
 /** 关闭图标（与既有实现的 Close 图标一致） */
 const CloseIcon = (): VNode =>
@@ -103,21 +126,19 @@ const CloseIcon = (): VNode =>
   );
 
 /**
- * 默认信息项列表（标题与既有实现一致）
+ * 默认信息项列表（标题沿用既有面板；数据由实时统计刷新）
  */
 const DEFAULT_INFO_ITEMS: VideoInfoItem[] = [
-  {
-    title: "媒体类型:",
-    data: 'video/mp4;codecs="av01.0.00M.10.0.110.01.01.01.0",audio/mp4;codecs="mp4a.40.2"',
-  },
-  { title: "播放器类型:", data: "DashPlayer" },
-  { title: "分辨率:", data: "1280 x 720@30.000" },
-  { title: "视频码率:", data: "1223 Kbps" },
-  { title: "音频码率:", data: "112 Kbps" },
-  { title: "视频 Host:", data: "io.v.hblog.top" },
-  { title: "音频 Host:", data: "io.v.hblog.top" },
-  { title: "视频缓存速度:", data: "9900 Kbps" },
-  { title: "音频缓冲速度:", data: "4507 Kbps" },
+  { title: "媒体类型:", data: "—" },
+  { title: "播放器类型:", data: "—" },
+  { title: "分辨率:", data: "—" },
+  { title: "视频编码:", data: "—" },
+  { title: "音频编码:", data: "—" },
+  { title: "视频码率:", data: "—" },
+  { title: "音频码率:", data: "—" },
+  { title: "视频 Host:", data: "—" },
+  { title: "视频缓存速度:", data: "—" },
+  { title: "视频缓冲时长:", data: "—" },
 ];
 
 /**
@@ -223,43 +244,16 @@ export const VideoInfo = defineComponent<VideoInfoProps>(
       });
 
       /**
-       * 缓冲进度变化时自动刷新「视频缓存速度:」信息项
+       * 缓冲进度变化时刷新「视频缓冲时长:」信息项
+       * （缓存速度由统计快照在 refreshInfoRows 中写入，两者不要混用）
        */
       onEffect(lifecycle, () => {
         const buffered = (bufferedSignal.value as number | undefined) ?? 0;
         if (buffered > 0) {
-          updateItem("视频缓存速度:", `已缓冲 ${buffered.toFixed(1)}s`);
+          updateItem("视频缓冲时长:", `已缓冲 ${buffered.toFixed(1)}s`);
         }
       });
     }
-
-    // ============================================
-    // Host 解析（非响应式，定时刷新）
-    // ============================================
-
-    /**
-     * 从视频源地址解析主机名（非响应式，定时刷新时调用）
-     * @returns 主机名；解析失败时返回空字符串
-     */
-    const resolveHost = (): string => {
-      if (!props.src) return "";
-      try {
-        return new URL(props.src).hostname;
-      } catch {
-        return "";
-      }
-    };
-
-    /**
-     * 定时刷新 Host 信息（非状态数据，无法响应式，保留定时器）
-     */
-    const refreshHostInfo = (): void => {
-      const host = resolveHost();
-      if (host) {
-        updateItem("视频 Host:", host);
-        updateItem("音频 Host:", host);
-      }
-    };
 
     // ============================================
     // 曲线图（码率 / 缓冲区 / 帧率，1Hz 采样 + SVG 重绘）
@@ -302,7 +296,10 @@ export const VideoInfo = defineComponent<VideoInfoProps>(
       if (!root) return null;
       const container = root.closest(".nova-player-container");
       const video = container?.querySelector("video");
-      return video instanceof HTMLVideoElement ? video : null;
+      return typeof HTMLVideoElement !== "undefined" &&
+        video instanceof HTMLVideoElement
+        ? video
+        : null;
     };
 
     /** 采样数据点入窗（环形窗口） */
@@ -317,44 +314,90 @@ export const VideoInfo = defineComponent<VideoInfoProps>(
     };
 
     /**
-     * 一次采样 tick：差分三个指标（码率 / 缓冲秒数 / FPS）并重绘三张图
-     * - 码率：优先读流媒体插件的原生实例（hls.js/dash.js 当前选中
-     *   清晰度的静态码率，见 readNativeBitrate）；无实例（原生播放 /
-     *   flv.js）时回退 webkitDecodedByteCount 差分（Chrome 扩展，
-     *   非 Chrome 内核无该字段 → 码率曲线保持空图「等待数据...」）
-     * - 缓冲：buffered 末段与当前播放位置的差（缓冲秒数）
-     * - FPS / 丢帧：getVideoPlaybackQuality 标准接口的帧计数差分
+     * 刷新信息行（真实数据，不做静态占位）
+     *
+     * 原生后端与 Web 后端都经 props.getPlaybackStats() 取统一快照；
+     * 缺失字段显示「—」，避免展示假数据。
+     */
+    const refreshInfoRows = (): void => {
+      const stats = props.getPlaybackStats?.() ?? null;
+      if (!stats) return;
+
+      const resolution =
+        stats.width > 0 && stats.height > 0
+          ? `${stats.width} x ${stats.height}`
+          : "—";
+      updateItem("媒体类型:", stats.mediaType || "—");
+      updateItem("播放器类型:", stats.playerType || "—");
+      updateItem("分辨率:", resolution);
+      updateItem("视频编码:", stats.videoCodec || "—");
+      updateItem("音频编码:", stats.audioCodec || "—");
+      updateItem("视频码率:", stats.videoBitrate > 0 ? formatBitrate(stats.videoBitrate) : "—");
+      updateItem("音频码率:", stats.audioBitrate > 0 ? formatBitrate(stats.audioBitrate) : "—");
+      updateItem("视频 Host:", stats.host || "—");
+      updateItem(
+        "视频缓存速度:",
+        stats.downloadSpeed > 0 ? formatBitrate(stats.downloadSpeed) : "—",
+      );
+      updateItem(
+        "视频缓冲时长:",
+        stats.bufferAhead > 0 ? `${stats.bufferAhead.toFixed(1)}s` : "—",
+      );
+    };
+
+    /**
+     * 一次采样 tick：取统计快照差分 / 重绘三张图
+     *
+     * 数据优先级：
+     * - 码率：桥接/插件统计的当前档位码率（bps）→ 解码字节差分 → hls/dash 静态码率
+     * - 缓冲：统计快照 bufferAhead → video.buffered 末端差
+     * - 帧率：原生 stats.fps → getVideoPlaybackQuality 帧计数差分
+     * 原生模式没有 `<video>`，三条曲线全部走统计快照。
      */
     const sampleCharts = (): void => {
-      if (!videoEl) {
-        videoEl = findVideo();
-        // video 就位（或切换清晰度换元素）时重置差分基线，避免跨元素差分
-        if (videoEl) {
-          lastDecodedBytes = null;
-          lastTotalFrames = null;
-          lastDroppedFrames = null;
-        }
-      }
-      if (!videoEl) return;
-
       const now = Date.now();
       const elapsed = lastSampleTime > 0 ? (now - lastSampleTime) / 1000 : 0;
       lastSampleTime = now;
+      const stats = props.getPlaybackStats?.() ?? null;
 
-      // 视频缓冲秒数（buffered 末段 - 当前播放位置）
-      const buffered = videoEl.buffered;
-      const bufferAhead =
-        buffered.length > 0
-          ? Math.max(0, buffered.end(buffered.length - 1) - videoEl.currentTime)
-          : 0;
-      pushPoint(bufferData, {
-        timestamp: now,
-        videoBuffer: bufferAhead,
-        audioBuffer: 0,
-      });
+      // video 元素仅在 Web 后端存在；切换清晰度换元素时重置差分基线
+      const currentVideo = findVideo();
+      if (currentVideo !== videoEl) {
+        videoEl = currentVideo;
+        lastDecodedBytes = null;
+        lastTotalFrames = null;
+        lastDroppedFrames = null;
+      }
 
-      // 帧率 / 丢帧率（getVideoPlaybackQuality 为标准接口）
-      if (typeof videoEl.getVideoPlaybackQuality === "function") {
+      // ── 缓冲 ──
+      if (stats) {
+        pushPoint(bufferData, {
+          timestamp: now,
+          videoBuffer: stats.bufferAhead,
+          audioBuffer: 0,
+        });
+      } else if (videoEl) {
+        const buffered = videoEl.buffered;
+        const bufferAhead =
+          buffered.length > 0
+            ? Math.max(0, buffered.end(buffered.length - 1) - videoEl.currentTime)
+            : 0;
+        pushPoint(bufferData, {
+          timestamp: now,
+          videoBuffer: bufferAhead,
+          audioBuffer: 0,
+        });
+      }
+
+      // ── 帧率 ──
+      if (stats && stats.fps > 0) {
+        pushPoint(fpsData, { timestamp: now, fps: stats.fps, droppedFrames: 0 });
+        lastTotalFrames = null;
+        lastDroppedFrames = null;
+      } else if (
+        videoEl &&
+        typeof videoEl.getVideoPlaybackQuality === "function"
+      ) {
         const quality = videoEl.getVideoPlaybackQuality();
         const total = quality.totalVideoFrames;
         const dropped = quality.droppedVideoFrames;
@@ -369,31 +412,40 @@ export const VideoInfo = defineComponent<VideoInfoProps>(
         lastDroppedFrames = dropped;
       }
 
-      // 码率：优先读流媒体插件的原生实例（hls.js/dash.js 静态码率，
-      // 与播放器实际选中的清晰度一致）；无实例时回退 Chrome 扩展属性差分
-      const nativeBitrate = readNativeBitrate(props.getNativePlayer?.() ?? null);
-      if (nativeBitrate) {
+      // ── 码率 ──
+      const statsBitrate =
+        stats && (stats.totalBitrate > 0 || stats.videoBitrate > 0)
+          ? stats.totalBitrate || stats.videoBitrate
+          : 0;
+      const decodedBytes = videoEl ? readDecodedBytes(videoEl) : null;
+      if (statsBitrate > 0) {
         pushPoint(bitrateData, {
           timestamp: now,
-          totalBitrate: nativeBitrate.totalBitrate,
-          videoBitrate: nativeBitrate.videoBitrate,
-          audioBitrate: nativeBitrate.audioBitrate,
+          totalBitrate: statsBitrate,
+          videoBitrate: stats?.videoBitrate || statsBitrate,
+          audioBitrate: stats?.audioBitrate || 0,
         });
-        // 原生实例数据源生效期间同步刷新差分基线，切换回差分时不产生跳变点
-        lastDecodedBytes = null;
-      } else if (hasDecodedBytes(videoEl)) {
-        const bytes = videoEl.webkitDecodedByteCount;
-        if (typeof bytes === "number") {
-          if (lastDecodedBytes !== null && elapsed > 0) {
-            const bps = Math.max(0, ((bytes - lastDecodedBytes) * 8) / elapsed);
-            pushPoint(bitrateData, {
-              timestamp: now,
-              totalBitrate: bps,
-              videoBitrate: bps,
-              audioBitrate: 0,
-            });
-          }
-          lastDecodedBytes = bytes;
+        lastDecodedBytes = decodedBytes;
+      } else if (videoEl && decodedBytes !== null) {
+        if (lastDecodedBytes !== null && elapsed > 0) {
+          const bps = Math.max(0, ((decodedBytes - lastDecodedBytes) * 8) / elapsed);
+          pushPoint(bitrateData, {
+            timestamp: now,
+            totalBitrate: bps,
+            videoBitrate: bps,
+            audioBitrate: 0,
+          });
+        }
+        lastDecodedBytes = decodedBytes;
+      } else {
+        const nativeBitrate = readNativeBitrate(props.getNativePlayer?.() ?? null);
+        if (nativeBitrate) {
+          pushPoint(bitrateData, {
+            timestamp: now,
+            totalBitrate: nativeBitrate.totalBitrate,
+            videoBitrate: nativeBitrate.videoBitrate,
+            audioBitrate: nativeBitrate.audioBitrate,
+          });
         }
       }
 
@@ -420,7 +472,7 @@ export const VideoInfo = defineComponent<VideoInfoProps>(
      * 定时刷新 tick：Host 刷新 + 曲线图采样（同一频率，共用定时器）
      */
     const refreshTick = (): void => {
-      refreshHostInfo();
+      refreshInfoRows();
       sampleCharts();
     };
 
@@ -498,7 +550,7 @@ export const VideoInfo = defineComponent<VideoInfoProps>(
               props.onClose?.();
             },
           },
-          h("span", { class: "common-svg-icon" }, CloseIcon()),
+          h(SvgIcon, null, CloseIcon()),
         ),
       ),
       h(

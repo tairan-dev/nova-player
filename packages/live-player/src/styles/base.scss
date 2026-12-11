@@ -3,6 +3,22 @@
  */
 
 nova-live-player {
+  /* 直播主题色：组件库默认在 :root / .lui-dark 上写入蓝色 token，
+     这里按元素 + 类名提高特异性，保证播放器内 LUI 控件始终跟随直播粉色。
+     --nova-primary-color 是 $main-color 的来源（Checkbox / Slider / Radio 等
+     控件选中与悬停色），与 --nova-fn-color 一并覆盖。 */
+  --nova-primary-color: #ff6699;
+  --nova-fn-color: #ff6699;
+  --nova-fn-hover-color: #ff7fa8;
+
+  .lui,
+  .lui-dark,
+  .lui-theme-dark {
+    --nova-primary-color: #ff6699;
+    --nova-fn-color: #ff6699;
+    --nova-fn-hover-color: #ff7fa8;
+  }
+
   position: relative;
   display: block;
   width: 100%;
@@ -46,6 +62,9 @@ nova-live-player[data-screen='fullscreen'] {
   /* 独立层叠上下文：页面上的 z-index / 混合模式不会穿透到播放器内部图层。
      不使用 layout/paint 容器隔离，避免 context-menu 的 fixed 定位失效。 */
   isolation: isolate;
+  /* 组件库主题色保持直播播放器原色（覆盖 @lumina/ui :root 默认值） */
+  --nova-primary-color: #00aeec;
+  --nova-fn-color: #00aeec;
 }
 
 .nova-live-player [hidden] {
@@ -215,14 +234,17 @@ nova-live-player-danmaku {
 .nova-live-player-error-retry {
   margin-top: 16px;
   min-width: 72px;
-  height: 30px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 15px;
-  background-color: #00aeec;
-  color: #ffffff;
-  font-size: 13px;
-  cursor: pointer;
+
+  .lui-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 72px;
+    height: 30px;
+    padding: 0 16px;
+    border-radius: 15px;
+    font-size: 13px;
+  }
 }
 
 .nova-live-player-send {
@@ -245,26 +267,47 @@ nova-live-player-danmaku {
 .nova-live-player-send-input {
   flex: 1;
   min-width: 0;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 6px;
-  outline: none;
-  background-color: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  font-size: 13px;
+
+  .lui-input,
+  .lui-input .lui-area {
+    display: flex;
+    width: 100%;
+  }
+
+  .lui-input-input {
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 6px;
+    outline: none;
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: 13px;
+
+    &::placeholder {
+      color: rgba(255, 255, 255, 0.4);
+    }
+  }
 }
 
 .nova-live-player-send-button {
   flex: 0 0 auto;
-  min-width: 56px;
-  height: 30px;
   margin-left: 8px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 6px;
-  background-color: #ff6699;
-  color: #ffffff;
-  font-size: 13px;
-  cursor: pointer;
+  min-width: 56px;
+
+  .lui-button {
+    display: block;
+    width: 100%;
+  }
+
+  .lui-area {
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
 }

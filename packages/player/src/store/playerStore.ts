@@ -68,7 +68,6 @@ import type {
   UserPreferences,
   PlayerSettingsFlags,
   DanmakuPersistedSettings,
-  SubtitleStyleSettings,
 } from './types';
 
 import { PersistentKeyEnum, StateKeyEnum } from './enums';
@@ -399,10 +398,6 @@ export function createPlayerStore(options: StoreOptions = {}): PlayerStore {
           ...defaultPersistentState.danmakuSettings,
           ...(saved.danmakuSettings || {}),
         },
-        subtitleStyle: {
-          ...defaultPersistentState.subtitleStyle,
-          ...(saved.subtitleStyle || {}),
-        },
       };
 
       // 独立 key 优先覆盖 profile 中的值
@@ -577,18 +572,6 @@ export function createPlayerStore(options: StoreOptions = {}): PlayerStore {
       const oldVal = persistentState.danmakuSettings;
       persistentState = { ...persistentState, danmakuSettings: merged };
       notify(StateKeyEnum.danmaku_settings, merged, oldVal);
-      saveProfile(persistentState);
-    },
-
-    /**
-     * 字幕样式增量 patch 持久化（只带变化字段，合并到既有样式对象；
-     * 刷新/重建后经构造期合并恢复到字幕菜单初值 + 挂载期应用到字幕插件）
-     */
-    updateSubtitleStyle(patch: Partial<SubtitleStyleSettings>): void {
-      const merged = { ...persistentState.subtitleStyle, ...patch };
-      const oldVal = persistentState.subtitleStyle;
-      persistentState = { ...persistentState, subtitleStyle: merged };
-      notify(StateKeyEnum.subtitle_style, merged, oldVal);
       saveProfile(persistentState);
     },
 

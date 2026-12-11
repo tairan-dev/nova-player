@@ -11,8 +11,10 @@ export interface UiMenuRegistration {
   id: string;
   /** 来源插件名，卸载时批量回收 */
   plugin?: string;
-  /** 排列位置，小的在前；同位置按注册先后 */
+  /** 排列位置，小的在前 */
   position: number;
+  /** 同位置内的次级排序，小的在前；缺省 0 */
+  order?: number;
   /** 文案 */
   label?: string;
   /** 文案 i18n key */
@@ -23,6 +25,8 @@ export interface UiMenuRegistration {
   onSelect?: () => void;
   /** 运行时显隐条件 */
   visible?: () => boolean;
+  /** 是否在菜单项前插入分隔线 */
+  separatorBefore?: boolean;
 }
 
 /** 面板挂载上下文 */
@@ -76,6 +80,8 @@ export function createUiRegistry(): UiRegistry {
       return [...menus].sort((a, b) => {
         const diff = a.position - b.position;
         if (diff !== 0) return diff;
+        const orderDiff = (a.order ?? 0) - (b.order ?? 0);
+        if (orderDiff !== 0) return orderDiff;
         return (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0);
       });
     },

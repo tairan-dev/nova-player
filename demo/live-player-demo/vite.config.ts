@@ -1,11 +1,12 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import luminaCompileV2 from '../../plugins/vite-plugin-lumina-compile-v2';
 
 
-const repoRoot = new URL('../..', import.meta.url).pathname;
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 export default defineConfig({
-  root: new URL('.', import.meta.url).pathname,
+  root: fileURLToPath(new URL('.', import.meta.url)),
   publicDir: false,
   // live-player 源码必须排除编译转换：本包使用运行时 h() + 显式响应式辅助函数，
   // 编译器会把 VNode 变量当成动态文本，控制栏按钮内容会退化成 [object Object]。

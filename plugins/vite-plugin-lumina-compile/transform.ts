@@ -30,7 +30,7 @@ import type { TransformContext } from "./types";
 
 // Babel traverse 的 CommonJS 导出兼容
 //
-// ★ 用最小结构类型代替 @babel/traverse@8 的 NodePath：
+// 用最小结构类型代替 @babel/traverse@8 的 NodePath：
 // babel 8 仍处于 beta，其手写的 NodePath 类型体量巨大（数千行条件类型），
 // 在部分 TypeScript / typescript-eslint 版本下会被解析为 error 类型，
 // 触发 no-unsafe-call（"Unsafe call of an `error` type typed value"）。
@@ -99,7 +99,7 @@ export function transformCode(
     ast = parse(code, {
       sourceType: "module",
       plugins: ["typescript", "jsx", "decorators-legacy"],
-      // ★ 生产构建禁用 errorRecovery：语法错误时宁可跳过转换也不做错误输出
+      // 生产构建禁用 errorRecovery：语法错误时宁可跳过转换也不做错误输出
       // dev 模式保留 errorRecovery 以支持不完全代码片段的 HMR
       errorRecovery: !options.isProduction,
     });
@@ -466,7 +466,7 @@ function getReactiveChildCode(
   if (t.isSpreadElement(arg)) return s.slice(arg.start!, arg.end!);
   // 静态字面量 → 无需响应式
   if (isStaticValue(arg)) return s.slice(arg.start!, arg.end!);
-  // ★ 显式响应式 getter 协议：零参箭头函数 () => expr → _reactiveText(fn)
+  // 显式响应式 getter 协议：零参箭头函数 () => expr → _reactiveText(fn)
   // 作者显式声明该子节点返回响应式文本（内部读取 signal，求值结果为 string/number）。
   // 与 Solid 的 {() => expr} 模式一致：编译器将原箭头函数直接作为 _reactiveText 的 getter，
   // mount 阶段创建 Text 节点并注册 effect，内部 signal 变化时自动更新文本。
@@ -477,7 +477,7 @@ function getReactiveChildCode(
     markUsed(ctx, "_reactiveText");
     return `_reactiveText(${code})`;
   }
-  // ★ i18n t() 调用 → 包装为 _reactiveText（响应式追踪 localeSignal，
+  // i18n t() 调用 → 包装为 _reactiveText（响应式追踪 localeSignal，
   //   setLocale 时自动更新文本节点）
   if (isI18nTCall(path, arg)) {
     const code = s.slice(arg.start!, arg.end!);
@@ -488,6 +488,9 @@ function getReactiveChildCode(
   if (mayYieldVNode(arg, path)) return s.slice(arg.start!, arg.end!);
   // 其他 CallExpression → 跳过（h() 调用和组件调用都返回 VNode，不是文本）
   if (t.isCallExpression(arg)) return s.slice(arg.start!, arg.end!);
+  // 普通标识符可能是 VNode 变量（预先创建的节点引用），包装会渲染成
+  // 与 v2 isDynamicTextChild 的标识符判定保持一致
+  if (t.isIdentifier(arg)) return s.slice(arg.start!, arg.end!);
   // 其他动态表达式 → 包装为 _reactiveText（mount 时注册 effect 自动追踪 signal）
   const code = s.slice(arg.start!, arg.end!);
   markUsed(ctx, "_reactiveText");
@@ -557,7 +560,7 @@ function transformReactiveChildren(
     // 静态字面量 → 无需响应式
     if (isStaticValue(arg)) continue;
 
-    // ★ 显式响应式 getter 协议：零参箭头函数 () => expr → _reactiveText(fn)
+    // 显式响应式 getter 协议：零参箭头函数 () => expr → _reactiveText(fn)
     // 作者显式声明该子节点返回响应式文本（内部读取 signal，求值结果为 string/number）。
     // 与 Solid 的 {() => expr} 模式一致：编译器将原箭头函数直接作为 _reactiveText 的 getter，
     // mount 阶段创建 Text 节点并注册 effect，内部 signal 变化时自动更新文本。
@@ -570,7 +573,7 @@ function transformReactiveChildren(
       continue;
     }
 
-    // ★ i18n t() 调用 → 包装为 _reactiveText（响应式追踪 localeSignal，
+    // i18n t() 调用 → 包装为 _reactiveText（响应式追踪 localeSignal，
     //   setLocale 时自动更新文本节点）
     if (isI18nTCall(path, arg)) {
       const code = s.slice(arg.start!, arg.end!);
@@ -584,6 +587,12 @@ function transformReactiveChildren(
 
     // 其他 CallExpression → 跳过（h() 调用和组件调用都返回 VNode，不是文本）
     if (t.isCallExpression(arg)) continue;
+
+    // 普通标识符可能是 VNode 变量（预先创建的节点引用），包装会渲染成
+    // "[object Object]"；保守跳过包装，运行时按普通子节点求值
+    // （string/number 按文本插入、VNode 正常挂载），与 v2 isDynamicTextChild
+    // 的标识符判定保持一致
+    if (t.isIdentifier(arg)) continue;
 
     // 其他动态表达式 → 包装为 _reactiveText
     const code = s.slice(arg.start!, arg.end!);
@@ -779,7 +788,7 @@ function hoistStaticCall(
 ): boolean {
   const hoistedName = `_hoisted_${++ctx.hoistedCount}`;
 
-  // ★ 模板路径：HTML 字符串 + 运行时 _tmpl 工厂
+  // 模板路径：HTML 字符串 + 运行时 _tmpl 工厂
   if (ctx.tmplStatic) {
     const tmpl = genStaticTmpl(node, ctx);
     if (tmpl !== null) {
@@ -1363,7 +1372,7 @@ function transformHCall(
     // 丢弃 attrs 参数（_createFragment 签名是 rest children，
     // 旧实现保留 attrs 会把 {} 当作第一个子节点导致运行时报错）
     if (tag === "fragment") {
-      // ★ 响应式子节点追踪：将动态表达式包装为 _reactiveText
+      // 响应式子节点追踪：将动态表达式包装为 _reactiveText
       const childArgs = args.slice(2);
       const childrenCode = childArgs
         .map((a) => getReactiveChildCode(a, path, s, ctx))
@@ -1377,7 +1386,7 @@ function transformHCall(
     if (SVG_TAGS.has(tag)) {
       s.overwrite(node.callee.start!, node.callee.end!, "_createSvgEl");
       markUsed(ctx, "_createSvgEl");
-      // ★ L12：静态 attrs 单独提升（仅 hoistStatic；失败则回退属性预分类）
+      // L12：静态 attrs 单独提升（仅 hoistStatic；失败则回退属性预分类）
       if (!(
         ctx.hoistStatic && hoistStaticAttrs(node, s, ctx, hoistTargets, tag)
       )) {
@@ -1385,7 +1394,7 @@ function transformHCall(
           rewriteAttrs(node, s);
         }
       }
-      // ★ 响应式子节点追踪：将动态表达式包装为 _reactiveText
+      // 响应式子节点追踪：将动态表达式包装为 _reactiveText
       transformReactiveChildren(node, path, s, ctx, 2);
       return true;
     }
@@ -1393,7 +1402,7 @@ function transformHCall(
     // 普通元素 → _createEl + 属性预分类
     s.overwrite(node.callee.start!, node.callee.end!, "_createEl");
     markUsed(ctx, "_createEl");
-    // ★ L12：静态 attrs 单独提升（仅 hoistStatic；失败则回退属性预分类）
+    // L12：静态 attrs 单独提升（仅 hoistStatic；失败则回退属性预分类）
     if (!(
       ctx.hoistStatic && hoistStaticAttrs(node, s, ctx, hoistTargets, tag)
     )) {
@@ -1401,7 +1410,7 @@ function transformHCall(
         rewriteAttrs(node, s);
       }
     }
-    // ★ 响应式子节点追踪：将动态表达式包装为 _reactiveText
+    // 响应式子节点追踪：将动态表达式包装为 _reactiveText
     transformReactiveChildren(node, path, s, ctx, 2);
     return true;
   }
@@ -1416,7 +1425,7 @@ function transformHCall(
       args[1].properties.length === 0 &&
       isFrameworkNamedImport(path, tagArg.name, "Fragment")
     ) {
-      // ★ 响应式子节点追踪：将动态表达式包装为 _reactiveText
+      // 响应式子节点追踪：将动态表达式包装为 _reactiveText
       const childArgs = args.slice(2);
       const childrenCode = childArgs
         .map((a) => getReactiveChildCode(a, path, s, ctx))
@@ -1428,7 +1437,7 @@ function transformHCall(
 
     // 组件调用 → _createComp（组件上的 onMounted/onReady 是生命周期回调，
     // 不是 DOM 事件，因此不做 DOM 式属性预分类）
-    // ★ L15：编译期可静态证明 attrs 不含 ref/__providers 时走 _createCompPure
+    // L15：编译期可静态证明 attrs 不含 ref/__providers 时走 _createCompPure
     //   （跳过运行时的 ref 与 __providers 提取；实测收益见 §10）
     if (canUseCompPure(args[1])) {
       s.overwrite(node.callee.start!, node.callee.end!, "_createCompPure");
@@ -1437,7 +1446,7 @@ function transformHCall(
       s.overwrite(node.callee.start!, node.callee.end!, "_createComp");
       markUsed(ctx, "_createComp");
     }
-    // ★ 响应式 props：动态 prop 表达式包装为 _rp thunk
+    // 响应式 props：动态 prop 表达式包装为 _rp thunk
     // （运行时 _createComp 检测 _rp 标记后把 props 包装为惰性代理，
     //   组件内部在 effect / 响应式 getter 中读取 props.x 即建立信号依赖）
     // 控制流组件（For/Show/Switch/Match/Dynamic）豁免：each/when/component
@@ -1450,7 +1459,7 @@ function transformHCall(
     ) {
       rewriteCompAttrs(node, s, ctx);
     }
-    // ★ 响应式子节点追踪：将动态表达式包装为 _reactiveText
+    // 响应式子节点追踪：将动态表达式包装为 _reactiveText
     transformReactiveChildren(node, path, s, ctx, 2);
     return true;
   }
@@ -1527,7 +1536,7 @@ function containsIdentifier(node: t.Node): boolean {
  * - 求值结果不依赖任何模块级可变绑定（containsIdentifier 检查），
  *   避免把「导入后被改写的绑定」冻结成模块初始化时的快照
  *
- * ★ 共享对象安全性（已验证运行时不会 mutate）：
+ * 共享对象安全性（已验证运行时不会 mutate）：
  * - core/mount.ts applyAttrs / applyReactiveAttrs 只**读取** attrs（for-in + 读值），
  *   不写入、不删除任何键（已核对 applyAttrs 全部分支）
  * - core/internal.ts extractProviders 在含 __providers 时返回 `{ ...attrs }` 浅拷贝
@@ -1616,7 +1625,7 @@ function hoistStaticAttrs(
  *
  * 实现方式：直接替换整个 attrs 对象字符串，避免逐个属性移除的复杂位置计算。
  *
- * ★ 单次编辑安全性（replaceAttrs 与 transformHCall 的调用顺序保证）：
+ * 单次编辑安全性（replaceAttrs 与 transformHCall 的调用顺序保证）：
  * transformHCall 的提前返回分支（attrs 值位置内的 h()、已提升子树内的 h()）
  * 都不会进入 rewriteAttrs；而 hasAttrsAncestor 已把 attrs 区间内的调用
  * 全部排除出提升目标，因此本函数覆盖 attrs 整段区间时，
@@ -1634,7 +1643,7 @@ function rewriteAttrs(node: t.CallExpression, s: MagicString): void {
 
   const events: string[] = [];
   const remainingProps: string[] = [];
-  // ★ 动态属性值提取到 __reactiveAttrs（mount 时注册 effect 自动更新）
+  // 动态属性值提取到 __reactiveAttrs（mount 时注册 effect 自动更新）
   const reactiveAttrs: string[] = [];
 
   for (const prop of attrsArg.properties) {

@@ -4,7 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
+import { h, defineComponent, For, signal } from "@lumina/framework/core";
+import type { VNode } from "@lumina/framework/types";
 import type { ComponentLifecycle } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 import { ChevronDownIcon } from "../icons";
@@ -24,6 +25,8 @@ export interface DropdownProps {
   disabled?: boolean;
   /** 深色 */
   dark?: boolean;
+  /** 自定义触发区图标（默认 chevron；原版弹幕列表头部为三点图标） */
+  icon?: () => VNode;
   /** 变化回调 */
   onChange?: (value: string | number) => void;
 }
@@ -81,9 +84,19 @@ export const Dropdown = defineComponent<DropdownProps>(
           { class: "lui-dropdown-wrap" },
           h(
             "div",
-            { class: "lui-dropdown-display", onClick: toggle },
+            {
+              class: "lui-dropdown-display",
+              onClick: (event: MouseEvent): void => {
+                event.stopPropagation();
+                toggle();
+              },
+            },
             h("span", { class: "lui-dropdown-name" }, () => active()?.name ?? ""),
-            h("span", { class: "lui-dropdown-icon" }, ChevronDownIcon()),
+            h(
+              "span",
+              { class: "lui-dropdown-icon" },
+              props.icon ? props.icon() : ChevronDownIcon(),
+            ),
           ),
           h(
             "div",
@@ -91,19 +104,29 @@ export const Dropdown = defineComponent<DropdownProps>(
               class: "lui-dropdown-items",
               style: { display: open.value ? "block" : "none" },
             },
-            ...items.map((item) =>
-              h(
-                "div",
-                {
-                  class: ["lui-dropdown-item", { "lui-disabled": Boolean(item.disabled) }],
-                  "data-value": item.value,
-                  onClick: () => {
-                    if (!item.disabled) setValue(item.value);
+            h(For, {
+              each: () => props.items ?? [],
+              key: (item: DropdownItem) => String(item.value),
+              render: (item: DropdownItem) =>
+                h(
+                  "div",
+                  {
+                    class: [
+                      "lui-dropdown-item",
+                      {
+                        "lui-disabled": Boolean(item.disabled),
+                        "lui-hide": item.value === current.value,
+                      },
+                    ],
+                    "data-value": item.value,
+                    onClick: (event: MouseEvent): void => {
+                      event.stopPropagation();
+                      if (!item.disabled) setValue(item.value);
+                    },
                   },
-                },
-                item.name,
-              ),
-            ),
+                  () => item.name,
+                ),
+            }),
           ),
         ),
       ),

@@ -96,6 +96,62 @@ export interface HotkeyContext {
 }
 
 /**
+ * 声明式按键绑定
+ *
+ * 插件优先使用该结构声明快捷键，核心负责生成 `keyMatcher`，便于
+ * 冲突检测与快捷键面板统一展示。
+ */
+export interface HotkeyBinding {
+  /** KeyboardEvent.key（字母大小写不敏感） */
+  key?: string;
+  /** KeyboardEvent.code（如 KeyD / Enter / MediaPlayPause） */
+  code?: string;
+  /** 修饰键默认要求未按下；显式 true 时要求按下 */
+  ctrl?: boolean;
+  shift?: boolean;
+  alt?: boolean;
+  meta?: boolean;
+}
+
+/** 单个绑定是否命中事件 */
+export function matchesHotkeyBinding(
+  event: KeyboardEvent,
+  binding: HotkeyBinding,
+): boolean {
+  if (
+    event.ctrlKey !== Boolean(binding.ctrl) ||
+    event.shiftKey !== Boolean(binding.shift) ||
+    event.altKey !== Boolean(binding.alt) ||
+    event.metaKey !== Boolean(binding.meta)
+  ) {
+    return false;
+  }
+  if (binding.code !== undefined && event.code !== binding.code) return false;
+  if (binding.key !== undefined) {
+    const expected = binding.key;
+    const actual = event.key;
+    if (expected.length === 1 && actual.length === 1) {
+      if (expected.toLowerCase() !== actual.toLowerCase()) return false;
+    } else if (expected !== actual) {
+      return false;
+    }
+  }
+  // 至少需要一个按键条件，避免空绑定吞掉全部键盘事件
+  return binding.key !== undefined || binding.code !== undefined;
+}
+
+/** 生成声明式绑定的匹配函数 */
+export function bindingToMatcher(
+  binding: HotkeyBinding | readonly HotkeyBinding[],
+): (event: KeyboardEvent) => boolean {
+  const list: readonly HotkeyBinding[] = Array.isArray(binding)
+    ? (binding as readonly HotkeyBinding[])
+    : [binding as HotkeyBinding];
+  return (event: KeyboardEvent): boolean =>
+    list.some((item) => matchesHotkeyBinding(event, item));
+}
+
+/**
  * 快捷键配置项
  *
  * 每个快捷键对应一个配置项，包含按键信息、功能描述和执行动作。

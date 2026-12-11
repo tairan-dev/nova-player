@@ -18,7 +18,7 @@ import { createContext, mount } from '@lumina/framework/core';
 import type { VNode } from '@lumina/framework/types';
 import type { TypedStateManager } from '@lumina/framework/core';
 import type { PlayerStateMap } from '../store/runtimeState';
-import type { PlayerPort, PlayerUiHost } from './playerPort';
+import type { PlayerUiHost } from './playerPort';
 
 /**
  * 播放器内置区域插槽 id
@@ -33,6 +33,7 @@ import type { PlayerPort, PlayerUiHost } from './playerPort';
  * - controls.left.end：左侧按钮组末尾（prev / play / next / time 之后）
  * - controls.center：底部中央（LeftControls 与 RightControls 之间）；
  *   出口固定在控制栏中央，原生弹幕发送栏由 moveSendBar 追加在其后
+ * - controls.sendbar：控制栏发送区（弹幕发送栏宿主，单品插槽）
  * - controls.right.start：右侧按钮组开头（quality 之前）
  * - controls.right.end：右侧按钮组末尾（full 之后）
  * - top.start：顶部栏左侧起始位（顶部内容之前）
@@ -42,6 +43,7 @@ export type RegionSlotId =
   | 'video.overlay'
   | 'controls.left.end'
   | 'controls.center'
+  | 'controls.sendbar'
   | 'controls.right.start'
   | 'controls.right.end'
   | 'top.start'
@@ -60,10 +62,36 @@ export type PluginSlotId = `plugin.${string}.${string}`;
 export type SlotId = RegionSlotId | PluginSlotId;
 
 /**
- * 插件插槽定义
+ * 插件插槽项（插件协议 v2）
  *
- * 插件 install 时声明，播放器据此把插槽内容挂到 `region` 对应区域；
- * 消费方仍可通过 `ui.slots` 向该插槽追加内容。
+ * 一个数组同时表达三件事：
+ * - `slot` 指向区域：常规挂载；
+ * - `replace + replacePanel`：控制栏原生控件替换；
+ * - `id` 本身是插件插槽 id：开发者可用 `ui.slots[].slot = id` 覆盖默认内容。
+ *
+ * `content` 允许为空，此时该 id 只作为开发者可填充的扩展位。
+ */
+export interface PluginSlotItem {
+  /** 插件插槽 id（plugin.<插件名>.<用途>）；同时是开发者覆盖目标 */
+  id: PluginSlotId;
+  /** 挂载位置：内置区域、其它插件 slot id，或控制栏替换时的语义标注 */
+  slot: SlotId;
+  /** 同一区域内的排序权重，小的在前；默认 0 */
+  order?: number;
+  /** 控制栏原生控件替换目标 */
+  replace?: NativeControlKey;
+  /** 替换模式：custom 接管整钮 / native 只替换图标或结果区 */
+  replacePanel?: "native" | "custom";
+  /** 插件默认内容；开发者以 `slot: id` 命中时本内容不渲染 */
+  content?: SlotEntryContent;
+  /** 来源插件名（由播放器补齐，供覆盖与卸载清理使用） */
+  plugin?: string;
+}
+
+/**
+ * 旧版动态插槽声明
+ *
+ * @deprecated 使用 `PluginSlotItem`；保留该类型仅为兼容既有 `defineSlot` 调用。
  */
 export interface PluginSlotDefinition {
   /** 插件插槽 id（plugin.<插件名>.<用途>） */
@@ -74,6 +102,8 @@ export interface PluginSlotDefinition {
   order?: number;
   /** 插件为该插槽提供的默认内容；不提供时仅作为空插槽供消费方追加 */
   content?: SlotEntryContent;
+  /** 来源插件名（可选） */
+  plugin?: string;
 }
 
 /**
@@ -171,17 +201,28 @@ export const NATIVE_REPLACE_TARGETS: Record<
 };
 
 /**
- * 找到某个原生控件的替换插槽（同一 key 取数组中第一个）
+ * 找到某个原生控件的替换插槽
  *
- * @param entries - 全量插槽项（来自 player.props.ui.slots）
+ * 默认按有效插槽顺序取第一个，但开发者条目优先于插件默认条目。
+ *
+ * @param entries - 有效插槽项（`player.getEffectiveSlots()`）
  * @param key - 原生控件 key
+ * @param replacePanel - 仅匹配指定替换模式（native / custom）
  * @returns 命中的替换插槽项；未提供时返回 undefined（走原生渲染）
  */
 export function findReplaceSlot(
   entries: readonly SlotEntry[] | undefined,
   key: NativeControlKey,
+  replacePanel?: "native" | "custom",
 ): SlotEntry | undefined {
-  return (entries ?? []).find((entry) => entry.replace === key);
+  const matches = (entries ?? []).filter(
+    (entry) =>
+      entry.replace === key &&
+      (replacePanel === undefined ||
+        (entry.replacePanel ?? "custom") === replacePanel),
+  );
+  // 开发者条目优先于插件默认替换；未标注 source 的 ui.slots 视为开发者
+  return matches.find((entry) => entry.source !== "plugin") ?? matches[0];
 }
 
 /**
@@ -218,6 +259,12 @@ export interface SlotEntry {
    * 详见 SlotEntryContent。
    */
   content: SlotEntryContent;
+  /** 来源插件名（核心解析有效插槽时补齐） */
+  plugin?: string;
+  /** 来源：开发者配置 / 插件声明 / 运行时 defineSlot */
+  source?: "developer" | "plugin" | "runtime";
+  /** 该条目服务的插件插槽 id（开发者覆盖或插件默认内容） */
+  pluginSlotId?: PluginSlotId;
 }
 
 /**
@@ -226,10 +273,18 @@ export interface SlotEntry {
  * 传递给函数形式 vnode 的运行时上下文，供其访问播放器实例与状态管理器。
  */
 export interface SlotContext {
-  /** 播放器端口（UI/插件只依赖该契约，不依赖 VideoPlayer 具体实现） */
-  player: PlayerPort;
+  /** 播放器 UI 宿主（UI/插件只依赖该契约，不依赖 VideoPlayer 具体实现） */
+  player: PlayerUiHost;
   /** 运行时状态管理器（与组件树内 useContext(StateContext) 同源） */
   state: TypedStateManager<PlayerStateMap>;
+  /**
+   * 宿主为当前挂载点提供的只读 props
+   *
+   * 仅特定区域（如 controls.sendbar、控制栏替换项）提供；普通区域插槽为空。
+   * 插件内容可据此复用播放器接线好的回调，而不需要自己重建事件链。
+   * 具体类型由宿主决定，消费方按需断言。
+   */
+  props?: object;
 }
 
 /**
@@ -276,11 +331,89 @@ export function resolveSlotContent(
 export const PlayerContext = createContext<PlayerUiHost | null>(null);
 
 /**
+ * 合并插件默认插槽与开发者插槽，得到 UI 唯一消费的“有效插槽”
+ *
+ * 规则：
+ * - 开发者条目 `slot === pluginItem.id` 时，插件默认 `content` 被抑制，
+ *   开发者内容沿用插件项的位置 / order / replace 模式；
+ * - 一个插件项被多个开发者条目命中时，按开发者 order 排序；
+ * - 未命中插件 id 的开发者条目按普通区域插槽保留；
+ * - 插件未安装（不在 `pluginItems` 中）时，指向其 id 的条目自然没有宿主。
+ *
+ * @param pluginItems - 已注册插件声明的插槽项（含 plugin 来源）
+ * @param developerEntries - 构造参数 `ui.slots`
+ * @param runtimeItems - 运行时 `defineSlot` 归一化后的插件插槽项
+ */
+export function resolveEffectiveSlots(
+  pluginItems: readonly PluginSlotItem[] | undefined,
+  developerEntries: readonly SlotEntry[] | undefined,
+  runtimeItems: readonly PluginSlotItem[] | undefined = [],
+): SlotEntry[] {
+  const items: PluginSlotItem[] = [
+    ...(pluginItems ?? []),
+    ...(runtimeItems ?? []),
+  ];
+  const itemIds = new Set<string>(items.map((item) => item.id));
+  const overrides = new Map<string, SlotEntry[]>();
+  const direct: SlotEntry[] = [];
+
+  for (const entry of developerEntries ?? []) {
+    const normalized: SlotEntry = { ...entry, source: "developer" };
+    if (!entry.replace && itemIds.has(entry.slot)) {
+      const list = overrides.get(entry.slot) ?? [];
+      list.push(normalized);
+      overrides.set(entry.slot, list);
+    } else {
+      direct.push(normalized);
+    }
+  }
+
+  const resolved: SlotEntry[] = [];
+  for (const item of items) {
+    const list = overrides.get(item.id);
+    if (list && list.length > 0) {
+      const ordered = [...list].sort(
+        (a, b) => (a.order ?? 0) - (b.order ?? 0),
+      );
+      for (const entry of ordered) {
+        resolved.push({
+          ...entry,
+          // 位置与替换模式由插件项决定，内容由开发者接管
+          slot: item.slot,
+          order: (item.order ?? 0) + (entry.order ?? 0),
+          replace: item.replace ?? entry.replace,
+          replacePanel: item.replacePanel ?? entry.replacePanel,
+          source: "developer",
+          plugin: item.plugin,
+          pluginSlotId: item.id,
+        });
+      }
+      continue;
+    }
+    if (item.content === undefined) continue;
+    resolved.push({
+      id: item.id,
+      slot: item.slot,
+      order: item.order,
+      replace: item.replace,
+      replacePanel: item.replacePanel,
+      content: item.content,
+      source: item.plugin ? "plugin" : "runtime",
+      plugin: item.plugin,
+      pluginSlotId: item.id,
+    });
+  }
+
+  // 开发者条目放前：replace 解析天然获得“开发者 > 插件”的优先级
+  return [...direct, ...resolved];
+}
+
+/**
  * 按插槽 id 过滤插槽项并按 order 升序稳定排序
  *
  * 稳定排序：同 order 时保持原数组顺序（Array.prototype.sort 在主流引擎中是稳定排序）。
  *
- * @param entries - 全量插槽项（来自 ui.slots）
+ * @param entries - 有效插槽项
  * @param slot - 目标插槽 id
  * @returns 该插槽下的插槽项（已排序）
  */
@@ -297,50 +430,20 @@ export function pickSlotEntries(
 /**
  * 汇总某个区域应挂载的全部插槽项
  *
- * 规则（播放器只提供挂载规则，内容由插件 / 消费方自己管理）：
- * - `slot === region` 的插槽项按自身 order 参与排序；
- * - 插件定义的插槽（`definition.region === region`）把默认内容作为一项挂入，
- *   并包含消费方以该插件插槽 id 追加的插槽项；
- * - 插件插槽的排序权重 = 定义 order + 插槽项 order。
+ * `entries` 必须是已经合并过的有效插槽（`player.getEffectiveSlots()`）；
+ * 这里只做区域过滤与稳定排序，不再承担插件默认内容合并。
  *
- * @param entries - 全量插槽项（来自 ui.slots）
- * @param definitions - 插件插槽定义（来自 player.getSlotDefinitions()）
+ * @param entries - 有效插槽项
  * @param region - 目标区域
  * @returns 该区域内的插槽项（已排序）
  */
 export function collectRegionEntries(
   entries: readonly SlotEntry[] | undefined,
-  definitions: readonly PluginSlotDefinition[] | undefined,
   region: RegionSlotId,
 ): readonly SlotEntry[] {
-  const list: Array<{ entry: SlotEntry; order: number }> = [];
-  for (const entry of entries ?? []) {
-    if (entry.replace) continue;
-    if (entry.slot === region) {
-      list.push({ entry, order: entry.order ?? 0 });
-      continue;
-    }
-    const definition = (definitions ?? []).find(
-      (item) => item.region === region && item.id === entry.slot,
-    );
-    if (definition) {
-      list.push({ entry, order: (definition.order ?? 0) + (entry.order ?? 0) });
-    }
-  }
-  for (const definition of definitions ?? []) {
-    if (definition.region !== region || !definition.content) continue;
-    list.push({
-      entry: {
-        id: definition.id,
-        slot: definition.id,
-        content: definition.content,
-      },
-      order: definition.order ?? 0,
-    });
-  }
-  return list
-    .sort((a, b) => a.order - b.order)
-    .map((item) => item.entry);
+  return (entries ?? [])
+    .filter((entry) => !entry.replace && entry.slot === region)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
 /** 原生 DOM 判定：用 nodeType 而不是 instanceof，兼容 Document PiP 等跨 realm 节点 */
@@ -511,9 +614,12 @@ export function createReplaceResolver(
 ): ReplaceResolver {
   const slotCtx = (): SlotContext | null =>
     player ? { player, state: player.state } : null;
+  const effectiveEntries = (): readonly SlotEntry[] | undefined =>
+    player?.getEffectiveSlots?.() ?? player?.props.ui?.slots;
   return {
     take(key: NativeControlKey): { replaced: boolean; node: VNode | null } {
-      const entry = findReplaceSlot(player?.props.ui?.slots, key);
+      // 图标 / 结果区替换只消费 native 条目；custom 由控制栏整钮分支处理
+      const entry = findReplaceSlot(effectiveEntries(), key, "native");
       if (!entry) return { replaced: false, node: null };
       return { replaced: true, node: resolveReplaceVNode(entry, slotCtx()) };
     },
@@ -523,8 +629,8 @@ export function createReplaceResolver(
 /**
  * 把某个区域的插槽内容批量挂载到容器，返回统一清理函数
  *
- * 区域内容 = 直接指向该区域的插槽项 + 插件声明在该区域的插槽（含默认内容
- * 与消费方追加到插件插槽的插槽项），统一按 order 排序后挂载。
+ * 区域内容 = 有效插槽中 `slot === region` 且非 replace 的条目，
+ * 统一按 order 稳定排序后挂载。
  *
  * 内容支持 VNode / 原生 Node / HTML 字符串 / SlotMount（见 SlotEntryContent）。
  *
@@ -534,8 +640,7 @@ export function createReplaceResolver(
  * - 重复挂载前应先执行上一次返回的清理函数；
  * - 清理函数幂等：自定义挂载的 cleanup 先执行，再移除本次追加但仍在容器中的节点。
  *
- * @param entries - 全量插槽项（来自 ui.slots）
- * @param definitions - 插件插槽定义（来自 player.getSlotDefinitions()）
+ * @param entries - 有效插槽项（来自 `player.getEffectiveSlots()`）
  * @param region - 目标区域
  * @param container - 目标容器元素
  * @param ctx - SlotContext；为 null 时跳过函数式内容，仅挂载静态内容
@@ -544,13 +649,12 @@ export function createReplaceResolver(
  */
 export function mountRegionSlots(
   entries: readonly SlotEntry[] | undefined,
-  definitions: readonly PluginSlotDefinition[] | undefined,
   region: RegionSlotId,
   container: HTMLElement,
   ctx: SlotContext | null,
   anchor: Node | null = null,
 ): () => void {
-  const items = collectRegionEntries(entries, definitions, region);
+  const items = collectRegionEntries(entries, region);
   /** 本次挂载追加的节点（清理时只移除这些，不影响容器内已有元素） */
   const appended: Node[] = [];
   /** 自定义挂载返回的清理函数 */

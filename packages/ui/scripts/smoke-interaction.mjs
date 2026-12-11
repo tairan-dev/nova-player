@@ -157,7 +157,7 @@ const click = (el) => el && el.dispatchEvent(new win.MouseEvent("click", { bubbl
 // 16. LongList scrollTo
 {
   let api = null; const el = host();
-  mount(h(LongList, { count: 20, itemHeight: 20, listHeight: 100, renderItem: (i) => String(i), onLongListMounted: (a) => (api = a) }), el);
+  mount(h(LongList, { count: 20, itemHeight: 20, listHeight: 100, renderItem: ({ getIndex }) => String(getIndex()), onLongListMounted: (a) => (api = a) }), el);
   api.scrollTo(5); ok("LongList scrollTo", q(el, ".lui-long-list-wrap").scrollTop === 100);
 }
 

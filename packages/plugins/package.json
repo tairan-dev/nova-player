@@ -11,6 +11,10 @@
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
+    "./ssr": {
+      "import": "./dist/ssr.js",
+      "types": "./dist/ssr.d.ts"
+    },
     "./danmaku": {
       "import": "./dist/danmaku.js",
       "types": "./dist/danmaku.d.ts"
@@ -92,6 +96,7 @@
   },
   "dependencies": {
     "@lumina/framework": "workspace:*",
+    "@lumina/ui": "workspace:*",
     "@mediapipe/tasks-vision": "^1.1.1",
     "dashjs": "^5.1.1",
     "flv.js": "^1.6.2",

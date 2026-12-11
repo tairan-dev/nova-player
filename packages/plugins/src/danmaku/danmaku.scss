@@ -151,7 +151,7 @@
   position: absolute;
   left: 0.66em;
   top: 50%;
-  background: #00a1d6;
+  background: var(--nova-player-primary-color, #00a1d6);
   color: #fff;
   border-radius: 1em;
   padding: 0 0.5em;
@@ -241,24 +241,20 @@
 
 /* ============================================
  * 弹幕点赞图标（文字前置，B 站点赞手势）
- * 常驻于每条弹幕元素内：absolute 定位 + opacity:0 不参与布局与
- * 尺寸测量；后端点赞数 > 0 或 Tip 点赞后挂 .danmaku-x-liked 淡入
+ * 与 UP 徽标一样是流内元素：点赞后才显示并占位，图标始终落在
+ * 弹幕元素边框内部（本人弹幕白框会完整包住图标）
  * ============================================ */
 .danmaku-x-liked-icon {
-  position: absolute;
-  display: inline-block;
+  display: none;
+  flex: 0 0 auto;
   // 尺寸用 em 相对弹幕元素字号（--fontSize）：基准字号 25px 时
   // 图标 16px（0.64em），随用户字号缩放与屏幕自适应同步缩放，
   // 不再固定像素大小（否则小字号弹幕旁图标显得过大不协调）
   width: 0.64em;
   height: 0.64em;
-  // 负左移同样按字号等比（基准 -20px ≈ -0.8em），图标恒挂文字左前方
-  margin: 0 0 0 -0.8em;
+  margin-right: 0.25em;
   opacity: 0;
-  // 注意不能 font-size:0（参考 CSS 原本用于消 inline-block 空隙）：
-  // em 尺寸参照本元素 font-size，归零会让 0.64em 宽高全部变 0；
-  // 行内空隙问题已由 svg display:block 消除，此处保留继承字号作 em 基准
-  vertical-align: bottom;
+  vertical-align: middle;
   // 图标不劫持弹幕 hover 命中（引擎事件委托在弹幕层，命中判定按弹幕元素）
   pointer-events: none;
   transition: opacity 150ms ease-in-out;
@@ -273,9 +269,31 @@
   }
 }
 
-/* 点赞态：图标淡入显示（挂类由 domEngine 初始渲染 / DanmakuTip 点赞触发） */
+/* 点赞态：图标进入流内布局并淡入（挂类由 domEngine 初始渲染 / DanmakuTip 点赞触发） */
 .danmaku-x-dm.danmaku-x-liked .danmaku-x-liked-icon {
+  display: inline-block;
   opacity: 1;
+}
+
+/* ============================================
+ * UP 主徽标（UP 发送的弹幕在文字前展示）
+ * 与 B 站 .bili-danmaku-x-up-tip 一致：静态流内，不脱框
+ * ============================================ */
+.bili-danmaku-x-up-tip {
+  flex: 0 0 auto;
+  display: inline-block;
+  position: static;
+  margin-right: 0.3em;
+  background: #00a1d6;
+  color: #fff;
+  border-radius: 1em;
+  padding: 0 0.5em;
+  font-size: 12px;
+  font-weight: normal;
+  line-height: 1.5;
+  text-shadow: none !important;
+  transform-origin: left center;
+  -webkit-transform-origin: left center;
 }
 
 /* 引擎层暂停：与根容器 .nova-player-row-dm-wrap.danmaku-x-paused 同一机制 */

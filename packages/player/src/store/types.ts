@@ -151,10 +151,6 @@ export interface PlayerPersistentState {
   /** 弹幕设置面板全部可调项 */
   danmakuSettings: DanmakuPersistedSettings;
 
-  // ========== 字幕样式 ==========
-  /** 字幕样式增量 patch（设置面板「字幕样式」驱动，语义化字段见 SubtitleStyleSettings） */
-  subtitleStyle: SubtitleStyleSettings;
-
   // ========== 画面 ==========
   /** 是否宽屏模式 */
   isWideScreen: boolean;
@@ -186,31 +182,6 @@ export interface PlayerPersistentState {
   // ========== 用户偏好设置 ==========
   /** 通用用户偏好（不含弹幕/字幕等插件设置） */
   userPreferences: UserPreferences;
-}
-
-/**
- * 字幕样式持久化（语义化字段，非 CSS 字符串）
- *
- * 与 SubtitlePlugin.applyStyle 消费的 SubtitleStylePatch 字段一一对应：
- * 持久化存语义值（如 fontSize: 24、primaryColor: "#ffffff"），
- * 构造期原样合并进 props.subtitle.style 由插件直读——
- * 存储格式与渲染样式之间不做 CSS 转换，避免双重转换偏差与解析开销
- */
-export interface SubtitleStyleSettings {
-  /** 字号（px） */
-  fontSize?: number;
-  /** 字幕字体（CSS font-family 字面量，如 "Microsoft YaHei"） */
-  fontName?: string;
-  /** 字幕颜色（hex/rgb 字面量） */
-  primaryColor?: string;
-  /** 描边颜色 */
-  outlineColor?: string;
-  /** 描边宽度（px） */
-  outlineWidth?: number;
-  /** 加粗 */
-  bold?: boolean;
-  /** 距底部偏移（px，向上为正） */
-  bottomOffset?: number;
 }
 
 /**
@@ -312,8 +283,6 @@ export interface PlayerStore {
   setAspect(aspect: string): void;
   /** 弹幕设置增量合并持久化（弹幕面板全部可调项） */
   updateDanmakuSettings(patch: Partial<DanmakuPersistedSettings>): void;
-  /** 字幕样式增量 patch 持久化（合并到既有样式对象） */
-  updateSubtitleStyle(patch: Record<string, unknown>): void;
   updateUserPreferences(preferences: Partial<UserPreferences>): void;
   // 进度条偏好 (PBP)
   setPbpHeight(height: string): void;

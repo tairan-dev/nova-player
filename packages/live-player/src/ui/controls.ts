@@ -1,12 +1,23 @@
 /**
- * 面板内部通用控件（滑块 / 复选/ 分段选择），全部使用框架 VNode + signal。 */
+ * 面板内部通用控件（滑块 / 复选 / 分段选择）。
+ *
+ * 结构统一由 `@lumina/ui` 组件渲染，本文件只做业务包装：
+ * - Slider → 标题行 + Progress（0-100）+ 自定义拖拽；
+ * - Checkbox → Checkbox；
+ * - Segmented → Radio（button 样式）。
+ * 组件库控件非受控，外部整体替换时通过 `onMounted` 回传的 API 回推。
+ */
 
 import { h } from '@lumina/framework/core';
 import type { ReadonlySignal } from '@lumina/framework/core';
-import { checkIcon } from '../icons';
+import {
+  Checkbox as LuiCheckbox,
+  Progress as LuiProgress,
+  Radio as LuiRadio,
+} from '@lumina/ui';
+import type { CheckboxApi, ProgressApi, RadioApi } from '@lumina/ui';
 import type { VNode } from '@lumina/framework/types';
-import { icon, reactive, text } from './helpers';
-
+import { text } from './helpers';
 /** 滑块参数。*/
 export interface SliderProps {
   /** 标签。*/
@@ -25,12 +36,16 @@ export interface SliderProps {
   marks?: number[];
   /** 值变化。*/
   onChange: (value: number) => void;
+  /** 捕获组件库 API（外部整体回推时使用）。*/
+  onMounted?: (api: ProgressApi) => void;
 }
 
 /** 滑块组件。*/
 export function Slider(props: SliderProps): VNode {
-  const percent = (value: number): number =>
+  const percentOf = (value: number): number =>
     props.max === props.min ? 0 : ((value - props.min) / (props.max - props.min)) * 100;
+
+  let api: ProgressApi | null = null;
 
   const updateFromClientX = (clientX: number, track: HTMLElement): void => {
     const rect = track.getBoundingClientRect();
@@ -38,6 +53,7 @@ export function Slider(props: SliderProps): VNode {
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     const raw = props.min + ratio * (props.max - props.min);
     const next = Math.max(props.min, Math.min(props.max, Math.round(raw / props.step) * props.step));
+    api?.setValue(percentOf(next));
     if (next !== props.value.value) props.onChange(next);
   };
 
@@ -69,20 +85,15 @@ export function Slider(props: SliderProps): VNode {
           window.addEventListener('pointercancel', stop);
         },
       },
-      h('div', {
-        class: 'nova-live-player-slider-fill',
-        ...reactive({ style: (): Record<string, string> => ({ width: `${percent(props.value.value)}%` }) }),
+      h(LuiProgress, {
+        dark: true,
+        value: percentOf(props.value.value),
+        steps: props.marks ? props.marks.map((mark) => ({ value: percentOf(mark) })) : null,
+        onProgressMounted: (progressApi: ProgressApi): void => {
+          api = progressApi;
+          props.onMounted?.(progressApi);
+        },
       }),
-      h('div', {
-        class: 'nova-live-player-slider-dot',
-        ...reactive({ style: (): Record<string, string> => ({ left: `${percent(props.value.value)}%` }) }),
-      }),
-      ...(props.marks ?? []).map((mark) =>
-        h('span', {
-          class: 'nova-live-player-slider-mark',
-          style: { left: `${percent(mark)}%` },
-        }),
-      ),
     ),
   );
 }
@@ -97,30 +108,27 @@ export interface CheckboxProps {
   onChange: (checked: boolean) => void;
   /** 附加类名。*/
   className?: string;
+  /** 捕获组件库 API（外部整体回推时使用）。*/
+  onMounted?: (api: CheckboxApi) => void;
 }
 
-/** 复选框组件（自绘，不使用原生 input，避免属性与属性同步问题）。*/
+/** 复选框组件。*/
 export function Checkbox(props: CheckboxProps): VNode {
   return h(
     'div',
     {
       class: ['nova-live-player-checkbox', props.className ?? ''],
       'data-name': props.className ?? '',
-      role: 'checkbox',
-      onClick: (): void => props.onChange(!props.checked.value),
-      ...reactive({ 'aria-checked': (): string => String(props.checked.value) }),
     },
-    h(
-      'span',
-      {
-        ...reactive({
-          class: (): string =>
-            `nova-live-player-checkbox-box${props.checked.value ? ' is-checked' : ''}`,
-        }),
+    h(LuiCheckbox, {
+      dark: true,
+      name: props.label,
+      value: props.checked.value,
+      onChange: (checked: boolean): void => props.onChange(checked),
+      onCheckboxMounted: (api: CheckboxApi): void => {
+        props.onMounted?.(api);
       },
-      icon(checkIcon(), 'nova-live-player-checkbox-icon'),
-    ),
-    h('span', { class: 'nova-live-player-checkbox-label' }, props.label),
+    }),
   );
 }
 
@@ -134,6 +142,8 @@ export interface SegmentedProps<T extends string | number> {
   onChange: (value: T) => void;
   /** 附加类名。*/
   className?: string;
+  /** 捕获组件库 API（外部整体回推时使用）。*/
+  onMounted?: (api: RadioApi) => void;
 }
 
 /** 分段选择组件。*/
@@ -141,24 +151,16 @@ export function Segmented<T extends string | number>(props: SegmentedProps<T>): 
   return h(
     'div',
     { class: ['nova-live-player-segmented', props.className ?? ''] },
-    ...props.options.map((option) =>
-      h(
-        'button',
-        {
-          type: 'button',
-          'data-value': String(option.value),
-          onClick: (): void => props.onChange(option.value),
-          ...reactive({
-            class: (): string =>
-              `nova-live-player-segmented-item${props.value.value === option.value ? ' is-active' : ''}`,
-          }),
-        },
-        option.label,
-      ),
-    ),
+    h(LuiRadio, {
+      style: 'button',
+      dark: true,
+      columnGap: 0,
+      value: props.value.value,
+      labels: props.options.map((option) => ({ value: option.value, name: option.label })),
+      onChange: (value: string | number): void => props.onChange(value as T),
+      onRadioMounted: (api: RadioApi): void => {
+        props.onMounted?.(api);
+      },
+    }),
   );
 }
-
-
-
-

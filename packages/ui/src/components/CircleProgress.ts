@@ -76,9 +76,9 @@ export const CircleProgress = defineComponent<CircleProgressProps>(
           h(
             "div",
             { class: "lui-circle-progress-content" },
-            h("div", { class: "lui-circle-progress-top" }, props.topText ?? ""),
+            h("div", { class: "lui-circle-progress-top" }, () => props.topText ?? ""),
             h("div", { class: "lui-circle-progress-percent" }, () => `${Math.floor(current.value)}%`),
-            h("div", { class: "lui-circle-progress-bottom" }, props.bottomText ?? ""),
+            h("div", { class: "lui-circle-progress-bottom" }, () => props.bottomText ?? ""),
           ),
         ),
       ),

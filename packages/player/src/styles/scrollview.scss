@@ -32,7 +32,7 @@
     z-index: 100;
 
     // 暗色主题下的轨道
-    .ui-dark & {
+    .lui-dark & {
       background: rgba(255, 255, 255, 0.05);
     }
   }
@@ -60,7 +60,7 @@
     }
 
     // 暗色主题下的滑块
-    .ui-dark & {
+    .lui-dark & {
       background: rgba(255, 255, 255, 0.25);
 
       &:hover {
@@ -122,7 +122,7 @@
 
 // 暗色主题
 .nova-player-docker[data-theme="dark"],
-.ui-dark {
+.lui-dark {
   .scroll-view {
     .scroll-view-scrollbar-track {
       background: rgba(255, 255, 255, 0.08);

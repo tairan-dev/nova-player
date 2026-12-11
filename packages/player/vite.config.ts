@@ -105,7 +105,7 @@ export default defineConfig(({ command, mode }) => {
               manualChunks(id: string) {
                 // 懒挂载面板：组件与其样式字符串独立成 chunk，首次打开才加载
                 if (
-                  /[\\/]src[\\/]components[\\/](ColorPanel|AudioPanel|VideoInfo|HotkeyPanel|FeedbackPanel)\.ts$/.test(
+                  /[\\/]src[\\/]components[\\/](VideoInfo|HotkeyPanel)\.ts$/.test(
                     id,
                   ) ||
                   /[\\/]src[\\/]components[\\/]LazyPanelStyles\.ts$/.test(id)
@@ -121,7 +121,17 @@ export default defineConfig(({ command, mode }) => {
                   id.includes("/src/store/") ||
                   id.includes("\\src\\store\\") ||
                   id.includes("/src/core/") ||
-                  id.includes("\\src\\core\\")
+                  id.includes("\\src\\core\\") ||
+                  // 共享层显式归入 core：不指定时 rollup 会把被 ui 大量引用的
+                  // types/utils/config/i18n 自动并进 ui，反向形成 core → ui 依赖。
+                  id.includes("/src/types/") ||
+                  id.includes("\\src\\types\\") ||
+                  id.includes("/src/utils/") ||
+                  id.includes("\\src\\utils\\") ||
+                  id.includes("/src/config/") ||
+                  id.includes("\\src\\config\\") ||
+                  id.includes("/src/i18n/") ||
+                  id.includes("\\src\\i18n\\")
                 ) {
                   return "core";
                 }

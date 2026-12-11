@@ -17,7 +17,6 @@
 import { h, defineComponent, useTemplateRef, useContext, useReactiveState, signal, onEffect, untracked, Show } from '@lumina/framework/core';
 import type { Tooltip, ControlsConfig } from "../types";
 import type { PlayerScene } from "../types/player";
-import type { PlayerPluginFlags } from "./PlayerDocker";
 import type { EnergyProgressData, EnergyProgressProvider, ProgressPreviewProvider, ProgressSegment, ProgressSkipPoints } from "../types/player";
 import { ConfigContext, PlayerStateKeyEnum, StateContext } from "../store/runtimeState";
 import type { PlayerStateMap, TypedStateManager } from "../store/runtimeState";
@@ -69,20 +68,6 @@ export type ControlsEvents = {
   hiResChange: { active: boolean };
   /** 选集面板选择某一集，值为列表下标 */
   eplistChange: number;
-  subtitleToggle: boolean;
-  subtitleLangChange: string;
-  subtitleStyleChange: {
-    fontSize?: number;
-    color?: string;
-    position?: "top" | "bottom";
-    offset?: number;
-    strokeColor?: string;
-    strokeWidth?: number;
-    opacity?: number;
-    scale?: boolean;
-    fade?: boolean;
-  };
-  bilingualChange: boolean;
   settingChange: { key: string; value: boolean | string | number };
   moreSettingClick: undefined;
   showTooltip: Tooltip;
@@ -107,12 +92,6 @@ export interface ControlsProps {
   energyProvider?: EnergyProgressProvider;
   /** 片头 / 片尾跳过断点（progress.skipPoints 配置注入，透传给顶部进度条） */
   skipPoints?: ProgressSkipPoints;
-  /**
-   * 插件安装标志读取器（getter 形态，PlayerDocker 透传）：
-   * 响应式表达式 / effect 内调用读取，未装 subtitle 插件时字幕
-   * 按钮整体隐藏，支持运行中装卸插件
-   */
-  plugins?: () => PlayerPluginFlags;
 }
 
 /**
@@ -561,8 +540,7 @@ export const Controls = defineComponent<ControlsProps, ControlsEvents>(
       const container = centerRef.value;
       if (!container || !player || !stateMgr) return;
       centerSlotCleanup = mountRegionSlots(
-        player.props.ui?.slots,
-        player.getSlotDefinitions(),
+        player.getEffectiveSlots?.() ?? player.props.ui?.slots,
         "controls.center",
         container,
         { player, state: stateMgr },
@@ -655,36 +633,6 @@ export const Controls = defineComponent<ControlsProps, ControlsEvents>(
     };
 
     /** 选集面板选择某一集：仅透传下标，由上层接到 VideoPlayer.switchTo(index) */
-    /** 字幕：开关向上转发 */
-    const handleRightSubtitleToggle = (visible: boolean): void => {
-      lifecycle.emit?.("subtitleToggle", visible);
-    };
-
-    /** 字幕：语言切换向上转发 */
-    const handleRightSubtitleLangChange = (lang: string): void => {
-      lifecycle.emit?.("subtitleLangChange", lang);
-    };
-
-    /** 字幕：样式变化向上转发 */
-    const handleRightSubtitleStyleChange = (patch: {
-      fontSize?: number;
-      color?: string;
-      position?: "top" | "bottom";
-      offset?: number;
-      strokeColor?: string;
-      strokeWidth?: number;
-      opacity?: number;
-      scale?: boolean;
-      fade?: boolean;
-    }): void => {
-      lifecycle.emit?.("subtitleStyleChange", patch);
-    };
-
-    /** 字幕：双语开关向上转发 */
-    const handleRightBilingualChange = (enabled: boolean): void => {
-      lifecycle.emit?.("bilingualChange", enabled);
-    };
-
     const handleRightEplistChange = (index: number): void => {
       lifecycle.emit?.("eplistChange", index);
     };
@@ -766,8 +714,6 @@ export const Controls = defineComponent<ControlsProps, ControlsEvents>(
           h(RightControls, {
             scene: props.scene,
             hiRes: props.hiRes,
-            /** 插件安装标志信号：字幕按钮按 subtitle 标志显隐（透传） */
-            plugins: props.plugins,
             onFullscreen: () => lifecycle.emit?.("fullscreenToggle"),
             onWebFullscreen: () => lifecycle.emit?.("webFullscreenToggle"),
             onPip: () => lifecycle.emit?.("pipToggle"),
@@ -782,10 +728,6 @@ export const Controls = defineComponent<ControlsProps, ControlsEvents>(
             onQualityChange: handleRightQualityChange,
             onHiResChange: handleRightHiResChange,
             onEplistChange: handleRightEplistChange,
-            onSubtitleToggle: handleRightSubtitleToggle,
-            onSubtitleLangChange: handleRightSubtitleLangChange,
-            onSubtitleStyleChange: handleRightSubtitleStyleChange,
-            onBilingualChange: handleRightBilingualChange,
             onSettingChange: handleRightSettingChange,
             onMoreSettingClick: () => lifecycle.emit?.("moreSettingClick"),
           }),

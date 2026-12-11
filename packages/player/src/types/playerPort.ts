@@ -65,13 +65,24 @@ export interface PlayerPort {
   seek(time: number): void;
   isPlaying(): boolean;
 
+  /** 全屏控制（原生壳可经 PlayerConfig.fullscreenHost 接管为窗口全屏） */
+  toggleFullscreen?(): Promise<void>;
+  exitFullscreen?(): Promise<void>;
+  isFullscreen?(): boolean;
+
   /** 获取当前 <video> 元素（尚未创建时返回 null；插件/UI 不自行 querySelector） */
   getVideoElement?(): HTMLVideoElement | null;
+
+  /** 获取当前媒体表面（HTML5 或原生后端；插件应优先消费它而非 video） */
+  getMediaSurface?(): import("./mediaSurface").MediaSurface | null;
 
   /** 注册插件快捷键，返回注销函数；播放器负责监听与匹配 */
   registerHotkey?(registration: HotkeyRegistration): () => void;
   /** 当前生效的快捷键列表 */
   getHotkeys?(): HotkeyConfig[];
+
+  /** 有效插槽快照（开发者 + 插件 + 运行时，已合并覆盖关系） */
+  getEffectiveSlots?(): readonly SlotEntry[];
 
   /** 注册右键菜单项，返回注销函数 */
   registerMenuItem?(registration: UiMenuRegistration): () => void;
@@ -89,6 +100,12 @@ export interface PlayerPort {
   toggleMute(): void;
   /** 设置音量均衡模式（0 关闭 / 1 标准 / 2 高动态，音效插件设置分区使用） */
   setLoudness?(mode: number): void;
+
+  // ---- Hi-Res 无损音频 ----
+  /** 当前流是否包含 Hi-Res / 无损音频轨 */
+  hasHiResAudio?(): boolean;
+  /** 启用 / 停用 Hi-Res 音频轨；返回流媒体中间件是否成功应用 */
+  setHiResAudio?(enabled: boolean): boolean;
 
   // ---- 字幕 ----
   setSubtitleVisible(visible: boolean): void;
@@ -158,8 +175,13 @@ export interface PlayerUiHost extends PlayerPort {
     host: { open: (id: string) => void; close: (id: string) => void } | null,
   ): void;
 
-  /** 插件声明的插槽定义（用于区域挂载时合并插件插槽内容） */
+  /** 插件声明的旧版动态插槽定义（兼容 defineSlot） */
   getSlotDefinitions(): readonly PluginSlotDefinition[];
+  /**
+   * 有效插槽：开发者 `ui.slots` + 插件声明 slots + 运行时 defineSlot，
+   * 已完成“开发者覆盖插件默认内容”的合并。
+   */
+  getEffectiveSlots?(): readonly SlotEntry[];
   /** 注册区域插槽刷新回调，返回取消注册函数 */
   registerSlotsRefresh(refresh: () => void): () => void;
 

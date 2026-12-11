@@ -57,6 +57,7 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(__dirname, 'src/index.ts'),
+        ssr: resolve(__dirname, 'src/ssr.ts'),
         danmaku: resolve(__dirname, 'src/danmaku/index.ts'),
         subtitle: resolve(__dirname, 'src/subtitle/index.ts'),
         dash: resolve(__dirname, 'src/dash/index.ts'),
@@ -75,7 +76,7 @@ export default defineConfig({
     },
     rollupOptions: {
       // 播放器契约与框架运行时经包名 + peer/workspace 依赖提供，均为 external
-      external: ['@lumina/nova', '@lumina/framework', /^@lumina\/framework(\/.*)?$/, 'dashjs', 'flv.js'],
+      external: ['@lumina/nova', '@lumina/ui', '@lumina/framework', /^@lumina\/framework(\/.*)?$/, 'dashjs', 'flv.js'],
       output: {
         preserveModules: true,
         preserveModulesRoot: 'src',

@@ -24,10 +24,13 @@
 import type { Plugin, PluginOptions } from '@lumina/nova';
 import type { VideoPlayer } from '@lumina/nova';
 import type { PlayerEventBus } from '@lumina/nova';
-import { PlayerEventEnum, h, mount, destroy, loadAudioPanel, loadPanelStyles, RadioGroup, t } from '@lumina/nova';
-import type { PluginSettingSection } from '@lumina/nova';
+import { PlayerEventEnum, h, mount, destroy, Radio, Tip, t } from '@lumina/nova';
+import type { PluginSettingSection, PluginMenuDefinition, PluginSlotItem, TipApi } from '@lumina/nova';
 import type { VNode } from '@lumina/framework/types';
-import type { AudioPanelApi, AudioPanelHandle } from '@lumina/nova';
+import { HiResButton } from './HiResButton';
+import { AudioPanel } from './AudioPanel';
+import type { AudioPanelApi, AudioPanelHandle } from './AudioPanel';
+import audioPanelCss from './audio-panel.scss?inline';
 import { createLogger, isBrowser } from '@lumina/framework/utils';
 import { injectPluginStyle } from '../utils/injectStyle';
 import { EffectChain } from './effects/EffectChain';
@@ -113,6 +116,23 @@ class AudioEffectPluginClass implements AudioEffectPluginAPI {
   readonly description = 'Web Audio 音效插件';
   readonly options?: PluginOptions;
   /**
+   * 设置面板浮层提示 API（音量均衡三档 hover tip）：
+   * 由 <Tip> 组件挂载后回填（见 settingSections.render），SSR 安全；
+   * 气泡随面板 VNode 一起挂载 / 销毁，插件卸载时无需手动清理 DOM。
+   */
+  private loudnessTipApi: TipApi | null = null;
+
+  /**
+   * 音量均衡三档说明文案 key（顺序与下方 radio 的 labels 一致：标准/高动态/关闭）
+   * tip 按 DOM 选项索引匹配，不依赖 value(value 为 1/2/0，与展示顺序不同)
+   */
+  private static readonly LOUDNESS_TIP_KEYS = [
+    'player.ui.tooltip.loudness.standard',
+    'player.ui.tooltip.loudness.dynamic',
+    'player.ui.tooltip.loudness.off',
+  ] as const;
+
+  /**
    * 设置面板「音量均衡」分区：普通属性声明，SSR 不执行 install 也能渲染
    * （只依赖 host.player 命令，不持有插件实例状态）
    */
@@ -121,8 +141,39 @@ class AudioEffectPluginClass implements AudioEffectPluginAPI {
       id: 'audioEffect.loudness',
       order: 0,
       height: 56,
-      render: (host): VNode =>
-        h(
+      render: (host): VNode => {
+        // 音量均衡选项 hover tip：事件委托在内容容器上，按 label 的 DOM 索引
+        // 匹配说明文案（标准/高动态/关闭），与 value(1/2/0) 无关。
+        // 用 closest 命中选项，父节点 children 下标取 key，零 querySelector。
+        const tipKeys = AudioEffectPluginClass.LOUDNESS_TIP_KEYS;
+        const handleTipOver = (event: MouseEvent): void => {
+          const target = event.target;
+          if (!(target instanceof HTMLElement)) return;
+          const item = target.closest<HTMLElement>('.lui-radio-item');
+          if (!item || !item.parentElement) return;
+          const index = Array.prototype.indexOf.call(
+            item.parentElement.children,
+            item,
+          );
+          const tipKey = tipKeys[index];
+          if (!tipKey) return;
+          const boundary =
+            item.closest<HTMLElement>('.lui-panel-wrap') ??
+            item.closest<HTMLElement>('.nova-player-ctrl-setting-box');
+          // tip 默认显示在选项上方（用户约定：除「高级」图标外一律向上）
+          this.loudnessTipApi?.show(item, t(tipKey), {
+            placement: 'top',
+            boundary,
+          });
+        };
+        const handleTipOut = (event: MouseEvent): void => {
+          const next = event.relatedTarget;
+          if (next instanceof HTMLElement && next.closest('.lui-radio-item')) {
+            return;
+          }
+          this.loudnessTipApi?.hide();
+        };
+        return h(
           'div',
           { class: 'lumina-audio-setting-loudness' },
           h(
@@ -133,38 +184,63 @@ class AudioEffectPluginClass implements AudioEffectPluginAPI {
           h(
             'div',
             {
-              class:
-                'lumina-audio-setting-loudness-content ui ui-radio ui-dark',
+              class: 'lumina-audio-setting-loudness-content',
+              onMouseover: handleTipOver,
+              onMouseout: handleTipOut,
             },
-            h(
-              'div',
-              { class: 'ui-area' },
-              RadioGroup(
-                [
-                  {
-                    label: t('player.ui.settings.loudness.standard'),
-                    value: 1,
-                  },
-                  {
-                    label: t('player.ui.settings.loudness.dynamic'),
-                    value: 2,
-                  },
-                  {
-                    label: t('player.ui.settings.loudness.off'),
-                    value: 0,
-                    checked: true,
-                  },
-                ],
+            h(Radio, {
+              style: 'button',
+              labels: [
                 {
-                  name: 'loudness',
-                  onSelect: (option): void => {
-                    host.player.setLoudness?.(Number(option.value));
-                  },
+                  value: 1,
+                  name: t('player.ui.settings.loudness.standard'),
                 },
-              ),
-            ),
+                {
+                  value: 2,
+                  name: t('player.ui.settings.loudness.dynamic'),
+                },
+                {
+                  value: 0,
+                  name: t('player.ui.settings.loudness.off'),
+                },
+              ],
+              value: 0,
+              onChange: (value: string | number): void => {
+                host.player.setLoudness?.(Number(value));
+              },
+            }),
           ),
-        ),
+          // 面板浮层提示：独立声明式组件，随分区 VNode 挂载 / 销毁
+          h(Tip, {
+            onTipMounted: (api: TipApi): void => {
+              this.loudnessTipApi = api;
+            },
+          }),
+        );
+      },
+    },
+  ];
+
+  /** 控制栏 Hi-Res 按钮：整钮接管原生 flac 控件位 */
+  readonly slots: readonly PluginSlotItem[] = [
+    {
+      id: 'plugin.audioEffect.hires',
+      slot: 'controls.right.start',
+      replace: 'flac',
+      replacePanel: 'custom',
+      content: () => h(HiResButton),
+    },
+  ];
+
+  /** 音效设置入口：声明式菜单项，安装 / 卸载由播放器注册表统一管理 */
+  readonly menuItems: readonly PluginMenuDefinition[] = [
+    {
+      id: 'audioEffect.settings',
+      position: 35,
+      labelKey: 'player.ui.audio.title',
+      onSelect: ({ player }): void => {
+        player.openPanel?.('audio');
+      },
     },
   ];
 
@@ -214,47 +290,29 @@ class AudioEffectPluginClass implements AudioEffectPluginAPI {
       logger.warn('服务端环境，音效插件仅注册不初始化');
       return;
     }
-    // 设置分区样式随插件分发（尺寸与原设置项一致，避免挤压面板高度）
+    // 设置分区与音效面板样式随插件分发
     injectPluginStyle('audio-setting', audioSettingCss);
+    injectPluginStyle('audio-panel', audioPanelCss);
     this.eventBus = player.events;
-    // 音效入口与面板都由插件自己注册：安装即出现，卸载自动移除
-    player.registerMenuItem?.({
-      id: 'audioEffect.settings',
-      plugin: this.name,
-      position: 35,
-      labelKey: 'player.ui.audio.title',
-      onSelect: () => player.openPanel?.('audio'),
-    });
 
     let panelApi: Partial<AudioPanelHandle> = {};
     let panelVNode: VNode | null = null;
-    let panelClosed = false;
     player.registerPanel?.({
       id: 'audio',
       plugin: this.name,
       mount: ({ container }): (() => void) => {
-        panelClosed = false;
         panelApi = {};
-        void (async (): Promise<void> => {
-          const [panelModule, styleModule] = await Promise.all([
-            loadAudioPanel(),
-            loadPanelStyles(),
-          ]);
-          if (panelClosed) return;
-          styleModule.ensureLazyPanelStyles();
-          panelVNode = h(panelModule.AudioPanel, {
-            api: this as unknown as AudioPanelApi,
-            onAudioPanelMounted: (handle: AudioPanelHandle): void => {
-              panelApi = handle;
-            },
-            onClose: (): void => {
-              panelApi.close?.();
-            },
-          });
-          mount(panelVNode, container);
-        })();
+        panelVNode = h(AudioPanel, {
+          api: this as unknown as AudioPanelApi,
+          onAudioPanelMounted: (handle: AudioPanelHandle): void => {
+            panelApi = handle;
+          },
+          onClose: (): void => {
+            panelApi.close?.();
+          },
+        });
+        mount(panelVNode, container);
         return (): void => {
-          panelClosed = true;
           if (panelVNode) {
             destroy(panelVNode);
             panelVNode = null;
@@ -478,6 +536,7 @@ class AudioEffectPluginClass implements AudioEffectPluginAPI {
     // 取消所有事件订阅
     this.unsubscribers.forEach((unsub) => unsub());
     this.unsubscribers = [];
+    // 音量均衡提示气泡随面板 VNode 卸载自动清理（Tip 组件自管定时器）
     // 释放 Web Audio 图（含 play 监听移除与 AudioContext close）
     this.releaseAudioGraph();
     this.video = null;
@@ -498,7 +557,7 @@ const audioSettingCss = `
   margin-bottom: 12px;
   width: 100%;
 }
-.lumina-audio-setting-loudness-content .ui-radio-item {
+.lumina-audio-setting-loudness-content .lui-radio-item {
   flex: 1;
 }
 `;

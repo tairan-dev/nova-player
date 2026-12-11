@@ -20,6 +20,8 @@ import danmakuOffRaw from './弹幕关.svg?raw';
 import danmakuSettingRaw from './弹幕设置.svg?raw';
 import sendRaw from './发送弹幕.svg?raw';
 import arrowRaw from './翻页箭头.svg?raw';
+import closeRaw from './close.svg?raw';
+import replaceRaw from './replace.svg?raw';
 
 const normalize = (svg: string): string =>
   svg
@@ -77,3 +79,9 @@ export const arrowRightIcon = (): string => normalize(arrowRaw);
 
 /** 翻页箭头（向左，样式侧做中心翻转）。 */
 export const arrowLeftIcon = (): string => normalize(arrowRaw);
+
+/** 关闭（来自大会员图标字体 U+E019 `close` 字形轮廓）。 */
+export const closeIcon = (): string => normalize(closeRaw);
+
+/** 刷新（来自大会员图标字体 U+E057 `replace` 字形轮廓）。 */
+export const replaceIcon = (): string => normalize(replaceRaw);

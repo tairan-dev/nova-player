@@ -20,6 +20,7 @@ import { rafTimeout, cancelRaf } from '@lumina/framework/utils/rafTimeout';
 import type { AnimationFrameID } from "@lumina/framework/utils/rafTimeout";
 import type { VNode } from "@lumina/framework/types";
 import { ArrowRight } from "./icons";
+import { SvgIcon } from "@lumina/ui";
 
 /** 展开 / 收起动画的延迟（毫秒） */
 const MENU_SHOW_DELAY = 120;
@@ -276,7 +277,7 @@ export const ViewpointMenu = defineComponent<
         h(
           "span",
           { class: "nova-player-ctrl-viewpoint-icon" },
-          h("span", { class: "common-svg-icon" },
+          h(SvgIcon, null,
             h(ArrowRight)
           ),
         ),

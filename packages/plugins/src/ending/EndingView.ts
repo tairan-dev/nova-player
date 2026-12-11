@@ -10,7 +10,8 @@
  * 未提供数据时只渲染容器结构，列表为空。
  */
 
-import { h, defineComponent, useTemplateRef, signal, t, Fragment, For, LottieIcon, type LottieIconApi } from "@lumina/nova";
+import { h, defineComponent, useTemplateRef, signal, t, Fragment, For, Button as LuiButton } from "@lumina/nova";
+import { LottieIcon, SvgIcon, type LottieIconApi } from "@lumina/ui";
 import type { VNode } from "@lumina/framework/types";
 import type {
   EndingRelatedItem,
@@ -763,7 +764,7 @@ export const Ending = defineComponent<EndingProps>((props, lifecycle) => {
                 "data-action": "restart",
                 onClick: props.onRestart,
               },
-              h("span", { class: "common-svg-icon" }, RestartIcon()),
+              h(SvgIcon, null, RestartIcon()),
               h("span", { "data-i18n": "replay" }, t("player.ui.ending.replay")),
             ),
             h(
@@ -780,7 +781,7 @@ export const Ending = defineComponent<EndingProps>((props, lifecycle) => {
                   "data-action": "like",
                   onClick: props.onLike,
                 },
-                h("span", { class: "common-svg-icon" }, LikeIcon()),
+                h(SvgIcon, null, LikeIcon()),
                 t("player.ui.ending.like"),
               ),
               h(
@@ -790,7 +791,7 @@ export const Ending = defineComponent<EndingProps>((props, lifecycle) => {
                   "data-action": "coin",
                   onClick: props.onCoin,
                 },
-                h("span", { class: "common-svg-icon" }, CoinIcon()),
+                h(SvgIcon, null, CoinIcon()),
                 t("player.ui.ending.coin"),
               ),
               h(
@@ -801,8 +802,8 @@ export const Ending = defineComponent<EndingProps>((props, lifecycle) => {
                   onClick: props.onCollect,
                 },
                 h(
-                  "span",
-                  { class: "common-svg-icon" },
+                  SvgIcon,
+                  null,
                   CollectIcon(),
                 ),
                 t("player.ui.ending.collect"),
@@ -817,7 +818,7 @@ export const Ending = defineComponent<EndingProps>((props, lifecycle) => {
                     showShareWrap();
                   },
                 },
-                h("span", { class: "common-svg-icon" }, ShareIcon()),
+                h(SvgIcon, null, ShareIcon()),
                 t("player.ui.ending.share"),
               ),
             ),
@@ -1570,7 +1571,7 @@ export const Ending = defineComponent<EndingProps>((props, lifecycle) => {
               closeShareWrap();
             },
           },
-          h("span", { class: "common-svg-icon" }, SimpleIcon(CLOSE_ICON)),
+          h(SvgIcon, null, SimpleIcon(CLOSE_ICON)),
         ),
       ),
       h(
@@ -1612,8 +1613,7 @@ export const Ending = defineComponent<EndingProps>((props, lifecycle) => {
               h(
                 "div",
                 {
-                  class:
-                    "nova-player-video-share-link-copy html ui ui-button",
+                  class: "nova-player-video-share-link-copy html",
                   onClick: (event: MouseEvent) => {
                     if (event.currentTarget instanceof HTMLElement) {
                       if (navigator.clipboard) {
@@ -1624,11 +1624,10 @@ export const Ending = defineComponent<EndingProps>((props, lifecycle) => {
                     }
                   },
                 },
-                h(
-                  "div",
-                  { class: "ui-area ui-button-blue" },
-                  t("player.ui.ending.copy"),
-                ),
+                h(LuiButton, {
+                  type: "blue",
+                  text: t("player.ui.ending.copy"),
+                }),
               ),
             ),
           ),
@@ -1651,8 +1650,7 @@ export const Ending = defineComponent<EndingProps>((props, lifecycle) => {
               h(
                 "div",
                 {
-                  class:
-                    "nova-player-video-share-link-copy iframe ui ui-button",
+                  class: "nova-player-video-share-link-copy iframe",
                   onClick: (event: MouseEvent) => {
                     if (event.currentTarget instanceof HTMLElement) {
                       if (navigator.clipboard) {
@@ -1663,11 +1661,10 @@ export const Ending = defineComponent<EndingProps>((props, lifecycle) => {
                     }
                   },
                 },
-                h(
-                  "div",
-                  { class: "ui-area ui-button-blue" },
-                  t("player.ui.ending.copy"),
-                ),
+                h(LuiButton, {
+                  type: "blue",
+                  text: t("player.ui.ending.copy"),
+                }),
               ),
             ),
           ),

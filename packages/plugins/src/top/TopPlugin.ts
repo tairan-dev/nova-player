@@ -10,17 +10,17 @@ import {
 h,
 mount,
 destroy,
-loadFeedbackPanel,
-loadPanelStyles,
-type FeedbackPanelApi,
 type SlotContext,
 type SlotMount
 } from "@lumina/nova";
 import type { VNode } from "@lumina/framework/types";
 import { type Plugin } from '@lumina/nova';
 import { Top as TopView, type TopProps } from "./TopView";
+import { FeedbackPanel } from "./FeedbackPanel";
+import type { FeedbackPanelApi } from "./FeedbackPanel";
 import { injectPluginStyle } from "../utils/injectStyle";
 import topCss from "./style.scss?inline";
+import feedbackCss from "./feedbackpanel.scss?inline";
 
 export interface TopPluginMountContext extends SlotContext {
   props?: TopProps;
@@ -77,34 +77,24 @@ class TopPluginClass implements Plugin {
   install(player: Parameters<Plugin["install"]>[0]): void {
     this.player = player as unknown as TopPluginHost;
     injectPluginStyle("top", topCss);
+    injectPluginStyle("top-feedback", feedbackCss);
 
     // 反馈面板由 Top 插件持有：问题反馈图标与面板生命周期都在插件内
     let feedbackApi: Partial<FeedbackPanelApi> = {};
     let feedbackVNode: VNode | null = null;
-    let feedbackClosed = false;
     this.player.registerPanel?.({
       id: "feedback",
       plugin: this.name,
       mount: ({ container }): (() => void) => {
-        feedbackClosed = false;
         feedbackApi = {};
-        void (async (): Promise<void> => {
-          const [panelModule, styleModule] = await Promise.all([
-            loadFeedbackPanel(),
-            loadPanelStyles(),
-          ]);
-          if (feedbackClosed) return;
-          styleModule.ensureLazyPanelStyles();
-          feedbackVNode = h(panelModule.FeedbackPanel, {
-            ...this.currentViewProps?.feedback,
-            onFeedbackPanelMounted: (api: FeedbackPanelApi): void => {
-              feedbackApi = api;
-            },
-          });
-          mount(feedbackVNode, container);
-        })();
+        feedbackVNode = h(FeedbackPanel, {
+          ...this.currentViewProps?.feedback,
+          onFeedbackPanelMounted: (api: FeedbackPanelApi): void => {
+            feedbackApi = api;
+          },
+        });
+        mount(feedbackVNode, container);
         return (): void => {
-          feedbackClosed = true;
           if (feedbackVNode) {
             destroy(feedbackVNode);
             feedbackVNode = null;

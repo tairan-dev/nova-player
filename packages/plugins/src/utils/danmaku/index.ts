@@ -24,6 +24,7 @@ import {
   type DanmakuMaskConfig,
   type DanmakuRenderItem as DanmakuRenderItemType,
 } from "./types";
+import type { MediaClock } from "@lumina/nova";
 import { DOMElementPool, DanmakuItemPool } from "./objectPool";
 import { TrackManager } from "./trackManager";
 import { DOMEngine } from "./domEngine";
@@ -84,9 +85,13 @@ const SPEED_MULTIPLIERS: Record<DanmakuSpeed, number> = {
 /** 弹幕管理器 */
 export class DanmakuManager {
   private container: HTMLElement;
-  private video: HTMLVideoElement;
+  private video: HTMLVideoElement | null;
+  /** 媒体时钟（原生后端由宿主桥接提供；HTML5 缺省时回退 video） */
+  private clock: MediaClock | null;
   private options: Required<DanmakuOptions>;
   private events: DanmakuEvents;
+  /** 时钟事件退订函数（销毁时统一清理） */
+  private clockUnsubscribers: Array<() => void> = [];
 
   // 核心组件
   private elementPool!: DOMElementPool;
@@ -125,7 +130,8 @@ export class DanmakuManager {
 
   constructor(options: DanmakuOptions, events: DanmakuEvents = {}) {
     this.container = options.container;
-    this.video = options.video;
+    this.video = options.video ?? null;
+    this.clock = options.clock ?? null;
     this.options = {
       // 默认 DOM 渲染：开发者可通过 DanmakuPlugin({ renderer }) 选择
       // 'canvas' 或 'auto'（auto 在弹幕量超阈值时自动切换 Canvas）
@@ -149,6 +155,8 @@ export class DanmakuManager {
       mergeSame: false,
       filter: {},
       ...options,
+      video: options.video ?? null,
+      clock: options.clock ?? null,
     };
     this.events = events;
     this.currentMode = this.options.renderMode;
@@ -253,13 +261,28 @@ export class DanmakuManager {
     return this.canvasEngine;
   }
 
-  /** 绑定视频事件 */
+  /** 当前播放时间：媒体时钟优先，HTML5 回退 video 元素 */
+  private getCurrentTime(): number {
+    return this.clock?.getCurrentTime() ?? this.video?.currentTime ?? 0;
+  }
+
+  /** 绑定媒体事件：有时钟走时钟（原生 / HTML5 统一），否则直接听 video */
   private bindVideoEvents(): void {
-    this.video.addEventListener("play", () => this.play());
-    this.video.addEventListener("pause", () => this.pause());
-    this.video.addEventListener("seeking", () => this.onSeeking());
-    this.video.addEventListener("timeupdate", () => this.onTimeUpdate());
-    this.video.addEventListener("ended", () => this.stop());
+    if (this.clock) {
+      this.clockUnsubscribers.push(
+        this.clock.on("play", () => this.play()),
+        this.clock.on("pause", () => this.pause()),
+        this.clock.on("seeking", () => this.onSeeking()),
+        this.clock.on("timeupdate", () => this.onTimeUpdate()),
+        this.clock.on("ended", () => this.stop()),
+      );
+    } else if (this.video) {
+      this.video.addEventListener("play", () => this.play());
+      this.video.addEventListener("pause", () => this.pause());
+      this.video.addEventListener("seeking", () => this.onSeeking());
+      this.video.addEventListener("timeupdate", () => this.onTimeUpdate());
+      this.video.addEventListener("ended", () => this.stop());
+    }
 
     // 使用ResizeObserver监听容器大小变化（更精确）
     this.initResizeObserver();
@@ -369,7 +392,7 @@ export class DanmakuManager {
   private renderLoop = (): void => {
     if (!this.isPlaying) return;
 
-    const currentTime = this.video.currentTime;
+    const currentTime = this.getCurrentTime();
 
     // 时间变化较大时，可能是seek操作
     if (Math.abs(currentTime - this.lastVideoTime) > 1) {
@@ -390,7 +413,7 @@ export class DanmakuManager {
       this.scheduler
         .getDanmakuToRenderAsync(currentTime, Math.min(10, available))
         .then((danmakuToRender) => {
-          if (Math.abs(this.video.currentTime - currentTime) > 0.5) return;
+          if (Math.abs(this.getCurrentTime() - currentTime) > 0.5) return;
           if (danmakuToRender.length > 0) this.renderDanmaku(danmakuToRender);
         })
         .finally(() => {
@@ -408,7 +431,7 @@ export class DanmakuManager {
     if (!engine) return;
 
     const currentTime = performance.now();
-    const videoTime = this.video.currentTime;
+    const videoTime = this.getCurrentTime();
 
     // 根据引擎类型调用不同方法
     if (this.currentMode === RenderMode.DOM && this.domEngine) {
@@ -449,7 +472,7 @@ export class DanmakuManager {
 
   /** Seeking处理 */
   private onSeeking(): void {
-    const currentTime = this.video.currentTime;
+    const currentTime = this.getCurrentTime();
     const timeDiff = currentTime - this.lastVideoTime;
 
     // 判断seek幅度
@@ -547,7 +570,7 @@ export class DanmakuManager {
     const danmaku: DanmakuItem = {
       id: Date.now(),
       text,
-      time: this.video.currentTime,
+      time: this.getCurrentTime(),
       type: DanmakuType.SCROLL,
       // 不携带 fontSize：options.fontSize 是「用户缩放后的基准像素值」，
       // 若作为弹幕自带字号传入，引擎会再乘一次 fontSizeScale，
@@ -778,6 +801,12 @@ export class DanmakuManager {
   destroy(): void {
     this.stop();
 
+    // 退订媒体时钟事件
+    for (const unsubscribe of this.clockUnsubscribers) {
+      unsubscribe();
+    }
+    this.clockUnsubscribers = [];
+
     if (this.performanceMonitorTimer) {
       clearInterval(this.performanceMonitorTimer);
     }
@@ -984,7 +1013,7 @@ export class DanmakuManager {
     if (activeEngine) {
       activeEngine.setMaskConfig({
         ...config,
-        getCurrentTime: () => this.video.currentTime,
+        getCurrentTime: () => this.getCurrentTime(),
       });
     }
   }

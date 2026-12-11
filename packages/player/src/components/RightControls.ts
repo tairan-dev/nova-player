@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ============================================
  * 右侧控制按钮组件 (RightControls)
  * ============================================
@@ -6,7 +6,6 @@
 
 import { h, defineComponent, useTemplateRef, useReactiveState, useContext, signal, computed, onEffect, mount, destroy, t } from '@lumina/framework/core';
 import type { VNode } from "@lumina/framework/types";
-import type { PlayerPluginFlags } from "./PlayerDocker";
 import { PlayerStateKeyEnum, ConfigContext } from "../store/runtimeState";
 import { StateContext } from "../store/runtimeState";
 import { ConfigStoreContext } from "../store/configStore";
@@ -15,12 +14,9 @@ import { QualityMenu } from "./QualityMenu";
 import { PlaybackRateMenu } from "./PlaybackRateMenu";
 import { SettingMenu } from "./SettingMenu";
 import { EpisodesMenu } from "./EpisodesMenu";
-import { SubtitleMenu } from "./SubtitleMenu";
-import type { SubtitleStylePatch } from "./SubtitleMenu";
 import type { EpisodeOption } from "./EpisodesMenu";
-import { LottieIcon, type LottieIconApi } from "./LottieIcon";
-import { HiRes } from "./icons";
-import { PlayerContext, mountRegionSlots, resolveSlotEntryContent, createReplaceResolver, type SlotEntry, type NativeControlKey } from "../types/slots";
+import { LottieIcon, type LottieIconApi } from "@lumina/ui";
+import { PlayerContext, mountRegionSlots, resolveReplaceVNode, createReplaceResolver, type SlotEntry, type NativeControlKey } from "../types/slots";
 import fullscreenAnimationData from "../assets/lottie-icon/fullscreen-animation.json";
 
 /**
@@ -35,7 +31,7 @@ type AnimationDataLoader = () => Promise<Record<string, unknown>>;
  * Promise 在模块求值时即发起（与 lottie-web 预载并行），数据在
  * Promise 上缓存，后续悬停/状态切换不再重复加载
  */
-const iconAnimationsPromise = import("./icon-animations").then(
+const iconAnimationsPromise = import("./IconAnimations").then(
   (m) => m.iconAnimations,
 );
 
@@ -69,14 +65,6 @@ export type RightControlsEvents = {
   hiResChange: { active: boolean };
   /** 选集面板选择某一集，值为列表下标（透传 EpisodesMenu 的 episodeChange） */
   eplistChange: number;
-  /** 字幕开关变化 */
-  subtitleToggle: boolean;
-  /** 字幕语言切换 */
-  subtitleLangChange: string;
-  /** 字幕样式变化（只带变化字段） */
-  subtitleStyleChange: SubtitleStylePatch;
-  /** 双语字幕开关变化 */
-  bilingualChange: boolean;
   settingChange: { key: string; value: boolean | string | number };
   moreSettingClick: undefined;
   rightControlsMounted: undefined;
@@ -87,17 +75,7 @@ export interface RightControlsProps {
   scene?: "station" | "embedded";
   /** 是否显示 Hi-Res 无损音质标识（播放器能力检测后传入） */
   hiRes?: boolean;
-  /**
-   * 插件安装标志读取器（getter 形态，Controls 透传）：
-   * 字幕按钮按 subtitle 标志显隐，未装 subtitle 插件时整体不显示
-   */
-  plugins?: () => PlayerPluginFlags;
 }
-
-/**
- * Hi-Res 激活态（模块级：全屏/网页全屏重挂组件时保持，不随控制栏重建丢失）
- */
-const hiResActiveSignal = signal<boolean>(false);
 
 /**
  * RightControls 组件 - 使用 defineComponent 创建独立组件
@@ -271,26 +249,6 @@ export const RightControls = defineComponent<
     lifecycle.emit?.("eplistChange", index);
   };
 
-  /** 字幕面板：开关 */
-  const onSubtitleToggle = (visible: boolean): void => {
-    lifecycle.emit?.("subtitleToggle", visible);
-  };
-
-  /** 字幕面板：语言切换 */
-  const onSubtitleLangChange = (lang: string): void => {
-    lifecycle.emit?.("subtitleLangChange", lang);
-  };
-
-  /** 字幕面板：样式项变化（只带变化字段） */
-  const onSubtitleStyleChange = (patch: SubtitleStylePatch): void => {
-    lifecycle.emit?.("subtitleStyleChange", patch);
-  };
-
-  /** 字幕面板：双语开关 */
-  const onBilingualChange = (enabled: boolean): void => {
-    lifecycle.emit?.("bilingualChange", enabled);
-  };
-
   /**
    * 创建选集面板节点
    *
@@ -428,7 +386,7 @@ export const RightControls = defineComponent<
   /**
    * 全屏悬停事件处理函数
    */
-  const mouseFullscreenLeave = (): void => {};
+  const mouseFullscreenLeave = (): void => { };
 
   /**
    * 网页全屏悬悬停事件处理函数
@@ -534,43 +492,8 @@ export const RightControls = defineComponent<
   // 底部右侧按钮渲染器映射表
   // ============================================
 
-  /** Hi-Res 点击：切换激活态 */
-  const onClickHiRes = (): void => {
-    hiResActiveSignal.value = !hiResActiveSignal.value;
-    lifecycle.emit?.("hiResChange", { active: hiResActiveSignal.value });
-  };
-
   /** 按钮类型到渲染函数的映射表，每个键对应一种控制按钮的渲染逻辑 */
   const bottomRightRenderers: Record<string, () => VNode | null> = {
-    /** 渲染 Hi-Res 无损音质按钮 */
-    flac: () => {
-      if (props.hiRes === false) return null;
-      return h(
-        "div",
-        {
-          class: [
-            "nova-player-ctrl-btn nova-player-ctrl-flac",
-            { "state-active": hiResActiveSignal.value },
-          ],
-          role: "button",
-          "aria-label": t(
-            hiResActiveSignal.value
-              ? "player.ui.tooltip.hires.disable"
-              : "player.ui.tooltip.hires.enable",
-          ),
-          onClick: onClickHiRes,
-        },
-        renderIconArea("flac", () =>
-          h(
-            "div",
-            {
-              class: "nova-player-ctrl-btn-icon",
-            },
-            h(HiRes),
-          ),
-        ),
-      );
-    },
     /** 渲染画质选择菜单（visible 经响应式 prop 传入，display 由其根节点单一来源管理） */
     quality: () => {
       return h(QualityMenu, {
@@ -587,45 +510,6 @@ export const RightControls = defineComponent<
     },
     /** 渲染播放速率选择菜单 */
     playbackrate: () => h(PlaybackRateMenu, { rate, rates, onRateChange }),
-    /** 渲染字幕设置面板（开关 / 语言 / 字号颜色位置等 / 双语） */
-    subtitle: () => {
-      /** 字幕样式初值（面板内部会按用户操作命令式更新） */
-      const subtitleStyle = {
-        fontSize: 0,
-        color: "#ffffff",
-        position: "bottom" as const,
-        offset: 0,
-        strokeColor: "none",
-        strokeWidth: 0,
-        opacity: 0.87,
-        scale: false,
-        fade: false,
-      };
-      /** 宿主 props：插件只负责渲染视图，状态与事件仍由播放器接线 */
-      const menuProps = {
-        /** 插件安装标志读取器透传：未装 subtitle 插件时按钮整体隐藏 */
-        plugins: props.plugins,
-        visible: state?.get(PlayerStateKeyEnum.SUBTITLE_VISIBLE) ?? false,
-        lang: state?.get(PlayerStateKeyEnum.SUBTITLE_LANG) ?? "",
-        // 语言列表：播放器暂无对应运行时状态键；由使用方通过配置提供，缺省为空数组
-        languages:
-          configStore?.getPath<
-            { lang: string; label: string; isDefault?: boolean }[]
-          >("subtitle.list") ?? [],
-        style: subtitleStyle,
-        onSubtitleToggle,
-        onSubtitleLangChange,
-        onSubtitleStyleChange,
-        onBilingualChange,
-      };
-      // 字幕插件接管 controls.right 的 subtitle 控件位；未装插件时渲染内置实现
-      const contribution = player?.getPluginUiContribution?.(
-        "controls.right",
-        "subtitle",
-      );
-      if (contribution) return contribution.render(menuProps);
-      return h(SubtitleMenu, menuProps);
-    },
     /** 渲染音量滑块组件（hover 展开 / 拖拽调量 / 静音切换） */
     volume: () => h(VolumeSlider, { onVolumeChange, onMuteToggle }),
     /** 渲染设置菜单（visible 经响应式 prop 传入，display 由其根节点单一来源管理） */
@@ -803,18 +687,21 @@ export const RightControls = defineComponent<
     props.scene === "embedded"
       ? ["quality", "playbackrate", "volume", "full"]
       : [
-          "flac",
-          "quality",
-          "eplist",
-          "playbackrate",
-          "subtitle",
-          "volume",
-          "setting",
-          "pip",
-          "wide",
-          "web",
-          "full",
-        ];
+        "flac",
+        "quality",
+        "eplist",
+        "playbackrate",
+        // 此位是通用替换插槽锚点：任何插件声明 replace 为该 key 时，
+        // replaceSlotMap 在渲染期于此产出插件 VNode（SSR 可直出）；
+        // 无插件接管时才回退到原生按钮。核心不假设是哪一类插件。
+        "subtitle",
+        "volume",
+        "setting",
+        "pip",
+        "wide",
+        "web",
+        "full",
+      ];
 
   // ============================================
   // 生命周期钩子
@@ -833,12 +720,10 @@ export const RightControls = defineComponent<
     rightEndSlotCleanup = null;
     const rightRoot = rightRootRef.value;
     if (!rightRoot || !player || !state) return;
-    const slots = player.props.ui?.slots;
-    const definitions = player.getSlotDefinitions();
+    const slots = player.getEffectiveSlots?.() ?? player.props.ui?.slots;
     const ctx = { player, state };
     rightStartSlotCleanup = mountRegionSlots(
       slots,
-      definitions,
       "controls.right.start",
       rightRoot,
       ctx,
@@ -846,7 +731,6 @@ export const RightControls = defineComponent<
     );
     rightEndSlotCleanup = mountRegionSlots(
       slots,
-      definitions,
       "controls.right.end",
       rightRoot,
       ctx,
@@ -982,8 +866,17 @@ export const RightControls = defineComponent<
    * 由下方渲染循环在该位置直接渲染插槽 VNode（无 host、无 wrapper、无注释占位）。
    */
   const replaceSlotMap = new Map<string, { slot: SlotEntry }>();
-  for (const slot of player?.props.ui?.slots ?? []) {
-    if (slot.replace && (slot.replacePanel ?? "custom") !== "native") replaceSlotMap.set(slot.replace, { slot });
+  const effectiveSlots =
+    player?.getEffectiveSlots?.() ?? player?.props.ui?.slots ?? [];
+  for (const slot of effectiveSlots) {
+    // 整钮替换只消费 custom；native 由各按钮内部的 replaceResolver 处理
+    if (
+      slot.replace &&
+      (slot.replacePanel ?? "custom") !== "native" &&
+      !replaceSlotMap.has(slot.replace)
+    ) {
+      replaceSlotMap.set(slot.replace, { slot });
+    }
   }
   const slotCtx = player ? { player, state: player.state } : null;
 
@@ -993,14 +886,10 @@ export const RightControls = defineComponent<
     ...bottomRightOrder
       .filter((key) => !isHiddenByConfig(key))
       .map((key) => {
-        /** 替换项：按原顺序直接渲染插槽 VNode */
+        /** 替换项：整钮由插槽内容接管，原生按钮不渲染 */
         const replaced = replaceSlotMap.get(key);
         if (replaced) {
-          const content = resolveSlotEntryContent(replaced.slot, slotCtx);
-          if (!content || typeof content === "string") return null;
-          if ((content as { nodeType?: unknown }).nodeType) return null;
-          if ((content as { mount?: unknown }).mount) return null;
-          return content as VNode;
+          return resolveReplaceVNode(replaced.slot, slotCtx);
         }
         const renderer = bottomRightRenderers[key];
         if (!renderer) return null;

@@ -13,7 +13,10 @@ import {
   type HotkeyRegistration,
   type HotkeyRegistry,
 } from "../core/hotkeyRegistry";
-import type { HotkeyConfig } from "../core/hotkeys";
+import {
+  bindingToMatcher,
+  type HotkeyConfig,
+} from "../core/hotkeys";
 import {
   createUiRegistry,
   type UiMenuRegistration,
@@ -31,7 +34,15 @@ import { PlayerStateKeyEnum, PlayerStateMap, StateContext, ConfigContext, defaul
 import { createConfigStore, ConfigStoreContext } from "../store/configStore";
 import type { ConfigStore } from "../store/configStore";
 import type { PlayerPlaylistItem } from "../store/runtimeState";
-import { PlayerContext, type PluginSlotDefinition, type PluginSlotId, type SlotMount } from "../types/slots";
+import {
+  PlayerContext,
+  resolveEffectiveSlots,
+  type PluginSlotDefinition,
+  type PluginSlotId,
+  type PluginSlotItem,
+  type SlotEntry,
+  type SlotMount,
+} from "../types/slots";
 import { PluginManager } from "../core/pluginManager";
 import { teardownComponentTree } from "../core/componentUnmount";
 import { createPlayerStore } from "../store";
@@ -43,18 +54,26 @@ import type { Locale } from "@lumina/framework/i18n";
 import { Signal } from '@lumina/framework/core/signalsCore';
 import { EventEmitter, fullscreen, pip, clamp } from "../utils";
 import type { DanmakuItem } from "../types/danmaku";
-import { PlayerDocker } from "../components/PlayerDocker";
 import type { PlayerPluginFlags } from "../components/PlayerDocker";
+import { getPlayerDocker } from "../core/playerDocker";
 import { StreamMiddleware, PlayerMode } from "../utils/media/streamMiddleware";
 import { detectManifestProtocol } from "../utils/media/manifestProtocol";
 import { StreamFormatEnum } from "../types/streamPlugin";
-import type { StreamPlugin, QualityLevel as StreamQualityLevel, MediaManifestSource } from "../types/streamPlugin";
+import type { StreamPlugin, QualityLevel as StreamQualityLevel, MediaManifestSource, StreamStats } from "../types/streamPlugin";
 import defaultConfig from "../config/defaultConfig";
 import { mergePlayerConfig } from "../config/mergeConfig";
 import { normalizeConfig } from "../config/normalizeConfig";
 import { configureStorage, getStorage, removeStorage, setStorage } from "../utils/storage";
 import { BrowserCapabilityDetector } from "../utils/browserCapabilityDetector";
 import type { BrowserCapabilityResult } from "../utils/browserCapabilityDetector";
+import type {
+  MediaRect,
+  MediaSurface,
+  NativeMediaBridge,
+  NativeQualityLevel,
+  PlaybackStatsSnapshot,
+} from "../types/mediaSurface";
+import { createNativeMediaSurface, createVideoMediaSurface } from "../utils/mediaSurface";
 
 /**
  * 类型守卫：判断插件是否为流媒体插件
@@ -76,6 +95,43 @@ function isStreamPlugin(plugin: Plugin): plugin is Plugin & StreamPlugin {
 }
 
 const logger = createLogger("VideoPlayer");
+
+/** SSR/非 DOM 环境下 HTMLVideoElement 可能不存在，instanceof 前必须先判全局构造器 */
+function isHTMLVideoElement(el: unknown): el is HTMLVideoElement {
+  return (
+    typeof HTMLVideoElement !== "undefined" && el instanceof HTMLVideoElement
+  );
+}
+
+/**
+ * 在清单对象里找第一个 http(s) 地址并返回主机名
+ * （媒体清单结构不固定，递归到有限深度即可命中音视频 URL）
+ */
+function findFirstUrlHost(value: unknown, depth = 0): string {
+  if (depth > 6) return "";
+  if (typeof value === "string") {
+    if (!/^https?:\/\//i.test(value)) return "";
+    try {
+      return new URL(value).hostname;
+    } catch {
+      return "";
+    }
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const host = findFirstUrlHost(item, depth + 1);
+      if (host) return host;
+    }
+    return "";
+  }
+  if (value !== null && typeof value === "object") {
+    for (const item of Object.values(value as Record<string, unknown>)) {
+      const host = findFirstUrlHost(item, depth + 1);
+      if (host) return host;
+    }
+  }
+  return "";
+}
 
 /**
  * 判断错误是否为浏览器自动播放策略拦截（NotAllowedError）
@@ -274,8 +330,8 @@ export class VideoPlayer
     return this.endingPluginMount;
   }
 
-  /** 插件声明的插槽（按声明顺序；挂载时由播放器按 region 统一排序） */
-  private slotDefinitions: PluginSlotDefinition[] = [];
+  /** 运行时通过 defineSlot 注册的插件插槽项 */
+  private runtimeSlotItems: PluginSlotItem[] = [];
 
   /** 区域插槽刷新回调集合（组件挂载时注册，defineSlot / undefineSlot 后统一重挂） */
   private slotRefreshCallbacks = new Set<() => void>();
@@ -283,30 +339,82 @@ export class VideoPlayer
   /**
    * 声明插件插槽
    *
-   * 插件在 install 中调用：声明插槽 id、所属区域、排序与默认内容，
-   * 播放器只负责挂载规则，插槽语义与内容由插件自己管理。
+   * 新代码直接使用 `PluginSlotItem`；旧版 `{ id, region, content }`
+   * 会自动归一化为 `slot`。播放器只负责挂载规则，插槽语义与内容由插件管理。
    *
-   * @param definition - 插件插槽定义
+   * @param definition - 插件插槽项或旧版定义
    * @returns 回收函数（插件 uninstall 时调用即撤销声明）
    */
-  defineSlot(definition: PluginSlotDefinition): () => void {
-    this.slotDefinitions = [
-      ...this.slotDefinitions.filter((item) => item.id !== definition.id),
-      definition,
+  defineSlot(definition: PluginSlotItem | PluginSlotDefinition): () => void {
+    const item: PluginSlotItem =
+      "slot" in definition
+        ? { ...definition }
+        : {
+            id: definition.id,
+            slot: definition.region,
+            order: definition.order,
+            content: definition.content,
+            plugin: definition.plugin,
+          };
+    this.runtimeSlotItems = [
+      ...this.runtimeSlotItems.filter((entry) => entry.id !== item.id),
+      item,
     ];
     this.refreshSlots();
-    return (): void => this.undefineSlot(definition.id);
+    return (): void => this.undefineSlot(item.id);
   }
 
   /** 撤销插件插槽声明 */
   undefineSlot(id: PluginSlotId): void {
-    this.slotDefinitions = this.slotDefinitions.filter((item) => item.id !== id);
+    this.runtimeSlotItems = this.runtimeSlotItems.filter(
+      (item) => item.id !== id,
+    );
     this.refreshSlots();
   }
 
-  /** 读取全部插件插槽定义 */
+  /** 读取旧版插件插槽定义（仅运行时 defineSlot 注册且挂载区域为内置区域） */
   getSlotDefinitions(): readonly PluginSlotDefinition[] {
-    return this.slotDefinitions;
+    const regions = new Set<string>([
+      "video.overlay",
+      "controls.left.end",
+      "controls.center",
+      "controls.sendbar",
+      "controls.right.start",
+      "controls.right.end",
+      "top.start",
+      "top.end",
+    ]);
+    return this.runtimeSlotItems
+      .filter((item) => regions.has(item.slot))
+      .map((item) => ({
+        id: item.id,
+        region: item.slot as PluginSlotDefinition["region"],
+        order: item.order,
+        content: item.content,
+        plugin: item.plugin,
+      }));
+  }
+
+  /**
+   * 当前有效插槽：开发者 `ui.slots` + 插件声明 slots + 运行时 defineSlot
+   *
+   * 读取时访问 `pluginRegistryVersion` 建立响应式依赖；插件运行期装卸后
+   * 控制栏 / 区域插槽会自动重新解析。开发者以 `slot: pluginItem.id`
+   * 命中插件项时，插件默认内容被抑制。
+   */
+  getEffectiveSlots(): readonly SlotEntry[] {
+    this.pluginRegistryVersion.value;
+    const pluginItems: PluginSlotItem[] = [];
+    for (const plugin of this.registeredPlugins) {
+      for (const item of plugin.slots ?? []) {
+        pluginItems.push({ ...item, plugin: plugin.name });
+      }
+    }
+    return resolveEffectiveSlots(
+      pluginItems,
+      this.props.ui?.slots,
+      this.runtimeSlotItems,
+    );
   }
 
   /**
@@ -384,6 +492,33 @@ export class VideoPlayer
   /** 当前画面比例（"0:0" 自适应 | "4:3" | "16:9"） */
   private aspectRatio = "0:0";
 
+  /** 原生播放后端桥接（宿主注入；存在时启用原生媒体分支） */
+  private nativeBridge: NativeMediaBridge | null = null;
+
+  /**
+   * 原生模式当前是否处于「自动清晰度」
+   *
+   * 原生侧的自动选档由 -1 命令触发；C API 无 ABR 管理器，选中后不再
+   * 回调自动态，故用本标记区分「自动」与「手动指定具体档位」，
+   * 保证清晰度面板的自动项激活态与重复点选去重正确。
+   */
+  private nativeAutoSelection = true;
+
+  /** 原生媒体时钟（桥接事件锚点 + 墙钟外推，供插件统一消费） */
+  private nativeSurface: MediaSurface | null = null;
+
+  /** HTML5 媒体面（统一 media 消费入口，HTML5 分支创建） */
+  private htmlSurface: MediaSurface | null = null;
+
+  /** 原生桥接事件退订集合（销毁时统一清理） */
+  private nativeUnsubscribers: Array<() => void> = [];
+
+  /** 原生画面 rect 上报的尺寸观察器（容器尺寸变化时重报给宿主） */
+  private nativeRectObserver: ResizeObserver | null = null;
+
+  /** rect 上报的帧合并句柄：同一帧内的多次尺寸变化只下发一条命令 */
+  private nativeRectFrame: number | null = null;
+
   /** 片头 / 片尾跳过断点（progress.skipPoints，外部数据源提供） */
   private skipPoints: ProgressSkipPoints | null = null;
 
@@ -407,6 +542,9 @@ export class VideoPlayer
 
   /** fullscreenchange 事件处理函数引用（用于清理） */
   private fullscreenChangeHandler: (() => void) | null = null;
+
+  /** 宿主全屏状态订阅退订函数（Electron / 客户端壳） */
+  private fullscreenHostOff: (() => void) | null = null;
 
   /** 状态管理器（唯一运行时状态源） */
   state: TypedStateManager<PlayerStateMap>;
@@ -495,9 +633,6 @@ export class VideoPlayer
 
   /** 清晰度切换成功信号（STREAM_QUALITY_CHANGE）的订阅取消函数 */
   private unsubscribeStreamQuality: (() => void) | null = null;
-
-  /** 字幕轨道列表变化（SUBTITLE_TRACKS_CHANGE）的订阅取消函数 */
-  private unsubscribeSubtitleTracks: (() => void) | null = null;
 
   /** 流媒体致命错误（STREAM_ERROR）的订阅取消函数 */
   private unsubscribeStreamError: (() => void) | null = null;
@@ -673,31 +808,6 @@ export class VideoPlayer
         ? persistentState.settings.skipIntroOutro
         : (playback.skipIntroOutro ?? persistentState.settings.skipIntroOutro),
     };
-
-    /**
-     * 字幕样式持久化优先合并：恢复的 patch 并入 subtitle 配置的 style
-     * 字段——字幕菜单初值快照（props.style）与字幕插件共享同一来源，
-     * 刷新后菜单直接显示上次设置
-     */
-    if (persisted) {
-      const persistedStyle = persistentState.subtitleStyle;
-      if (Object.keys(persistedStyle).length > 0) {
-        const subtitle = this.props.subtitle ?? {};
-        const mergedStyle = {
-          ...(subtitle.style ?? {}),
-          ...persistedStyle,
-        };
-        // 旧版本 bottomOffset 基准过大（60px，控制栏抬升改由 CSS 负责），
-        // 收敛到 20px 内，避免恢复后字幕明显偏高
-        if (
-          typeof mergedStyle.bottomOffset === "number" &&
-          mergedStyle.bottomOffset > 20
-        ) {
-          mergedStyle.bottomOffset = 12;
-        }
-        this.props.subtitle = { ...subtitle, style: mergedStyle };
-      }
-    }
 
     /**
      * 初始化运行时状态管理器（状态路径与 PlayerStateKeyEnum 一致）
@@ -885,12 +995,6 @@ export class VideoPlayer
     this.unsubscribeStreamQuality = this.events.on(
       PlayerEventEnum.STREAM_QUALITY_CHANGE,
       (payload) => this.handleStreamQualityChange(payload),
-    );
-
-    /** 监听字幕插件上报的轨道列表变化（文件轨/服务端轨/本地识别轨统一注册表） */
-    this.unsubscribeSubtitleTracks = this.events.on(
-      PlayerEventEnum.SUBTITLE_TRACKS_CHANGE,
-      (payload) => this.handleSubtitleTracksChange(payload),
     );
 
     /** 监听流媒体插件上报的致命错误（HLS/FLV/DASH fatal），统一收敛到错误面板 */
@@ -1257,7 +1361,11 @@ export class VideoPlayer
     } | null>(key, null);
     if (!saved || saved.src !== this.props.src) return;
     if (saved.time > 5 && saved.time < duration - 10) {
-      if (this.videoEl) this.videoEl.currentTime = saved.time;
+      if (this.nativeBridge) {
+        this.nativeSeekSilently(saved.time);
+      } else if (this.videoEl) {
+        this.videoEl.currentTime = saved.time;
+      }
       this.state.set(PlayerStateKeyEnum.CURRENT_TIME, saved.time);
       this.events.emit(PlayerEventEnum.RESTORE_PROGRESS, { time: saved.time });
     }
@@ -1367,7 +1475,7 @@ export class VideoPlayer
    * @returns 虚拟节点
    */
   render(): VNode {
-    return h(PlayerDocker, {
+    return h(getPlayerDocker(), {
       player: this,
       src: this.getCurrentSourceUrl(),
       // ui.title 是视频标题；播放器名称走播放器 API 顶层 playerName（缺省时 Docker 用“嗨哩播放器”）
@@ -1393,11 +1501,6 @@ export class VideoPlayer
        * signal.value 自动建立依赖
        */
       plugins: (): PlayerPluginFlags => this.pluginFlags.value,
-      /** 音效插件 API：右键音效调节面板使用（未装插件返回 null） */
-      getAudioEffect: () =>
-        (this.getPluginAPI("audioEffect") as unknown as
-          import("../components/AudioPanel").AudioPanelApi | undefined) ??
-        null,
       /** 缓冲速度数据源（字节/秒）：流媒体插件统计优先，原生由 PlayerDocker 回退采样 */
       getStreamDownloadSpeed: () => this.getStreamDownloadSpeed(),
       /**
@@ -1406,6 +1509,13 @@ export class VideoPlayer
        */
       getNativeStreamPlayer: () =>
         this.streamMiddleware?.getActivePlugin()?.getNativePlayer?.() ?? null,
+      /**
+       * 原生后端标志：PlayerDocker 据此以 .nova-player-native-layer 占位，
+       * 不再创建 `<video>`（画面由宿主原生子窗口渲染）
+       */
+      nativeMode: this.props.native !== undefined && this.props.native !== null,
+      /** 播放统计快照（信息面板动态行 + 曲线图数据源） */
+      getPlaybackStats: () => this.getPlaybackStats(),
       /**
        * 预览图提供者（progress.previewProvider 配置注入）
        * 进度条悬停时由 ProgressBar 按时间调用，数据获取逻辑完全由外部实现
@@ -1442,103 +1552,6 @@ export class VideoPlayer
       /** 选集面板点击某一集：按列表下标切集（UI → 播放列表） */
       onEplistChange: (index: number) => {
         void this.switchTo(index);
-      },
-      // 字幕设置面板：开关 / 语言 / 样式 / 双语 —— 落到播放器真实 API
-      onSubtitleToggle: (visible: boolean) => {
-        this.setSubtitleVisible(visible);
-      },
-      onSubtitleLangChange: (lang: string) => {
-        this.setSubtitleLang(lang);
-      },
-      onSubtitleStyleChange: (patch: {
-        fontSize?: number;
-        color?: string;
-        position?: "top" | "bottom";
-        offset?: number;
-        strokeColor?: string;
-        strokeWidth?: number;
-        opacity?: number;
-        scale?: boolean;
-        fade?: boolean;
-      }) => {
-        // 样式项全部下发给字幕插件真实生效：
-        // - 字号：面板为比例档位（0.6-1.6），映射为绝对 px（基准 24）
-        // - 位置：position=档位（上/下），offset=-1/0/1 为水平 左/中/右
-        // - opacity=背景不透明度，scale=等比缩放（cqh），fade=淡入淡出
-        // getPluginAPI 的泛型受 Plugin 约束，这里取回实例后按所需能力做结构化断言
-        const api = this.getPluginAPI("subtitle") as
-          | {
-              setFontSize?: (size: number) => void;
-              setColor?: (color: string) => void;
-              setPosition?: (
-                position?: "top" | "bottom",
-                offset?: number,
-              ) => void;
-              setAlign?: (align: number) => void;
-              setStroke?: (color?: string, width?: number) => void;
-              setBackgroundOpacity?: (opacity: number) => void;
-              setScale?: (scale: boolean) => void;
-              setFade?: (fade: boolean) => void;
-            }
-          | undefined;
-        if (!api) return;
-        if (patch.fontSize !== undefined) {
-          api.setFontSize?.(Math.round(24 * patch.fontSize));
-        }
-        if (patch.color !== undefined && patch.strokeColor === undefined) {
-          api.setColor?.(patch.color);
-        }
-        // 位置档位（上/下）与水平对齐（左/中/右）分开发
-        if (patch.position !== undefined) {
-          api.setPosition?.(patch.position);
-        }
-        if (patch.offset !== undefined) {
-          api.setAlign?.(patch.offset);
-        }
-        if (
-          patch.strokeColor !== undefined ||
-          patch.strokeWidth !== undefined
-        ) {
-          api.setStroke?.(patch.strokeColor, patch.strokeWidth);
-        }
-        if (patch.opacity !== undefined) {
-          api.setBackgroundOpacity?.(patch.opacity);
-        }
-        if (patch.scale !== undefined) {
-          api.setScale?.(patch.scale);
-        }
-        if (patch.fade !== undefined) {
-          api.setFade?.(patch.fade);
-        }
-        // 持久化（语义化字段）：字号存换算后的 px，颜色/描边存字面量；
-        // 位置/开关类（opacity/scale/fade/align）为即时偏好不落库
-        const persistPatch: {
-          fontSize?: number;
-          primaryColor?: string;
-          outlineColor?: string;
-          outlineWidth?: number;
-        } = {};
-        if (patch.fontSize !== undefined) {
-          persistPatch.fontSize = Math.round(24 * patch.fontSize);
-        }
-        if (patch.color !== undefined) {
-          persistPatch.primaryColor = patch.color;
-        }
-        if (patch.strokeColor !== undefined) {
-          persistPatch.outlineColor = patch.strokeColor;
-        }
-        if (patch.strokeWidth !== undefined) {
-          persistPatch.outlineWidth = patch.strokeWidth;
-        }
-        if (Object.keys(persistPatch).length > 0) {
-          this.store.updateSubtitleStyle(persistPatch);
-        }
-      },
-      onBilingualChange: (enabled: boolean) => {
-        // 双语字幕：转发到事件总线，由字幕插件自行处理（无对应能力时仅广播）
-        this.events.emit(PlayerEventEnum.SUBTITLE_SWITCH, {
-          lang: enabled ? "bilingual" : "",
-        });
       },
       onDanmakuToggle: () => {
         this.toggleDanmaku();
@@ -1591,6 +1604,18 @@ export class VideoPlayer
         this.videoWrapEl = elements.videoWrap;
         this.el = elements.container;
 
+        /**
+         * 媒体后端选择：宿主注入 native 桥接时走原生分支，
+         * 否则沿用 HTML5 `<video>` 分支。两条分支共用同一状态机与事件总线。
+         */
+        this.nativeBridge = this.props.native ?? null;
+        // 原生模式下 elements.video 是透明占位层（不是 HTMLVideoElement），
+        // 不能按媒体元素构造时钟，原生时钟由 setupNativeMedia 创建
+        this.htmlSurface =
+          this.nativeBridge === null && this.videoEl
+            ? createVideoMediaSurface(this.videoEl)
+            : null;
+
         if (this.containerEl) {
           playerInstanceMap.set(this.containerEl, this);
         }
@@ -1607,26 +1632,36 @@ export class VideoPlayer
           });
         }
 
-        // 创建流媒体中间件并注册插件
-        this.setupStreamMiddleware();
+        if (this.nativeBridge) {
+          /**
+           * 原生后端：流媒体中间件 / HTML5 事件绑定均不适用。
+           * 由桥接事件驱动同一套运行时状态与事件总线；
+           * 清晰度管线仍执行（写入空列表，保持 UI 契约一致）。
+           */
+          this.setupNativeMedia();
+          this.setupQualityPipeline();
+        } else {
+          // 创建流媒体中间件并注册插件
+          this.setupStreamMiddleware();
 
-        /**
-         * 起播前应用持久化编码偏好：流媒体插件实例创建/清单加载时
-         * 即按偏好起播选流（HLS videoPreference 起播 tier），
-         * 而非加载完成后回切
-         */
-        this.streamMiddleware?.setCodecPreference(
-          this.store.getPersistentState().codecPreferType,
-        );
+          /**
+           * 起播前应用持久化编码偏好：流媒体插件实例创建/清单加载时
+           * 即按偏好起播选流（HLS videoPreference 起播 tier），
+           * 而非加载完成后回切
+           */
+          this.streamMiddleware?.setCodecPreference(
+            this.store.getPersistentState().codecPreferType,
+          );
 
-        // 接通清晰度链路
-        this.setupQualityPipeline();
+          // 接通清晰度链路
+          this.setupQualityPipeline();
 
-        // 绑定视频事件
-        this.bindVideoEvents();
+          // 绑定视频事件
+          this.bindVideoEvents();
 
-        // 应用已合并的播放偏好到媒体元素（音量/静音/倍速，持久化优先合并的最终值）
-        this.applyPlaybackToMedia();
+          // 应用已合并的播放偏好到媒体元素（音量/静音/倍速，持久化优先合并的最终值）
+          this.applyPlaybackToMedia();
+        }
 
         // 应用容器阴影开关（ui.disableBoxShadow → state-disable-box-shadow 类名）
         this.applyBoxShadowDisabled(this.props.ui?.disableBoxShadow === true);
@@ -1643,7 +1678,7 @@ export class VideoPlayer
             this.setAspectRatio(saved.aspect);
           }
         }
-        if (this.videoEl) {
+        if (isHTMLVideoElement(this.videoEl)) {
           this.videoEl.loop = this.props.playback?.loop ?? false;
           if (this.props.playback?.mirror) {
             this.videoEl.style.transform = "scaleX(-1)";
@@ -1661,11 +1696,14 @@ export class VideoPlayer
             this.applyAspectRatio();
           });
           this.aspectResizeObserver.observe(this.videoAreaEl);
-          this.videoEl.addEventListener(
-            "loadedmetadata",
-            () => this.applyAspectRatio(),
-            { once: true },
-          );
+          // 原生尺寸来自桥接的 loadedmetadata（setupNativeMedia），占位层不会触发媒体事件
+          if (!this.nativeBridge) {
+            this.videoEl.addEventListener(
+              "loadedmetadata",
+              () => this.applyAspectRatio(),
+              { once: true },
+            );
+          }
         }
 
         // 触发 ready 事件（经总线桥接转发到 emitter）
@@ -1681,11 +1719,13 @@ export class VideoPlayer
           container: this.containerEl,
           video: this.videoEl,
           sendingArea: elements.sendingArea ?? undefined,
+          media: this.getMediaSurface() ?? undefined,
         });
         this.events.emit(PlayerEventEnum.MOUNTED, {
           container: this.containerEl,
           video: this.videoEl,
           sendingArea: elements.sendingArea ?? undefined,
+          media: this.getMediaSurface() ?? undefined,
         });
 
         /**
@@ -1704,84 +1744,10 @@ export class VideoPlayer
         }
 
         /**
-         * 恢复持久化字幕样式（构造期「持久化优先」合并已把最终值
-         * 写入 props.subtitle.style，此处落到字幕插件 API——语义化字段
-         * 与插件 setStyle/.setPosition 一一对应；插件在字幕层挂载完成
-         * 后统一 applyStyles，此处先写配置即可）
+         * 流媒体模式：通过中间件加载源
+         * 清单对象（sources 为空数组）也必须在此处完成首帧加载，
+         * 否则对象注入模式下首屏只会出现空壳 DOM。
          */
-        const persistedSubtitleStyle: Record<string, unknown> | undefined =
-          this.props.subtitle?.style;
-        if (
-          persistedSubtitleStyle &&
-          Object.keys(persistedSubtitleStyle).length > 0
-        ) {
-          const api = this.getPluginAPI("subtitle") as
-            | {
-                setStyle?: (style: {
-                  fontName?: string;
-                  fontSize?: number;
-                  primaryColor?: string;
-                  outlineColor?: string;
-                  outlineWidth?: number;
-                  bold?: boolean;
-                }) => void;
-                setPosition?: (
-                  position?: "top" | "bottom",
-                  offset?: number,
-                ) => void;
-              }
-            | undefined;
-          /** 类型守卫读取（style 为 Record<string, unknown>） */
-          const readString = (key: string): string | undefined => {
-            const value = persistedSubtitleStyle[key];
-            return typeof value === "string" ? value : undefined;
-          };
-          const readNumber = (key: string): number | undefined => {
-            const value = persistedSubtitleStyle[key];
-            return typeof value === "number" ? value : undefined;
-          };
-          const readBoolean = (key: string): boolean | undefined => {
-            const value = persistedSubtitleStyle[key];
-            return typeof value === "boolean" ? value : undefined;
-          };
-          const stylePatch: {
-            fontName?: string;
-            fontSize?: number;
-            primaryColor?: string;
-            outlineColor?: string;
-            outlineWidth?: number;
-            bold?: boolean;
-          } = {};
-          const fontName = readString("fontName");
-          if (fontName !== undefined) stylePatch.fontName = fontName;
-          const fontSize = readNumber("fontSize");
-          if (fontSize !== undefined) stylePatch.fontSize = fontSize;
-          const primaryColor = readString("primaryColor");
-          if (primaryColor !== undefined) {
-            stylePatch.primaryColor = primaryColor;
-          }
-          const outlineColor = readString("outlineColor");
-          if (outlineColor !== undefined) {
-            stylePatch.outlineColor = outlineColor;
-          }
-          const outlineWidth = readNumber("outlineWidth");
-          if (outlineWidth !== undefined) {
-            stylePatch.outlineWidth = outlineWidth;
-          }
-          const bold = readBoolean("bold");
-          if (bold !== undefined) stylePatch.bold = bold;
-          if (Object.keys(stylePatch).length > 0) {
-            api?.setStyle?.(stylePatch);
-          }
-          const bottomOffset = readNumber("bottomOffset");
-          if (bottomOffset !== undefined) {
-            api?.setPosition?.(undefined, bottomOffset);
-          }
-        }
-
-        // 流媒体模式：通过中间件加载源
-        // 清单对象（sources 为空数组）也必须在此处完成首帧加载，
-        // 否则对象注入模式下首屏只会出现空壳 DOM。
         if (
           this.streamMiddleware &&
           this.streamMiddleware.getMode() !== PlayerMode.NATIVE &&
@@ -2089,13 +2055,10 @@ export class VideoPlayer
     // 全屏变化监听（document 级原生事件）
     // ============================================
     this.fullscreenChangeHandler = (): void => {
-      const isFullscreen = !!document.fullscreenElement;
-      this.state.set(PlayerStateKeyEnum.IS_FULLSCREEN, isFullscreen);
-      this.store.setScreenMode(isFullscreen ? "fullscreen" : "normal");
-      this.events.emit(PlayerEventEnum.FULLSCREEN_CHANGE, { isFullscreen });
-      this.callbacks.fullscreenchange?.(isFullscreen);
+      this.applyFullscreenState(!!document.fullscreenElement);
     };
     document.addEventListener("fullscreenchange", this.fullscreenChangeHandler);
+    this.bindFullscreenHostTracking();
   }
 
   /**
@@ -2109,6 +2072,434 @@ export class VideoPlayer
     }
     this.videoListeners = [];
     this.videoEventsBound = false;
+  }
+
+  // ============================================
+  // 原生媒体后端（宿主注入 NativeMediaBridge）
+  // ============================================
+
+  /** 是否运行在原生媒体后端 */
+  isNativeMedia(): boolean {
+    return this.nativeBridge !== null;
+  }
+
+  /** 插件统一消费的媒体面：原生时钟优先，其次 HTML5 时钟 */
+  getMediaSurface(): MediaSurface | null {
+    return this.nativeSurface ?? this.htmlSurface;
+  }
+
+  /**
+   * 原生后端初始化
+   *
+   * 桥接事件与 HTML5 媒体事件语义对齐，复用同一套运行时状态机与事件总线；
+   * 同时把画面区域（宿主窗口内容坐标下的 CSS 像素）上报给宿主，
+   * 用于定位承载原生渲染的子窗口。
+   */
+  private setupNativeMedia(): void {
+    const bridge = this.nativeBridge;
+    if (!bridge) return;
+
+    const surface = createNativeMediaSurface(bridge, () =>
+      this.getNativeContentRect(),
+    );
+    this.nativeSurface = surface;
+    const clock = surface.clock;
+
+    // 原生模式下 `<video>` 退化为 DOM 锚点，画面由宿主图层渲染
+    this.getPlayerContainerEl()?.classList.add("state-native-media");
+
+    const on = (event: string, handler: (payload?: unknown) => void): void => {
+      this.nativeUnsubscribers.push(bridge.on(event, handler));
+    };
+
+    const onViewportChange = (): void => this.syncNativeRect();
+
+    // ── 加载生命周期 ──
+    on("loadstart", () => {
+      this.store.setLoading(true);
+      this.state.set(PlayerStateKeyEnum.IS_LOADING, true);
+      this.setState(PlayerState.LOADING);
+      this.armLoadGuard();
+      this.events.emit(PlayerEventEnum.LOAD_START);
+      this.callbacks.loadstart?.();
+    });
+
+    on("loadedmetadata", () => {
+      const duration = clock.getDuration() || 0;
+      const size = bridge.getVideoSize?.() ?? null;
+      this.store.setLoading(false);
+      this.clearLoadGuard();
+      this.store.setDuration(duration);
+      this.state.set(PlayerStateKeyEnum.IS_LOADING, false);
+      this.state.set(PlayerStateKeyEnum.DURATION, duration);
+      if (size?.width) {
+        this.state.set(PlayerStateKeyEnum.VIDEO_WIDTH, size.width);
+      }
+      if (size?.height) {
+        this.state.set(PlayerStateKeyEnum.VIDEO_HEIGHT, size.height);
+      }
+      this.setState(PlayerState.IDLE);
+      this.applyAspectRatio();
+      this.events.emit(PlayerEventEnum.LOADED_METADATA, { duration });
+      this.callbacks.loadedmetadata?.(duration);
+
+      // 换源：原生定位在元数据就绪后生效
+      const pending = this.pendingSeek;
+      if (pending && pending.token === this.loadToken) {
+        if (pending.time > 0) this.nativeSeekSilently(pending.time);
+        this.state.set(PlayerStateKeyEnum.CURRENT_TIME, pending.time);
+        if (pending.autoplay) void this.attemptAutoplay();
+      }
+      this.pendingSeek = null;
+
+      if (!(pending && pending.time > 0)) {
+        this.restoreSavedProgress(duration);
+      }
+
+      const pendingQuality = this.pendingQuality;
+      if (pendingQuality && pendingQuality.kind === "native") {
+        this.resolveQualitySwitch(pendingQuality.to, pendingQuality.label);
+      }
+
+      this.finishPendingLoad();
+    });
+
+    on("loadeddata", () => {
+      this.events.emit(PlayerEventEnum.LOADED_DATA);
+      this.callbacks.loadeddata?.();
+    });
+
+    on("canplay", () => {
+      this.store.setWaiting(false);
+      this.clearLoadGuards();
+      this.events.emit(PlayerEventEnum.CAN_PLAY);
+      this.callbacks.canplay?.();
+    });
+
+    on("canplaythrough", () => {
+      this.events.emit(PlayerEventEnum.CAN_PLAY_THROUGH);
+    });
+
+    on("durationchange", () => {
+      const duration = clock.getDuration() || 0;
+      this.store.setDuration(duration);
+      this.state.set(PlayerStateKeyEnum.DURATION, duration);
+      this.state.set(
+        PlayerStateKeyEnum.HIRES_AUDIO_AVAILABLE,
+        this.hasHiResAudio(),
+      );
+      this.events.emit(PlayerEventEnum.DURATION_CHANGE);
+      this.callbacks.durationchange?.(duration);
+    });
+
+    on("progress", (payload) => {
+      // 原生桥把 bufferedPositionUpdate 归一成 progress 事件：缓冲末端（秒）
+      const bufferedEnd = (
+        payload && typeof payload === "object"
+          ? payload as { time?: number }
+          : {}
+      ).time;
+      if (typeof bufferedEnd === "number" && bufferedEnd > 0) {
+        this.store.setBuffered(bufferedEnd);
+        this.state.set(PlayerStateKeyEnum.BUFFERED, bufferedEnd);
+      }
+      this.events.emit(PlayerEventEnum.PROGRESS);
+    });
+
+    on("suspend", () => {
+      this.events.emit(PlayerEventEnum.SUSPEND);
+      this.callbacks.suspend?.();
+    });
+
+    on("stalled", () => {
+      this.events.emit(PlayerEventEnum.STALLED);
+      this.callbacks.stalled?.();
+    });
+
+    on("abort", () => {
+      this.store.setLoading(false);
+      this.state.set(PlayerStateKeyEnum.IS_LOADING, false);
+      this.clearLoadGuards();
+      this.events.emit(PlayerEventEnum.ABORT);
+      this.callbacks.abort?.();
+    });
+
+    on("emptied", () => {
+      this.store.setEnded(false);
+      this.clearLoadGuards();
+      this.events.emit(PlayerEventEnum.EMPTIED);
+      this.callbacks.emptied?.();
+    });
+
+    on("error", (payload) => {
+      const info = (
+        payload && typeof payload === "object" ? payload : {}
+      ) as { code?: number | string; message?: string; error?: unknown };
+      this.clearLoadGuards();
+      this.store.setLoading(false);
+      this.store.setWaiting(false);
+      this.state.set(PlayerStateKeyEnum.IS_LOADING, false);
+      logger.error(`原生播放错误: ${info.message ?? "unknown"}`);
+      // 切档期间的原生错误视为本次切换失败，不直接进入错误面板
+      if (this.pendingQuality) {
+        this.failQualitySwitch(info.message ?? "清晰度切换失败");
+        return;
+      }
+      this.setState(PlayerState.ERROR);
+      this.events.emit(PlayerEventEnum.ERROR, {
+        error: info.error ?? payload ?? "NATIVE_ERROR",
+        code: info.code,
+        message: info.message ?? "原生播放错误",
+      });
+    });
+
+    // ── 播放状态 ──
+    on("play", () => {
+      this.store.setPlaying(true);
+      this.store.setEnded(false);
+      this.setState(PlayerState.PLAYING);
+      this.events.emit(PlayerEventEnum.PLAY);
+      this.callbacks.play?.();
+    });
+
+    on("playing", () => {
+      this.store.setWaiting(false);
+      this.store.setPlaying(true);
+      this.clearLoadGuards();
+      this.setState(PlayerState.PLAYING);
+      this.events.emit(PlayerEventEnum.PLAYING);
+      this.callbacks.playing?.();
+    });
+
+    on("pause", () => {
+      this.store.setPlaying(false);
+      this.clearBufferGuard();
+      this.setState(PlayerState.PAUSED);
+      this.events.emit(PlayerEventEnum.PAUSE);
+      this.callbacks.pause?.();
+    });
+
+    on("ended", () => {
+      this.store.setPlaying(false);
+      this.store.setEnded(true);
+      this.setState(PlayerState.ENDED);
+      this.events.emit(PlayerEventEnum.ENDED);
+      this.callbacks.ended?.();
+      this.clearSavedProgress();
+    });
+
+    // ── 进度与跳转 ──
+    on("timeupdate", () => {
+      const currentTime = clock.getCurrentTime();
+      const duration = clock.getDuration();
+      this.state.set(PlayerStateKeyEnum.CURRENT_TIME, currentTime);
+      this.maybeSkipIntroOutro(currentTime, duration);
+      this.saveProgressThrottled(currentTime, duration);
+      this.events.emit(PlayerEventEnum.TIME_UPDATE, { time: currentTime });
+      this.callbacks.timeupdate?.(currentTime, duration);
+    });
+
+    on("seeking", () => {
+      const currentTime = clock.getCurrentTime();
+      this.store.setWaiting(true);
+      this.events.emit(PlayerEventEnum.SEEKING, { currentTime });
+      this.callbacks.seeking?.(currentTime);
+    });
+
+    on("seeked", () => {
+      const currentTime = clock.getCurrentTime();
+      this.store.setWaiting(false);
+      this.clearBufferGuard();
+      this.state.set(PlayerStateKeyEnum.CURRENT_TIME, currentTime);
+      this.events.emit(PlayerEventEnum.SEEKED, { currentTime });
+      this.callbacks.seeked?.(currentTime);
+    });
+
+    // ── 音量与速率（原生侧发起的变化同样汇聚到这里）──
+    on("volumechange", (payload) => {
+      const info = (
+        payload && typeof payload === "object" ? payload : {}
+      ) as { volume?: number; muted?: boolean };
+      const volume =
+        typeof info.volume === "number"
+          ? info.volume
+          : (this.state.get(PlayerStateKeyEnum.VOLUME) ?? 1);
+      const muted =
+        typeof info.muted === "boolean"
+          ? info.muted
+          : (this.state.get(PlayerStateKeyEnum.MUTED) ?? false);
+      this.state.set(PlayerStateKeyEnum.VOLUME, volume);
+      this.state.set(PlayerStateKeyEnum.MUTED, muted);
+      this.store.setVolume(volume);
+      this.store.setMuted(muted);
+      this.events.emit(PlayerEventEnum.VOLUME_CHANGE, { volume, muted });
+      this.callbacks.volumechange?.(volume, muted);
+    });
+
+    on("ratechange", (payload) => {
+      const rate =
+        typeof payload === "number" && payload > 0
+          ? payload
+          : clock.getPlaybackRate();
+      this.state.set(PlayerStateKeyEnum.PLAYBACK_RATE, rate);
+      this.store.setPlaybackRate(rate);
+      this.events.emit(PlayerEventEnum.RATE_CHANGE, rate);
+      this.callbacks.ratechange?.(rate);
+    });
+
+    // ── 清晰度（媒体清单解析 / 当前流 / 切档结果）──
+    on("qualitieschange", (payload) => {
+      const data = (
+        payload && typeof payload === "object" ? payload : {}
+      ) as { qualities?: NativeQualityLevel[] };
+      this.writeAvailableQualities(data.qualities ?? []);
+    });
+
+    on("currentquality", (payload) => {
+      const data = (
+        payload && typeof payload === "object" ? payload : {}
+      ) as { quality?: string };
+      if (typeof data.quality !== "string" || !data.quality) return;
+      // 切换中的最终结果以 streamSwitch 为准，避免提前清掉 switching 态
+      if (this.pendingQuality) return;
+      this.state.set(PlayerStateKeyEnum.QUALITY_CURRENT, data.quality);
+      this.state.set(PlayerStateKeyEnum.QUALITY, data.quality);
+    });
+
+    on("qualityswitch", (payload) => {
+      const data = (
+        payload && typeof payload === "object" ? payload : {}
+      ) as {
+        quality?: string;
+        label?: string;
+        width?: number;
+        height?: number;
+        bitrate?: number;
+        codec?: string;
+      };
+      if (typeof data.quality !== "string" || !data.quality) return;
+      const level: StreamQualityLevel = {
+        id: data.quality,
+        label: data.label ?? data.quality,
+        width: data.width ?? 0,
+        height: data.height ?? 0,
+        bitrate: data.bitrate ?? 0,
+        codec: data.codec,
+      };
+      if (this.pendingQuality) {
+        this.resolveQualitySwitch(data.quality, data.label, level);
+        return;
+      }
+      this.state.set(PlayerStateKeyEnum.QUALITY_CURRENT, data.quality);
+      this.state.set(PlayerStateKeyEnum.QUALITY, data.quality);
+    });
+
+    on("waiting", () => {
+      this.store.setWaiting(true);
+      this.armBufferGuard();
+      this.events.emit(PlayerEventEnum.WAITING);
+      this.callbacks.waiting?.();
+    });
+
+    // ── 全屏变化监听（document 级原生事件，与 HTML5 分支一致）──
+    this.fullscreenChangeHandler = (): void => {
+      this.applyFullscreenState(!!document.fullscreenElement);
+      requestAnimationFrame(onViewportChange);
+    };
+    document.addEventListener("fullscreenchange", this.fullscreenChangeHandler);
+    this.bindFullscreenHostTracking();
+
+    // ── 初始播放参数（持久化优先合并后的最终值）──
+    const volume = this.state.get(PlayerStateKeyEnum.VOLUME);
+    if (typeof volume === "number") bridge.setVolume(clamp(volume, 0, 1));
+    const muted = this.state.get(PlayerStateKeyEnum.MUTED);
+    if (typeof muted === "boolean") bridge.setMuted(muted);
+    const rate = this.state.get(PlayerStateKeyEnum.PLAYBACK_RATE);
+    if (typeof rate === "number" && rate > 0) bridge.setPlaybackRate(rate);
+    bridge.setLoop?.(this.props.playback?.loop ?? false);
+
+    // ── 画面区域上报：尺寸 / 窗口 / 显示模式变化时重报 ──
+    if (this.videoAreaEl && typeof ResizeObserver !== "undefined") {
+      this.nativeRectObserver = new ResizeObserver(onViewportChange);
+      this.nativeRectObserver.observe(this.videoAreaEl);
+      if (this.videoWrapEl) this.nativeRectObserver.observe(this.videoWrapEl);
+    }
+    window.addEventListener("resize", onViewportChange);
+    this.nativeUnsubscribers.push(() =>
+      window.removeEventListener("resize", onViewportChange),
+    );
+    this.nativeUnsubscribers.push(
+      this.events.on(PlayerEventEnum.DISPLAY_MODE_CHANGE, () => {
+        requestAnimationFrame(onViewportChange);
+      }),
+    );
+    this.nativeUnsubscribers.push(
+      this.events.on(PlayerEventEnum.FULLSCREEN_CHANGE, () => {
+        requestAnimationFrame(onViewportChange);
+      }),
+    );
+    requestAnimationFrame(onViewportChange);
+  }
+
+  /**
+   * 原生画面区域（CSS px，相对宿主窗口内容区）
+   *
+   * 优先取 wrap（按画面比例收缩后的真实画面盒），退化到 video-area。
+   */
+  private getNativeContentRect(): MediaRect | null {
+    const target = this.videoWrapEl ?? this.videoAreaEl;
+    if (!target) return null;
+    const rect = target.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    return {
+      x: rect.left,
+      y: rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+  }
+
+  /** 把画面区域上报给宿主（null 表示隐藏原生画面） */
+  private syncNativeRect(): void {
+    const bridge = this.nativeBridge;
+    if (!bridge?.setVideoRect) return;
+    // 全屏切换 / 窗口缩放时 ResizeObserver 会成串回调：合并到下一帧，
+    // 避免原生侧在动画期间反复 ResizeBuffers
+    if (this.nativeRectFrame !== null) return;
+    if (typeof requestAnimationFrame === "undefined") {
+      bridge.setVideoRect(this.getNativeContentRect());
+      return;
+    }
+    this.nativeRectFrame = requestAnimationFrame(() => {
+      this.nativeRectFrame = null;
+      this.nativeBridge?.setVideoRect?.(this.getNativeContentRect());
+    });
+  }
+
+  /** 原生直连定位（不广播 seekStart/seekEnd，用于换源 / 进度记忆恢复） */
+  private nativeSeekSilently(time: number): void {
+    this.nativeBridge?.seek(time);
+    this.state.set(PlayerStateKeyEnum.CURRENT_TIME, time);
+  }
+
+  /** 释放原生后端资源（销毁时调用） */
+  private destroyNativeMedia(): void {
+    for (const unsubscribe of this.nativeUnsubscribers) {
+      unsubscribe();
+    }
+    this.nativeUnsubscribers = [];
+    this.nativeRectObserver?.disconnect();
+    this.nativeRectObserver = null;
+    if (this.nativeRectFrame !== null) {
+      cancelAnimationFrame(this.nativeRectFrame);
+      this.nativeRectFrame = null;
+    }
+    this.nativeSurface?.dispose?.();
+    this.nativeSurface = null;
+    this.htmlSurface = null;
+    this.getPlayerContainerEl()?.classList.remove("state-native-media");
+    this.nativeBridge?.destroy?.();
+    this.nativeBridge = null;
   }
 
   /** 获取当前视频源 URL */
@@ -2209,12 +2600,33 @@ export class VideoPlayer
     const backupSource = this.sources[this.currentBackupIndex];
     logger.info(`切换到备用源 ${this.currentBackupIndex}: ${backupSource.url}`);
 
-    const wasPlaying = this.videoEl ? !this.videoEl.paused : false;
-    const currentTime = this.videoEl ? this.videoEl.currentTime : 0;
+    const wasPlaying = this.nativeSurface
+      ? !this.nativeSurface.clock.isPaused()
+      : this.videoEl
+        ? !this.videoEl.paused
+        : false;
+    const currentTime = this.nativeSurface
+      ? this.nativeSurface.clock.getCurrentTime()
+      : this.videoEl
+        ? this.videoEl.currentTime
+        : 0;
 
     this.currentSourceIndex = this.currentBackupIndex;
 
-    if (this.videoEl) {
+    if (this.nativeBridge) {
+      if (this.nativeBridge.load) {
+        this.nativeBridge.load({
+          url: backupSource.url,
+          startTime: currentTime,
+          autoplay: wasPlaying,
+        });
+        this.pendingSeek = {
+          token: this.loadToken,
+          time: currentTime,
+          autoplay: wasPlaying,
+        };
+      }
+    } else if (this.videoEl) {
       this.videoEl.src = backupSource.url;
       this.videoEl.load();
       this.pendingSeek = {
@@ -2431,6 +2843,10 @@ export class VideoPlayer
     if (!this.registeredPlugins.some((item) => item.name === plugin.name)) {
       this.registeredPlugins.push(plugin);
       this.pluginRegistryVersion.value += 1;
+      // 静态贡献是纯数据，SSR 与水合首帧都需要；注册表本身不触碰 DOM
+      this.registerPluginContributions(plugin);
+      // 插件 slots 参与有效插槽；通知已挂载区域重新解析
+      this.refreshSlots();
     }
     /**
      * SSR 环境只同步安装标志（renderToString 依赖 pluginFlags 决定
@@ -2458,6 +2874,68 @@ export class VideoPlayer
   }
 
   /**
+   * 注册插件声明式快捷键与菜单
+   *
+   * 纯注册表操作，可在 SSR 阶段执行；卸载时由 removeByPlugin 统一回收。
+   */
+  private registerPluginContributions(plugin: Plugin): void {
+    for (const definition of plugin.hotkeys ?? []) {
+      const matcher =
+        definition.keyMatcher ??
+        (definition.binding
+          ? bindingToMatcher(definition.binding)
+          : null);
+      if (!matcher) {
+        logger.warn(
+          `Plugin "${plugin.name}" hotkey "${definition.id}" 缺少 binding / keyMatcher`,
+        );
+        continue;
+      }
+      this.hotkeyRegistry.register({
+        id: definition.id,
+        plugin: plugin.name,
+        name: definition.name ?? definition.nameKey ?? definition.id,
+        nameKey: definition.nameKey,
+        desc: definition.desc ?? definition.descKey ?? "",
+        descKey: definition.descKey,
+        keyMatcher: matcher,
+        priority: definition.priority,
+        when: definition.when,
+        allowRepeat: definition.allowRepeat,
+        preventDefault: definition.preventDefault,
+        action: (_ctx, state): void => {
+          definition.action({
+            player: this,
+            state: state ?? this.state,
+          });
+        },
+      });
+    }
+
+    for (const definition of plugin.menuItems ?? []) {
+      this.uiRegistry.registerMenu({
+        id: definition.id,
+        plugin: plugin.name,
+        position: definition.position,
+        order: definition.order,
+        label: definition.label,
+        labelKey: definition.labelKey,
+        dataAction: definition.dataAction,
+        separatorBefore: definition.separatorBefore,
+        visible: definition.visible,
+        onSelect: definition.onSelect
+          ? (): void => {
+              definition.onSelect?.({
+                player: this,
+                state: this.state,
+              });
+            }
+          : undefined,
+      });
+    }
+  }
+
+  /**
    * 动态注册插件（use 的语义化别名）
    *
    * 插件 UI 的显示/隐藏由 pluginFlags 响应式驱动，
@@ -2474,6 +2952,7 @@ export class VideoPlayer
       container: this.containerEl,
       video: this.videoEl,
       sendingArea: undefined,
+      media: this.getMediaSurface() ?? undefined,
     };
     this.events.emit("player:mounted", payload);
     this.events.emit(PlayerEventEnum.MOUNTED, payload);
@@ -2611,6 +3090,7 @@ export class VideoPlayer
     this.pluginRegistryVersion.value += 1;
     this.hotkeyRegistry.removeByPlugin(name);
     this.uiRegistry.removeByPlugin(name);
+    this.refreshSlots();
     this.syncPluginFlags(name, false);
   }
 
@@ -2833,6 +3313,16 @@ export class VideoPlayer
    * 播放视频
    */
   async play(): Promise<void> {
+    if (this.nativeBridge) {
+      try {
+        await this.nativeBridge.play();
+        this.applyPlayingState();
+      } catch (error) {
+        logger.error("播放失败:", error);
+        this.events.emit(PlayerEventEnum.ERROR, { error });
+      }
+      return;
+    }
     if (!this.videoEl) return;
     try {
       await this.videoEl.play();
@@ -2867,6 +3357,17 @@ export class VideoPlayer
    * 仅在 autoplay=true 且非用户手动触发时调用。
    */
   async attemptAutoplay(): Promise<void> {
+    if (this.nativeBridge) {
+      // 原生后端不受浏览器自动播放策略约束
+      try {
+        await this.nativeBridge.play();
+        this.applyPlayingState();
+      } catch (error) {
+        logger.error("自动播放失败:", error);
+        this.events.emit(PlayerEventEnum.ERROR, { error });
+      }
+      return;
+    }
     if (!this.videoEl) return;
     // 第一次：带声音播放
     try {
@@ -2897,8 +3398,13 @@ export class VideoPlayer
    * 暂停视频
    */
   pause(): void {
-    if (!this.videoEl) return;
-    this.videoEl.pause();
+    if (this.nativeBridge) {
+      this.nativeBridge.pause();
+    } else if (this.videoEl) {
+      this.videoEl.pause();
+    } else {
+      return;
+    }
     this.store.setPlaying(false);
     this.store.setPaused(true);
     this.setState(PlayerState.PAUSED);
@@ -2924,7 +3430,7 @@ export class VideoPlayer
    * @param time - 目标时间（秒）
    */
   seek(time: number): void {
-    if (!this.videoEl) return;
+    if (!this.nativeBridge && !this.videoEl) return;
     const duration = this.state.get(PlayerStateKeyEnum.DURATION);
     if (!duration || !isFinite(duration)) return;
 
@@ -2935,7 +3441,11 @@ export class VideoPlayer
       time: clampedTime,
       previousTime: prevTime,
     });
-    this.videoEl.currentTime = clampedTime;
+    if (this.nativeBridge) {
+      this.nativeBridge.seek(clampedTime);
+    } else {
+      this.videoEl!.currentTime = clampedTime;
+    }
     this.state.set(PlayerStateKeyEnum.CURRENT_TIME, clampedTime);
     this.events.emit(PlayerEventEnum.SEEK_END, {
       time: clampedTime,
@@ -2957,6 +3467,21 @@ export class VideoPlayer
    * 重新加载视频
    */
   reload(): void {
+    if (this.nativeBridge) {
+      this.state.set(PlayerStateKeyEnum.ERROR_CODE, 0);
+      this.state.set(PlayerStateKeyEnum.ERROR_MESSAGE, "");
+      this.store.setLoading(true);
+      this.store.setEnded(false);
+      const url = this.getCurrentSourceUrl();
+      if (this.nativeBridge.load && url) {
+        this.nativeBridge.load({
+          url,
+          startTime: this.state.get(PlayerStateKeyEnum.CURRENT_TIME) ?? 0,
+        });
+      }
+      this.setState(PlayerState.IDLE);
+      return;
+    }
     if (!this.videoEl) return;
     this.state.set(PlayerStateKeyEnum.ERROR_CODE, 0);
     this.state.set(PlayerStateKeyEnum.ERROR_MESSAGE, "");
@@ -2984,7 +3509,10 @@ export class VideoPlayer
     this.store.setVolume(clampedVolume);
     this.store.setMuted(isMuted);
 
-    if (this.videoEl) {
+    if (this.nativeBridge) {
+      this.nativeBridge.setVolume(clampedVolume);
+      this.nativeBridge.setMuted(isMuted);
+    } else if (this.videoEl) {
       this.videoEl.volume = clampedVolume;
       this.videoEl.muted = isMuted;
     }
@@ -3030,7 +3558,9 @@ export class VideoPlayer
     this.state.set(PlayerStateKeyEnum.MUTED, muted);
     this.store.setMuted(muted);
 
-    if (this.videoEl) {
+    if (this.nativeBridge) {
+      this.nativeBridge.setMuted(muted);
+    } else if (this.videoEl) {
       this.videoEl.muted = muted;
     }
 
@@ -3054,7 +3584,9 @@ export class VideoPlayer
     this.state.set(PlayerStateKeyEnum.PLAYBACK_RATE, rate);
     this.store.setPlaybackRate(rate);
 
-    if (this.videoEl) {
+    if (this.nativeBridge) {
+      this.nativeBridge.setPlaybackRate(rate);
+    } else if (this.videoEl) {
       this.videoEl.playbackRate = rate;
     }
 
@@ -3083,6 +3615,7 @@ export class VideoPlayer
     this.props.playback = { ...(this.props.playback ?? {}), loop };
     this.state.set(PlayerStateKeyEnum.LOOP, loop);
     this.store.updateSettingsFlags({ loop });
+    if (this.nativeBridge) this.nativeBridge.setLoop?.(loop);
     if (this.videoEl) this.videoEl.loop = loop;
   }
 
@@ -3104,51 +3637,85 @@ export class VideoPlayer
   // ============================================
 
   /**
-   * 切换全屏
+   * 全屏状态统一出口（状态、布局模式、事件与回调）
+   *
+   * 浏览器 Fullscreen API 事件与宿主（窗口全屏）通知都收敛到这里，
+   * 保证原生后端下 UI 状态与窗口实际状态一致。
    */
-  async toggleFullscreen(): Promise<void> {
-    const target = this.getPlayerContainerEl();
-    if (!target) return;
-    const wasFullscreen = fullscreen.isActive();
-    await fullscreen.toggle(target);
-    const isNowFullscreen = !wasFullscreen;
+  private applyFullscreenState(isFullscreen: boolean): void {
+    this.state.set(PlayerStateKeyEnum.IS_FULLSCREEN, isFullscreen);
+    this.store.setScreenMode(isFullscreen ? "fullscreen" : "normal");
+    this.events.emit(PlayerEventEnum.FULLSCREEN_CHANGE, { isFullscreen });
+    this.callbacks.fullscreenchange?.(isFullscreen);
+  }
 
-    this.store.setScreenMode(isNowFullscreen ? "fullscreen" : "normal");
-    this.state.set(PlayerStateKeyEnum.IS_FULLSCREEN, isNowFullscreen);
-    this.events.emit(PlayerEventEnum.FULLSCREEN_CHANGE, {
-      isFullscreen: isNowFullscreen,
+  /** 订阅宿主全屏状态变化（Esc 退出窗口全屏等外部路径） */
+  private bindFullscreenHostTracking(): void {
+    const host = this.props.fullscreenHost;
+    if (!host?.onChange || this.fullscreenHostOff) return;
+    this.fullscreenHostOff = host.onChange((active) => {
+      this.applyFullscreenState(active);
     });
+  }
+
+  /** 切换全屏 */
+  async toggleFullscreen(): Promise<void> {
+    const host = this.props.fullscreenHost;
+    const target = this.getPlayerContainerEl();
+    if (!host && !target) return;
+    const wasFullscreen = this.isFullscreen();
+
+    if (host) {
+      if (wasFullscreen) {
+        await host.exit();
+      } else {
+        await host.request();
+      }
+    } else if (target) {
+      await fullscreen.toggle(target);
+    }
+
+    this.applyFullscreenState(!wasFullscreen);
   }
 
   /**
    * 进入全屏
    */
   async enterFullscreen(): Promise<void> {
+    const host = this.props.fullscreenHost;
     const target = this.getPlayerContainerEl();
-    if (!target || fullscreen.isActive()) return;
-    await fullscreen.request(target);
-    this.state.set(PlayerStateKeyEnum.IS_FULLSCREEN, true);
-    this.store.setScreenMode("fullscreen");
-    this.events.emit(PlayerEventEnum.FULLSCREEN_CHANGE, { isFullscreen: true });
+    if (!host && !target) return;
+    if (host) {
+      if (host.isActive()) return;
+      await host.request();
+    } else if (target && !fullscreen.isActive()) {
+      await fullscreen.request(target);
+    }
+    this.applyFullscreenState(true);
   }
 
   /**
    * 退出全屏
    */
   async exitFullscreen(): Promise<void> {
+    const host = this.props.fullscreenHost;
+    if (host) {
+      if (!host.isActive()) return;
+      await host.exit();
+      this.applyFullscreenState(false);
+      return;
+    }
     if (!fullscreen.isActive()) return;
     await fullscreen.exit();
-    this.state.set(PlayerStateKeyEnum.IS_FULLSCREEN, false);
-    this.store.setScreenMode("normal");
-    this.events.emit(PlayerEventEnum.FULLSCREEN_CHANGE, {
-      isFullscreen: false,
-    });
+    this.applyFullscreenState(false);
   }
 
   /**
    * 是否全屏
    */
   isFullscreen(): boolean {
+    const host = this.props.fullscreenHost;
+    if (host) return host.isActive();
     return (
       this.state.get(PlayerStateKeyEnum.IS_FULLSCREEN) ?? fullscreen.isActive()
     );
@@ -3409,6 +3976,9 @@ export class VideoPlayer
     this.configStore.set(this.props);
     this.state.set(PlayerStateKeyEnum.MIRROR, mirror);
     this.store.updateSettingsFlags({ mirror });
+    // 原生后端：画面由原生子窗口绘制，DOM transform 对粘贴画面无效，
+    // 必须经桥接下发给原生进程（MirrorMode 命令）
+    this.nativeBridge?.setMirror?.(mirror);
     if (this.videoEl) {
       this.videoEl.style.transform = mirror ? "scaleX(-1)" : "";
     }
@@ -3548,6 +4118,8 @@ export class VideoPlayer
     const clear = (): void => {
       clearStyle(wrap, ["width", "height"]);
       clearStyle(video, "object-fit");
+      area.style.removeProperty("--nv-native-video-width");
+      area.style.removeProperty("--nv-native-video-height");
     };
 
     // 原始比例：只清除，不设置
@@ -3580,6 +4152,9 @@ export class VideoPlayer
     wrap.style.width = `${widthPct.toFixed(4)}%`;
     wrap.style.height = `${heightPct.toFixed(4)}%`;
     video.style.objectFit = "fill";
+    /* 原生后端：页面层按同一尺寸补黑色信箱边（wrap 区域保持透明） */
+    area.style.setProperty("--nv-native-video-width", `${widthPct.toFixed(4)}%`);
+    area.style.setProperty("--nv-native-video-height", `${heightPct.toFixed(4)}%`);
   }
 
   /**
@@ -3634,6 +4209,22 @@ export class VideoPlayer
   setQuality(quality: string): void {
     const from = this.getCurrentQuality();
     if (quality === from) return;
+
+    // 原生后端：通过桥接下发给原生进程（-1 = 按实测码率自动选档）
+    if (this.nativeBridge?.setQuality) {
+      const available = this.getQualities();
+      const isAuto = quality === "auto";
+      if (!isAuto && !available.some((item) => item.id === quality)) return;
+      this.nativeAutoSelection = isAuto;
+      this.beginQualitySwitch(
+        from,
+        quality,
+        this.qualityLabel(quality),
+        "native",
+      );
+      this.nativeBridge.setQuality(quality);
+      return;
+    }
 
     const isStream =
       !!this.streamMiddleware &&
@@ -3704,16 +4295,6 @@ export class VideoPlayer
 
   /** 流媒体当前是否处于自动档（由插件回调 isAuto 得到，用于清晰度能力判定） */
   private streamAutoQuality: boolean | null = null;
-
-  /**
-   * 插件上报字幕轨道列表变化：写入运行时状态（字幕面板数据源）
-   * payload 由字幕插件广播（SUBTITLE_TRACKS_CHANGE），tracks 为空表示回到纯配置语言模式
-   */
-  private handleSubtitleTracksChange(
-    payload: PlayerEventMap["subtitleTracksChange"],
-  ): void {
-    this.state.set(PlayerStateKeyEnum.SUBTITLE_TRACKS, payload.tracks);
-  }
 
   /**
    * 插件上报清晰度变化（HLS: LEVEL_SWITCHED / DASH: qualityChangeRendered）
@@ -3810,6 +4391,12 @@ export class VideoPlayer
       const current = this.streamMiddleware.getCurrentQuality();
       if (current) return current;
     }
+    if (this.nativeBridge) {
+      // 自动选档后原生只回报具体 streamIndex，用标记还原「自动」语义
+      if (this.nativeAutoSelection) return "auto";
+      const nativeCurrent = this.nativeBridge.getCurrentQuality?.();
+      if (nativeCurrent) return nativeCurrent;
+    }
     return (
       this.state.get(PlayerStateKeyEnum.QUALITY_CURRENT) ??
       this.state.get(PlayerStateKeyEnum.QUALITY) ??
@@ -3832,6 +4419,158 @@ export class VideoPlayer
   }
 
   /**
+   * 播放器类型展示名（统计面板用，不硬编码）
+   *
+   * 原生后端 → CicadaPlayer；流媒体按当前插件 → DashPlayer / HlsPlayer /
+   * FlvPlayer；其余走浏览器原生 video 解码 → HTML5。
+   */
+  getPlayerTypeName(): string {
+    if (this.nativeBridge) return "CicadaPlayer";
+    if (
+      this.streamMiddleware &&
+      this.streamMiddleware.getMode() === PlayerMode.STREAMING
+    ) {
+      switch (this.currentStreamFormat()) {
+        case StreamFormatEnum.DASH:
+          return "DashPlayer";
+        case StreamFormatEnum.HLS:
+          return "HlsPlayer";
+        case StreamFormatEnum.FLV:
+          return "FlvPlayer";
+        default:
+          return "HTML5";
+      }
+    }
+    return "HTML5";
+  }
+
+  /** 媒体 / 协议类型展示名（DASH / HLS / FLV / MP4） */
+  private getMediaTypeName(): string {
+    const format = this.currentStreamFormat();
+    switch (format) {
+      case StreamFormatEnum.DASH:
+        return "DASH";
+      case StreamFormatEnum.HLS:
+        return "HLS";
+      case StreamFormatEnum.FLV:
+        return "FLV";
+      default:
+        return "MP4";
+    }
+  }
+
+  /**
+   * 媒体 Host（统计面板展示）
+   *
+   * URL 源直接解析；对象 / JSON 清单源递归找第一个 http(s) 地址。
+   */
+  private getMediaHost(): string {
+    const url = this.getCurrentSourceUrl();
+    if (!url) return "";
+    const trimmed = url.trim();
+    if (trimmed.startsWith("{")) {
+      try {
+        const host = findFirstUrlHost(JSON.parse(trimmed));
+        return host;
+      } catch {
+        return "";
+      }
+    }
+    try {
+      return new URL(trimmed).hostname;
+    } catch {
+      return "";
+    }
+  }
+
+  /** 当前生效档位（id 精确匹配优先，自动档按画面高度就近匹配） */
+  private currentQualityLevel(): StreamQualityLevel | undefined {
+    const list = this.getQualities();
+    const id = this.getCurrentQuality();
+    const exact = list.find((item) => item.id === id);
+    if (exact) return exact;
+    if (id !== "auto") return undefined;
+    const height = (this.state.get(PlayerStateKeyEnum.VIDEO_HEIGHT) as number) || 0;
+    if (height > 0) {
+      return (
+        list.find((item) => item.height === height) ??
+        list.filter((item) => item.height <= height).sort(
+          (a, b) => b.height - a.height,
+        )[0]
+      );
+    }
+    return list[0];
+  }
+
+  /** Web 侧缓冲领先秒数（流媒体插件统计优先，回退 video.buffered） */
+  private webBufferAhead(stats: Partial<StreamStats> | null): number {
+    if (typeof stats?.bufferLength === "number" && stats.bufferLength > 0) {
+      return stats.bufferLength;
+    }
+    const video = this.videoEl;
+    if (!isHTMLVideoElement(video)) return 0;
+    const buffered = video.buffered;
+    if (buffered.length === 0) return 0;
+    return Math.max(0, buffered.end(buffered.length - 1) - video.currentTime);
+  }
+
+  /**
+   * 播放统计快照（信息面板动态行 + 三张曲线图统一数据源）
+   *
+   * 原生后端取桥接 1Hz 统计（fps / 实测下载码率 / 当前档位码率 / 缓冲）；
+   * Web 后端取流媒体插件统计与清晰度档位，缺失字段留 0 由面板回退采样。
+   */
+  getPlaybackStats(): PlaybackStatsSnapshot {
+    const width = (this.state.get(PlayerStateKeyEnum.VIDEO_WIDTH) as number) || 0;
+    const height = (this.state.get(PlayerStateKeyEnum.VIDEO_HEIGHT) as number) || 0;
+    const level = this.currentQualityLevel();
+
+    const nativeStats = this.nativeBridge?.getPlaybackStats?.();
+    if (nativeStats) {
+      return {
+        playerType: this.getPlayerTypeName(),
+        mediaType: this.getMediaTypeName(),
+        videoCodec: level?.codec ?? "",
+        audioCodec: "",
+        width: nativeStats.width || width,
+        height: nativeStats.height || height,
+        videoBitrate: nativeStats.videoBitrate,
+        audioBitrate: nativeStats.audioBitrate,
+        totalBitrate: nativeStats.totalBitrate,
+        fps: nativeStats.fps,
+        bufferAhead: nativeStats.bufferAhead,
+        downloadSpeed: nativeStats.downloadSpeed,
+        host: this.getMediaHost(),
+      };
+    }
+
+    const stats = this.streamMiddleware?.getStats() as
+      | Partial<StreamStats>
+      | null
+      | undefined;
+    const videoBitrate = stats?.videoBitrate || level?.bitrate || 0;
+    const audioBitrate = stats?.audioBitrate || 0;
+    const downloadBytes =
+      typeof stats?.downloadSpeed === "number" ? stats.downloadSpeed : 0;
+    return {
+      playerType: this.getPlayerTypeName(),
+      mediaType: this.getMediaTypeName(),
+      videoCodec: stats?.videoCodec || level?.codec || "",
+      audioCodec: stats?.audioCodec || "",
+      width: stats?.resolution?.width || width,
+      height: stats?.resolution?.height || height,
+      videoBitrate,
+      audioBitrate,
+      totalBitrate: videoBitrate + audioBitrate,
+      // Web 帧率由信息面板从 getVideoPlaybackQuality 差分采样
+      fps: 0,
+      bufferAhead: this.webBufferAhead(stats ?? null),
+      downloadSpeed: downloadBytes * 8,
+      host: this.getMediaHost(),
+    };
+  }
+
+  /**
    * 当前流是否包含 Hi-Res / 无损音频轨
    * 原生模式下无流媒体插件，恒为 false
    */
@@ -3848,8 +4587,25 @@ export class VideoPlayer
     return this.streamMiddleware?.setHiResAudio(enabled) ?? false;
   }
 
-  /** 原生 / MP4 多变体：由 sources 映射出清晰度列表 */
+  /**
+   * 原生 / MP4 多变体：原生后端优先取媒体清单解析出的档位，
+   * 无桥接档位（渐进式多源）时回退到 sources 映射
+   */
   private getNativeQualities(): StreamQualityLevel[] {
+    const bridgeQualities = this.nativeBridge?.getQualities?.() ?? [];
+    if (bridgeQualities.length > 0) {
+      return bridgeQualities.map(
+        (quality: NativeQualityLevel): StreamQualityLevel => ({
+          id: quality.id,
+          label: quality.label,
+          width: quality.width,
+          height: quality.height,
+          bitrate: quality.bitrate,
+          isAuto: quality.isAuto,
+          codec: quality.codec,
+        }),
+      );
+    }
     return this.sources.map((source, index) => ({
       id: String(index),
       label:
@@ -3862,8 +4618,8 @@ export class VideoPlayer
 
   /**
    * 清晰度能力类型
-   * - 原生单档 → 'none'；原生多变体 → 'static'
-   * - HLS/DASH → 'adaptive'；FLV → 'none'
+   * - 原生后端：跟随桥接上报（多档 → adaptive，单档 → static/none）
+   * - HLS/DASH → 'adaptive'；FLV → 'none'；MP4 → 'static'
    */
   getQualityMode(): QualityCapability {
     if (
@@ -3876,6 +4632,9 @@ export class VideoPlayer
         return this.streamAutoQuality === false ? "static" : "adaptive";
       }
       return "static";
+    }
+    if (this.nativeBridge) {
+      return this.nativeBridge.getQualityMode?.() ?? "none";
     }
     return this.sources.length > 1 ? "static" : "none";
   }
@@ -3983,6 +4742,7 @@ export class VideoPlayer
     this.processSources();
     this.currentSourceIndex = 0;
     this.currentBackupIndex = 0;
+    this.nativeAutoSelection = true;
 
     // 4. 记录待应用的起播时间（loadedmetadata 后生效）
     const startTime = options?.startTime ?? this.props.playback?.startTime ?? 0;
@@ -3998,7 +4758,15 @@ export class VideoPlayer
       !!this.streamMiddleware &&
       this.streamMiddleware.getMode() !== PlayerMode.NATIVE;
 
-    if (isStream) {
+    if (this.nativeBridge) {
+      // 原生后端：换源交给宿主（起播进度经 pendingSeek 在元数据后校正）
+      const target = this.resolveLoadTarget(source);
+      const url =
+        typeof target.url === "string" ? target.url : this.getCurrentSourceUrl();
+      if (this.nativeBridge.load && url) {
+        this.nativeBridge.load({ url, startTime, autoplay });
+      }
+    } else if (isStream) {
       const target = this.resolveLoadTarget(source);
       this.streamMiddleware!.load({
         url: target.url,
@@ -4352,23 +5120,28 @@ export class VideoPlayer
   }
 
   // ============================================
-  // 字幕
+  // 字幕（对外兼容门面）
   // ============================================
+  //
+  // 播放器核心不持有字幕业务状态，也不实现任何字幕逻辑：下面这些 API 仅向
+  // 事件总线投递「命令事件」，由字幕插件订阅后落地（写插件自管状态 + 应用
+  // 渲染 + 广播结果事件）。这样 demo / 文档里的公开签名保持不变，而字幕的
+  // 状态 owner 与生命周期始终在插件侧。未安装字幕插件时命令无订阅者，属
+  // 预期行为（无字幕能力时这些调用为空操作）。
 
-  /** 设置字幕可见性 */
+  /** 设置字幕可见性（命令：插件订阅 SUBTITLE_TOGGLE 后落地） */
   setSubtitleVisible(visible: boolean): void {
-    this.state.set(PlayerStateKeyEnum.SUBTITLE_VISIBLE, visible);
     this.events.emit(PlayerEventEnum.SUBTITLE_TOGGLE, { visible });
   }
 
-  /** 切换字幕显示，返回切换后的可见性 */
+  /** 切换字幕显示，返回切换后的可见性（读插件维护的状态镜像） */
   toggleSubtitle(): boolean {
     const next = !(this.state.get(PlayerStateKeyEnum.SUBTITLE_VISIBLE) ?? true);
     this.setSubtitleVisible(next);
     return next;
   }
 
-  /** 字幕是否可见 */
+  /** 字幕是否可见（读插件维护的状态镜像） */
   isSubtitleVisible(): boolean {
     return this.state.get(PlayerStateKeyEnum.SUBTITLE_VISIBLE) ?? true;
   }
@@ -4378,14 +5151,17 @@ export class VideoPlayer
     return this.isSubtitleVisible();
   }
 
-  /** 设置字幕语言 */
+  /** 设置字幕语言（命令：插件订阅 SUBTITLE_SWITCH 后切轨并回写语言状态） */
   setSubtitleLang(lang: string): void {
-    this.state.set(PlayerStateKeyEnum.SUBTITLE_LANG, lang);
-    this.events.emit(PlayerEventEnum.SUBTITLE_LANG_CHANGE, lang);
     this.events.emit(PlayerEventEnum.SUBTITLE_SWITCH, { lang });
   }
 
-  /** 设置字幕轨道列表 */
+  /**
+   * 设置字幕轨道列表（配置注入，非业务状态写入）
+   *
+   * 仅更新静态数据源配置并广播数量变化；真正的轨道注册表由字幕插件
+   * 维护并写入 SUBTITLE_TRACKS 状态，核心不参与。
+   */
   setSubtitleList(list: SubtitleConfig[]): void {
     const normalized = list ?? [];
     this.props.subtitle = { ...(this.props.subtitle ?? {}), list: normalized };
@@ -4663,12 +5439,13 @@ export class VideoPlayer
     this.unsubscribeQuality = null;
     this.unsubscribeStreamQuality?.();
     this.unsubscribeStreamQuality = null;
-    this.unsubscribeSubtitleTracks?.();
-    this.unsubscribeSubtitleTracks = null;
     this.unsubscribeStreamError?.();
     this.unsubscribeStreamError = null;
     // 释放加载/缓冲超时守卫定时器
     this.clearLoadGuards();
+
+    // 原生后端：退订桥接事件、停发 rect、销毁宿主播放器
+    this.destroyNativeMedia();
 
     // ── 6. 解绑根级监听并安全断开媒体 ──
     this.removeVideoListeners();
@@ -4676,7 +5453,8 @@ export class VideoPlayer
     // 媒体断开必须在流媒体插件销毁之后：先摘 src 会把 MediaSource 从 video 元素上摘除，
     // 此时若 dash.js 仍在轮询 buffer ranges 就会抛
     // 「SourceBuffer has been removed from the parent media source」。
-    if (this.videoEl) {
+    // 原生模式该节点是占位 div，没有媒体资源需要断开。
+    if (isHTMLVideoElement(this.videoEl)) {
       this.videoEl.pause();
       this.videoEl.removeAttribute("src");
       this.videoEl.load();
@@ -4690,6 +5468,11 @@ export class VideoPlayer
         this.fullscreenChangeHandler,
       );
       this.fullscreenChangeHandler = null;
+    }
+
+    if (this.fullscreenHostOff) {
+      this.fullscreenHostOff();
+      this.fullscreenHostOff = null;
     }
 
     // ── 7. 广播销毁事件 + 移除根节点 ──

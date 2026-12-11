@@ -1,0 +1,18 @@
+/**
+ * SvgIcon / LottieIcon 基础容器（原 player.scss .common-svg-icon）
+ * 业务样式仍可覆盖 .common-svg-icon / .lui-svg-icon / .lui-lottie-icon。
+ */
+.lui-svg-icon,
+.lui-lottie-icon,
+.common-svg-icon {
+  display: inline-flex;
+  height: 100%;
+  user-select: none;
+  width: 100%;
+
+  svg {
+    height: 100%;
+    transition: fill 0.15s ease-in-out;
+    width: 100%;
+  }
+}

@@ -1,0 +1,84 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+/**
+ * Tip 面板内浮层提示（lui-tip）
+ * 动画沿用控制栏 Tooltips 的写法：只对 transform / opacity 做 transition，
+ * left/top 由组件 signal 直接写 style，不参与过渡，避免位置抖动。
+ * 气泡固定深色视觉（与控制栏 tip 一致），不随主题变量翻转。
+ */
+.lui-tip {
+  .lui-tip-bubble {
+    position: fixed;
+    z-index: 12001; /* 略高于控制栏 tooltip(12000)，避免被面板内元素挡住 */
+    box-sizing: border-box;
+    max-width: 18em;
+    width: fit-content;
+    padding: 6px 9px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.88);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: normal;
+    word-break: break-word;
+    pointer-events: none; /* 气泡不吃鼠标，避免打断 hover 目标 */
+    user-select: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+
+    /* 隐藏态：透明 + 不可见 + 方向性位移；过渡只作用于这两项 */
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      transform 0.3s,
+      opacity 0.3s linear;
+
+    /* 上方气泡（默认）：从下方 5px 滑入归零，与控制栏 tip 同款 */
+    &.lui-tip-top {
+      transform: translate(0, 5px);
+
+      &::after {
+        bottom: -5px;
+        border-top: 5px solid rgba(0, 0, 0, 0.88);
+      }
+    }
+
+    /* 下方气泡（高级图标）：从上方 5px 滑入归零 */
+    &.lui-tip-bottom {
+      transform: translate(0, -5px);
+
+      &::after {
+        top: -5px;
+        border-bottom: 5px solid rgba(0, 0, 0, 0.88);
+      }
+    }
+
+    /* 显示态：位移归零 + 显现，触发 transition 动画 */
+    &.lui-tip-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(0, 0);
+    }
+
+    /* toast 语义：底色略深，与 tip 区分 */
+    &.lui-tip-toast {
+      background: rgba(0, 0, 0, 0.92);
+
+      &.lui-tip-top::after {
+        border-top-color: rgba(0, 0, 0, 0.92);
+      }
+    }
+
+    /* 尖角：水平位置由 --lui-tip-arrow-x 决定（组件按锚点中心计算并 clamp） */
+    &::after {
+      content: "";
+      position: absolute;
+      left: var(--lui-tip-arrow-x, 50%);
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+    }
+  }
+}

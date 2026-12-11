@@ -11,6 +11,7 @@ import { h, defineComponent, signal, For, t } from '@lumina/framework/core';
 import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
 import { HOTKEYS, type HotkeyConfig } from "../core/hotkeys";
 import type { HotkeyRegistry } from "../core/hotkeyRegistry";
+import { SvgIcon } from "@lumina/ui";
 
 /**
  * 快捷键项接口
@@ -252,7 +253,7 @@ export const HotkeyPanel = defineComponent<HotkeyPanelProps>(
         h(
           "span",
           { class: "nova-player-hotkey-panel-close", onClick: handleClose },
-          h("span", { class: "common-svg-icon" }, CloseIcon()),
+          h(SvgIcon, null, CloseIcon()),
         ),
       ),
       h(

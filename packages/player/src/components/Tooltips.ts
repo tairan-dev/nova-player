@@ -16,7 +16,7 @@
  * 命令式 API 契约不变；API 内部仅写 signal。
  */
 
-import { h, defineComponent, signal, t } from '@lumina/framework/core';
+import { h, defineComponent, signal, For, t } from '@lumina/framework/core';
 import type { Signal } from "@lumina/framework/core";
 import type { ComponentLifecycle } from "@lumina/framework/types";
 import type { VNode } from "@lumina/framework/types";
@@ -302,60 +302,74 @@ export const Tooltips = defineComponent<TooltipsProps>(
      * 重新应用对应提示项的 transform/visibility/opacity/left/top。
      * 标题文本使用显式 getter 协议（titlesSig），updateTip 精准更新文本节点。
      */
-    const renderTooltipItems = (): VNode[] => {
-      return items.map((item: TooltipItem) => {
-        /** 当前提示项的 DOM 元素引用（每个 item 独立 Signal，不能用 useTemplateRef 去重 key） */
-        const refObj = signal<HTMLDivElement | null>(null);
-        itemRefMap[item.name] = refObj;
+    const renderTooltipItems = (): VNode =>
+      h(For, {
+        each: () => items,
+        key: (item: unknown) =>
+          typeof item === "object" && item !== null && "name" in item
+            ? String((item as TooltipItem).name)
+            : "",
+        render: (item: unknown) => {
+          if (
+            typeof item !== "object" ||
+            item === null ||
+            !("name" in item)
+          ) {
+            return h("div", {});
+          }
+          const tooltip = item as TooltipItem;
+          /** 当前提示项的 DOM 元素引用（每个 item 独立 Signal，不能用 useTemplateRef 去重 key） */
+          const refObj = signal<HTMLDivElement | null>(null);
+          itemRefMap[tooltip.name] = refObj;
 
-        return h(
-          "div",
-          {
-            class: "nova-player-tooltip-item",
-            "data-name": item.name,
-            style: {
-              // 显示态：平移归零；隐藏态：默认偏移（CSS transition 仅作用于
-              // transform/opacity，未激活项持续设置 left/top 不会产生动画）
-              transform: activePositionsSig.value[item.name]
-                ? "translate(0px, 0px)"
-                : defaultTransformOf(item.name),
-              visibility: activePositionsSig.value[item.name]
-                ? "visible"
-                : "hidden",
-              opacity: activePositionsSig.value[item.name] ? "1" : "0",
-              left: `${activePositionsSig.value[item.name]?.left ?? 0}px`,
-              top: `${activePositionsSig.value[item.name]?.top ?? 0}px`,
-            },
-            ref: refObj,
-          },
-          h(
+          return h(
             "div",
-            { class: "nova-player-tooltip-title" },
-            h(
-              "span",
-              { class: "nova-player-tooltip-text" },
-              () => {
-                // Hi-Res：优先读取按钮标准 aria-label（全屏切换/重挂后仍正确）
-                // 优先级：updateTip 字面量 > updateTipKey / item.titleKey（i18n）> item.title
-                const override = titlesSig.value[item.name];
-                if (override !== undefined) return override;
-                const key =
-                  titleKeysSig.value[item.name] ?? item.titleKey;
-                if (key !== undefined) return t(key);
-                return item.title ?? item.name;
+            {
+              class: "nova-player-tooltip-item",
+              "data-name": tooltip.name,
+              style: {
+                // 显示态：平移归零；隐藏态：默认偏移（CSS transition 仅作用于
+                // transform/opacity，未激活项持续设置 left/top 不会产生动画）
+                transform: activePositionsSig.value[tooltip.name]
+                  ? "translate(0px, 0px)"
+                  : defaultTransformOf(tooltip.name),
+                visibility: activePositionsSig.value[tooltip.name]
+                  ? "visible"
+                  : "hidden",
+                opacity: activePositionsSig.value[tooltip.name] ? "1" : "0",
+                left: `${activePositionsSig.value[tooltip.name]?.left ?? 0}px`,
+                top: `${activePositionsSig.value[tooltip.name]?.top ?? 0}px`,
               },
+              ref: refObj,
+            },
+            h(
+              "div",
+              { class: "nova-player-tooltip-title" },
+              h(
+                "span",
+                { class: "nova-player-tooltip-text" },
+                () => {
+                  // Hi-Res：优先读取按钮标准 aria-label（全屏切换/重挂后仍正确）
+                  // 优先级：updateTip 字面量 > updateTipKey / item.titleKey（i18n）> item.title
+                  const override = titlesSig.value[tooltip.name];
+                  if (override !== undefined) return override;
+                  const key =
+                    titleKeysSig.value[tooltip.name] ?? tooltip.titleKey;
+                  if (key !== undefined) return t(key);
+                  return tooltip.title ?? tooltip.name;
+                },
+              ),
+              tooltip.badgeKey
+                ? h(
+                    "span",
+                    { class: "nova-player-tooltip-badge" },
+                    () => t(tooltip.badgeKey ?? ""),
+                  )
+                : null,
             ),
-            item.badgeKey
-              ? h(
-                  "span",
-                  { class: "nova-player-tooltip-badge" },
-                  () => t(item.badgeKey ?? ""),
-                )
-              : null,
-          ),
-        );
+          );
+        },
       });
-    };
 
     // ============================================
     // 生命周期钩子
@@ -385,7 +399,7 @@ export const Tooltips = defineComponent<TooltipsProps>(
     return h(
       "div",
       { class: "nova-player-tooltip-area" },
-      ...renderTooltipItems(),
+      renderTooltipItems(),
     );
   },
 );

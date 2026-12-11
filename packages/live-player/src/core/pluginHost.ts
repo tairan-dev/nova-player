@@ -20,6 +20,16 @@ import type { PlayerStateMap, RuntimeStateManager } from '@lumina/nova';
 import { PlayerStateKeyEnum } from '@lumina/nova';
 import { StreamFormatEnum, StreamPluginEventEnum, StreamPluginTypeEnum } from '@lumina/nova';
 import type { QualityLevel, StreamPlugin } from '@lumina/nova';
+import { createUiRegistry, resolveEffectiveSlots } from '@lumina/nova';
+import type {
+  PlayerPort,
+  PluginSlotId,
+  PluginSlotItem,
+  SlotEntry,
+  UiMenuRegistration,
+  UiPanelRegistration,
+  UiRegistry,
+} from '@lumina/nova';
 import type { NovaLiveDanmakuPlugin, NovaLivePlugin, NovaLivePluginInput, NovaDanmakuSetting } from '../types';
 import { detectStreamFormat, readStreamErrorMessage } from './stream';
 import type { StreamQuality, StreamSnapshot } from './stream';
@@ -33,14 +43,37 @@ interface StreamPluginErrorBus {
   on(type: string, handler: (payload: unknown) => void): () => void;
 }
 
-/** 宿主伪造的 `VideoPlayer` 可见面（插件实际只会读这几项）。 */
-interface PluginHostPlayer {
-  /** 插件事件总线（播放器契约事件）。 */
-  events: PlayerEventBus;
-  /** 运行时状态管理器（弹幕设置键）。 */
-  state: RuntimeStateManager;
-  /** 播放器配置（插件读取 debug / danmaku 配置）。 */
-  props: Record<string, unknown>;
+/**
+ * 直播根元素 → 插件宿主的桥。
+ *
+ * 宿主不持有播放器 DOM 引用，播放/音量/面板等命令经该桥转发，
+ * 保证插件与插槽只依赖 `PlayerPort` 契约。
+ */
+export interface LivePluginHostBridge {
+  /** 播放。 */
+  play(): Promise<void>;
+  /** 暂停。 */
+  pause(): void;
+  /** 跳转。 */
+  seek(time: number): void;
+  /** 是否正在播放。 */
+  isPlaying(): boolean;
+  /** 当前 <video>。 */
+  getVideoElement(): HTMLVideoElement | null;
+  /** 设置音量（0-100）。 */
+  setVolumePercent(volume: number): void;
+  /** 当前音量（0-100）。 */
+  getVolumePercent(): number;
+  /** 设置静音。 */
+  setMuted(muted: boolean): void;
+  /** 是否静音。 */
+  isMuted(): boolean;
+  /** 切换静音。 */
+  toggleMute(): void;
+  /** 打开插件面板。 */
+  openPanel(id: string): void;
+  /** 关闭插件面板。 */
+  closePanel(id: string): void;
 }
 
 /** 弹幕字号基准（点播播放器引擎 18px = 1 倍）。 */
@@ -118,8 +151,13 @@ function codecToPreference(codec: string): number {
   }
 }
 
-/** 直播插件宿主。 */
-export class LivePluginHost {
+/**
+ * 直播插件宿主。
+ *
+ * 同时实现 `PlayerPort`：插件与插槽拿到的 `player` 就是本实例，
+ * 因此它们可以使用与点播播放器相同的播放控制 / 插槽 / 菜单 / 面板契约。
+ */
+export class LivePluginHost implements PlayerPort {
   /** 与点播播客相同的插件管理器。 */
   readonly pluginManager: PluginManager;
 
@@ -129,11 +167,29 @@ export class LivePluginHost {
   /** 插件可见的事件总线。 */
   readonly events: PlayerEventBus;
 
+  /** 插件可见的播放器配置（直播不提供 advanced / danmaku 配置项）。 */
+  readonly props: Record<string, unknown> = { advanced: {}, danmaku: {} };
+
+  /** 插件 UI 注册表（右键菜单 / 面板）。 */
+  readonly uiRegistry: UiRegistry = createUiRegistry();
+
   /** 插件私有错误回调。 */
   onStreamError: ((message: string) => void) | null = null;
 
   /** 插件清晰度变化回调。 */
   onStreamQualities: ((list: StreamQuality[], current: string) => void) | null = null;
+
+  /** 播放器桥（由根元素注入）。 */
+  private bridge: LivePluginHostBridge | null = null;
+
+  /** 开发者传入的插槽（`options.slots`）。 */
+  private developerSlots: readonly SlotEntry[] = [];
+
+  /** 运行时 `defineSlot` 声明的插件插槽项。 */
+  private runtimeSlotItems: PluginSlotItem[] = [];
+
+  /** 区域插槽刷新回调。 */
+  private readonly slotRefreshCallbacks = new Set<() => void>();
 
   /** 当前生效的流媒体插件。 */
   private activeStream: StreamPlugin | null = null;
@@ -178,15 +234,168 @@ export class LivePluginHost {
       },
     });
 
-    const hostPlayer: PluginHostPlayer = {
-      events: this.events,
-      state: this.state,
-      // 插件会读取 advanced.debug / danmaku.provider 等可选配置：
-      // 直播包不提供这些配置，保持空对象即可让插件走默认分支。
-      props: { advanced: {}, danmaku: {} },
-    };
+    this.pluginManager = new PluginManager(
+      this as unknown as VideoPlayer,
+    );
+  }
 
-    this.pluginManager = new PluginManager(hostPlayer as unknown as VideoPlayer);
+  /** 注入播放器桥（根元素在创建宿主后立即调用）。 */
+  attachBridge(bridge: LivePluginHostBridge): void {
+    this.bridge = bridge;
+  }
+
+  /** 同步开发者插槽。 */
+  setDeveloperSlots(entries: readonly SlotEntry[] | undefined): void {
+    this.developerSlots = entries?.slice() ?? [];
+    this.refreshSlots();
+  }
+
+  // ============================================================
+  // PlayerPort：播放控制
+  // ============================================================
+
+  play(): Promise<void> {
+    return this.bridge?.play() ?? Promise.resolve();
+  }
+
+  pause(): void {
+    this.bridge?.pause();
+  }
+
+  seek(time: number): void {
+    this.bridge?.seek(time);
+  }
+
+  isPlaying(): boolean {
+    return this.bridge?.isPlaying() ?? false;
+  }
+
+  getVideoElement(): HTMLVideoElement | null {
+    return this.bridge?.getVideoElement() ?? this.video;
+  }
+
+  setVolume(volume: number): void {
+    this.bridge?.setVolumePercent(Math.round(volume * 100));
+  }
+
+  getVolume(): number {
+    return (this.bridge?.getVolumePercent() ?? 0) / 100;
+  }
+
+  setMuted(muted: boolean): void {
+    this.bridge?.setMuted(muted);
+  }
+
+  toggleMute(): void {
+    this.bridge?.toggleMute();
+  }
+
+  /** 直播不提供字幕能力。 */
+  setSubtitleVisible(): void {}
+
+  /** 直播不提供字幕能力。 */
+  setSubtitleList(): void {}
+
+  /** 订阅播放器事件。 */
+  on(event: string, handler: (...args: unknown[]) => void): () => void {
+    return (
+      this.events.on as unknown as (
+        type: string,
+        listener: (...args: unknown[]) => void,
+      ) => () => void
+    )(event, handler);
+  }
+
+  /** 向插件广播事件（根元素把媒体事件桥接进来）。 */
+  emitEvent(type: string, payload?: unknown): void {
+    (
+      this.events.emit as unknown as (type: string, payload?: unknown) => void
+    )(type, payload);
+  }
+
+  // ============================================================
+  // PlayerPort：插槽 / 菜单 / 面板
+  // ============================================================
+
+  /** 有效插槽：开发者 + 插件静态声明 + 运行时 defineSlot。 */
+  getEffectiveSlots(): readonly SlotEntry[] {
+    const pluginItems: PluginSlotItem[] = [];
+    this.pluginManager.forEachPlugin((plugin): void => {
+      for (const item of plugin.slots ?? []) {
+        pluginItems.push({ ...item, plugin: plugin.name });
+      }
+    });
+    return resolveEffectiveSlots(
+      pluginItems,
+      this.developerSlots,
+      this.runtimeSlotItems,
+    );
+  }
+
+  /** 注册运行时插件插槽（与点播播放器 `defineSlot` 同语义）。 */
+  defineSlot(item: PluginSlotItem): () => void {
+    this.runtimeSlotItems = [
+      ...this.runtimeSlotItems.filter((entry) => entry.id !== item.id),
+      item,
+    ];
+    this.refreshSlots();
+    return (): void => this.undefineSlot(item.id);
+  }
+
+  /** 撤销运行时插件插槽。 */
+  undefineSlot(id: PluginSlotId): void {
+    this.runtimeSlotItems = this.runtimeSlotItems.filter(
+      (item) => item.id !== id,
+    );
+    this.refreshSlots();
+  }
+
+  /** 注册区域插槽刷新回调，返回取消注册函数。 */
+  registerSlotsRefresh(refresh: () => void): () => void {
+    this.slotRefreshCallbacks.add(refresh);
+    return (): void => {
+      this.slotRefreshCallbacks.delete(refresh);
+    };
+  }
+
+  /** 触发全部区域插槽重新挂载。 */
+  refreshSlots(): void {
+    for (const refresh of this.slotRefreshCallbacks) refresh();
+  }
+
+  /** 右键菜单注册。 */
+  registerMenuItem(registration: UiMenuRegistration): () => void {
+    return this.uiRegistry.registerMenu(registration);
+  }
+
+  /** 插件面板注册。 */
+  registerPanel(registration: UiPanelRegistration): () => void {
+    return this.uiRegistry.registerPanel(registration);
+  }
+
+  /** 打开插件面板。 */
+  openPanel(id: string): void {
+    this.bridge?.openPanel(id);
+  }
+
+  /** 关闭插件面板。 */
+  closePanel(id: string): void {
+    this.bridge?.closePanel(id);
+  }
+
+  /** 插件 UI 注册表。 */
+  getUiRegistry(): UiRegistry {
+    return this.uiRegistry;
+  }
+
+  /** 快捷键注册（直播暂不提供快捷键面板）。 */
+  registerHotkey(): () => void {
+    return (): void => {};
+  }
+
+  /** 直播无插件快捷键。 */
+  getHotkeys(): [] {
+    return [];
   }
 
   /**
@@ -216,21 +425,30 @@ export class LivePluginHost {
     }
 
     // 1. 卸载本次未提供的普通插件
+    let changed = false;
     const installedNames: string[] = [];
     this.pluginManager.forEachPlugin((plugin): void => {
       installedNames.push(plugin.name);
     });
     for (const name of installedNames) {
-      if (!desired.has(name)) this.pluginManager.uninstall(name);
+      if (desired.has(name)) continue;
+      this.pluginManager.uninstall(name);
+      this.uiRegistry.removeByPlugin(name);
+      changed = true;
     }
 
     // 2. 安装新增插件；同名但实例变化时先卸载旧实例
     for (const [name, plugin] of desired) {
       const current = this.pluginManager.get(name);
       if (current === plugin) continue;
-      if (current) this.pluginManager.uninstall(name);
+      if (current) {
+        this.pluginManager.uninstall(name);
+        this.uiRegistry.removeByPlugin(name);
+      }
       this.pluginManager.install(plugin);
+      this.registerContributions(plugin);
       if (isDanmakuPluginInstance(plugin)) this.danmakuPlugin = plugin;
+      changed = true;
     }
 
     // 3. 流媒体插件 diff：按 type 对齐本次期望集合
@@ -256,6 +474,38 @@ export class LivePluginHost {
 
     // 流插件被替换后重新加载当前地址，避免旧实例继续占用 <video>
     if (streamReplaced && this.currentUrl) this.loadStream(this.currentUrl);
+
+    // 插件集合变化后重新解析区域插槽（含静态 slots 与右键菜单）
+    if (changed) this.refreshSlots();
+  }
+
+  /**
+   * 注册插件的静态 UI 贡献（右键菜单）。
+   *
+   * 插槽不在此处展开：`getEffectiveSlots()` 读取时按已安装插件即时合并，
+   * 避免动态装卸后残留。
+   *
+   * @param plugin - 已安装的插件。
+   */
+  private registerContributions(plugin: Plugin): void {
+    for (const item of plugin.menuItems ?? []) {
+      this.uiRegistry.registerMenu({
+        id: item.id,
+        plugin: plugin.name,
+        position: item.position,
+        order: item.order,
+        label: item.label,
+        labelKey: item.labelKey,
+        dataAction: item.dataAction,
+        separatorBefore: item.separatorBefore,
+        visible: item.visible,
+        onSelect: item.onSelect
+          ? (): void => {
+              item.onSelect?.({ player: this, state: this.state });
+            }
+          : undefined,
+      });
+    }
   }
 
   /**
@@ -445,10 +695,16 @@ export class LivePluginHost {
 
   /** 销毁宿主：注销全部插件并释放流订阅。 */
   destroy(): void {
+    this.shutdown();
+  }
+
+  /** 释放宿主资源（幂等）。 */
+  private shutdown(): void {
     this.detachStream();
     this.activeStream = null;
     this.danmakuPlugin = null;
     this.pluginManager.destroy();
+    this.runtimeSlotItems = [];
     this.video = null;
     this.danmakuContainer = null;
     this.mounted = false;

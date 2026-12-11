@@ -46,10 +46,9 @@ export default defineConfig({
       formats: ['es'],
     },
     rollupOptions: {
-      // 框架与播放器契约经 workspace 包依赖提供，保持 external
-      external: ['@lumina/nova', /^@lumina\/framework(\/.*)?$/],
+      // 框架 / 播放器契约 / 组件库经 workspace 包依赖提供，保持 external
+      external: ['@lumina/nova', '@lumina/ui', /^@lumina\/framework(\/.*)?$/],
     },
-    cssCodeSplit: false,
     emptyOutDir: true,
     sourcemap: false,
     minify: 'terser',

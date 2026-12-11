@@ -7,20 +7,24 @@
   "workspaces": [
     "packages/*",
     "demo",
-    "demo-prod"
+    "demo-prod",
+    "demo-native"
   ],
   "scripts": {
     "demo": "node demo/server.mjs",
     "demo:live": "vite --config demo/live-player-demo/vite.config.ts",
+    "demo:native": "pnpm --filter nova-native run dev",
     "preview": "vite preview",
     "build": "pnpm run build:all",
-    "build:all": "pnpm --filter @lumina/framework run build && pnpm --filter @lumina/nova run build && pnpm --filter @lumina/plugins run build && pnpm --filter @lumina/live-player run build && pnpm --filter @lumina/demo run build && pnpm --filter demo-prod run build",
+    "build:all": "pnpm --filter @lumina/framework run build && pnpm --filter @lumina/nova run build && pnpm --filter @lumina/plugins run build && pnpm --filter @lumina/nova-native run build && pnpm --filter @lumina/live-player run build && pnpm --filter @lumina/demo run build && pnpm --filter demo-prod run build && pnpm --filter nova-native run build",
     "build:framework": "pnpm --filter @lumina/framework run build",
     "build:player": "pnpm --filter @lumina/nova run build",
     "build:plugins": "pnpm --filter @lumina/plugins run build",
+    "build:native": "pnpm --filter @lumina/nova-native run build",
     "build:live": "pnpm --filter @lumina/live-player run build",
     "build:demo": "pnpm --filter @lumina/demo run build",
     "build:demo-prod": "pnpm --filter demo-prod run build",
+    "build:demo-native": "pnpm --filter nova-native run build",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",

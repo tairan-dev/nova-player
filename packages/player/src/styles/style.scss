@@ -1,4 +1,30 @@
 @use "./player.scss" as *;
+
+/* ---------------- @lumina/ui 按需样式 ----------------
+ * 组件库样式按组件单独引入（与 @lumina/ui 的按组件 css 产出一一对应），
+ * 不引入整份 index.scss：只带播放器实际用到的组件样式 + 主题变量 + 基础布局。
+ */
+@use "../../../ui/src/styles/variables";
+@use "../../../ui/src/styles/base";
+@use "../../../ui/src/styles/components/panel";
+@use "../../../ui/src/styles/components/checkbox";
+@use "../../../ui/src/styles/components/switch";
+@use "../../../ui/src/styles/components/radio";
+@use "../../../ui/src/styles/components/select";
+@use "../../../ui/src/styles/components/slider";
+@use "../../../ui/src/styles/components/progress";
+@use "../../../ui/src/styles/components/button";
+@use "../../../ui/src/styles/components/dropdown";
+@use "../../../ui/src/styles/components/tabs";
+@use "../../../ui/src/styles/components/input";
+@use "../../../ui/src/styles/components/color-picker";
+@use "../../../ui/src/styles/components/collapse";
+@use "../../../ui/src/styles/components/long-list";
+@use "../../../ui/src/styles/components/dialog";
+@use "../../../ui/src/styles/components/svg-icon";
+@use "../../../ui/src/styles/components/lottie-icon";
+@use "../../../ui/src/styles/components/tip";
+
 @use "./ui.scss" as *;
 @use "./controls.scss" as *;
 @use "./viewpointmenu.scss" as *;
@@ -6,22 +32,15 @@
 @use "./shadowprogress.scss" as *;
 @use "./dialog.scss" as *;
 @use "./eplistmenu.scss" as *;
-@use "./subtitlemenu.scss" as *;
 @use "./embedded.scss" as *;
-@use "./sendbar.scss" as *;
 @use "./toast.scss" as *;
 @use "./volumehint.scss" as *;
 @use "./loading.scss" as *;
 @use "./state.scss" as *;
 @use "./tooltip.scss" as *;
-@use "./checkbox.scss" as *;
-@use "./dmsetting.scss" as *;
 @use "./mini.scss" as *;
 @use "./cross.scss" as *;
 @use "./scrollview.scss" as *;
-@use "./selection.scss" as *;
-// @use "./slider.scss" as *;
-@use "./switch.scss" as *;
 @use "./icons.scss" as *;
 @use "./qualitymenu.scss" as *;
 @use "./playbackrate.scss" as *;

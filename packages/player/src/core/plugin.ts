@@ -12,7 +12,60 @@ import type { PlayerEventBus } from "../types/events";
 import type { PluginOptions } from "@lumina/framework/types/plugin";
 import type { VNode } from "@lumina/framework/types";
 import type { PlayerPort } from "../types/playerPort";
+import type { PluginSlotItem } from "../types/slots";
+import type { HotkeyConfig, HotkeyBinding } from "./hotkeys";
+import type { PlayerStateMap } from "../store/runtimeState";
 export type { PlayerEventBus };
+
+/** 插件快捷键 / 菜单动作上下文 */
+export interface PluginActionContext {
+  /** 播放器端口：插件只依赖该契约，不访问组件内部实现 */
+  player: PlayerPort;
+  /** 运行时状态管理器 */
+  state: TypedStateManager<PlayerStateMap>;
+}
+
+/**
+ * 声明式插件快捷键
+ *
+ * 普通属性声明，SSR 不执行 install 也可读取；`binding` 由核心转成
+ * `keyMatcher`，同时参与冲突检测与快捷键面板展示。
+ */
+export interface PluginHotkeyDefinition {
+  /** 插件内唯一 id */
+  id: string;
+  /** 面板展示名称（缺省回落到 nameKey / id） */
+  name?: string;
+  nameKey?: string;
+  /** 功能描述（缺省回落到 descKey） */
+  desc?: string;
+  descKey?: string;
+  /** 按键绑定；高级插件仍可使用 keyMatcher */
+  binding?: HotkeyBinding | readonly HotkeyBinding[];
+  keyMatcher?: HotkeyConfig["keyMatcher"];
+  priority?: number;
+  when?: () => boolean;
+  allowRepeat?: boolean;
+  preventDefault?: boolean;
+  action: (ctx: PluginActionContext) => void;
+}
+
+/**
+ * 声明式插件右键菜单项
+ *
+ * `position` 是语义权重；同位置按 `order`、再按注册顺序稳定后移。
+ */
+export interface PluginMenuDefinition {
+  id: string;
+  position: number;
+  order?: number;
+  label?: string;
+  labelKey?: string;
+  dataAction?: string;
+  separatorBefore?: boolean;
+  visible?: () => boolean;
+  onSelect?: (ctx: PluginActionContext) => void;
+}
 
 /** 插件可贡献的 UI 区域 */
 export type PluginUiRegion = "controls.sendbar" | "controls.right";
@@ -76,11 +129,25 @@ export interface Plugin {
   /** 依赖的其他插件名称列表 */
   readonly dependencies?: string[];
   /**
-   * 插件贡献的 UI 区域内容
+   * 插件贡献的旧版 UI 区域内容
    *
-   * 以普通属性声明，SSR 阶段无需执行 install 即可被播放器读取。
+   * @deprecated 使用 `slots`；保留一个版本供既有第三方插件迁移。
    */
   readonly uiContributions?: readonly PluginUiContribution[];
+
+  /** 声明式快捷键（SSR 可读；安装时由核心注册） */
+  readonly hotkeys?: readonly PluginHotkeyDefinition[];
+
+  /** 声明式右键菜单项（SSR 可读；安装时由核心注册） */
+  readonly menuItems?: readonly PluginMenuDefinition[];
+
+  /**
+   * 插件全部 UI 插槽，只用一个数组：
+   * - 区域挂载（`slot` 指向区域）；
+   * - 控制栏替换（`replace + replacePanel`）；
+   * - 开发者可覆盖的插件扩展位（`id` 即 PluginSlotId）。
+   */
+  readonly slots?: readonly PluginSlotItem[];
 
   /**
    * 插件贡献的设置面板分区

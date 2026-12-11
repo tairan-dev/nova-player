@@ -33,6 +33,7 @@
   "license": "MIT",
   "dependencies": {
     "@lumina/framework": "workspace:*",
+    "@lumina/ui": "workspace:*",
     "lottie-web": "^5.13.0"
   },
   "devDependencies": {

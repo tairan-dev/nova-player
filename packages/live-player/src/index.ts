@@ -5,7 +5,11 @@
  * 清晰度、速度、弹幕设置等面板均为根元素内部 DOM。
  */
 
-import './styles/style.scss';
+import { ensureLivePlayerStyles } from './styles/inject';
+
+ensureLivePlayerStyles();
+
+export { ensureLivePlayerStyles } from './styles/inject';
 
 export {
   CONTROL_BAR_TAG,
@@ -51,6 +55,7 @@ export type {
   NovaLivePlayerOptions,
   NovaLivePlugin,
   NovaLivePluginInput,
+  NovaLiveSlotEntry,
   NovaLiveStreamPlugin,
   NovaLiveStreamQuality,
   NovaLineCandidate,

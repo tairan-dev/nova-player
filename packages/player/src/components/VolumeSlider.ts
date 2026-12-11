@@ -14,7 +14,7 @@ import { PlayerStateKeyEnum } from "../store/runtimeState";
 import { StateContext } from "../store/runtimeState";
 import { PlayerContext, createReplaceResolver } from "../types/slots";
 import type { VNode } from "@lumina/framework/types";
-import { LottieIcon, LottieIconApi } from "./LottieIcon";
+import { LottieIcon, LottieIconApi } from "@lumina/ui";
 import volumeHoverAnimationData from "../assets/lottie-icon/volume-hover-animation.json";
 import volumeMuteHoverAnimationData from "../assets/lottie-icon/volume-mute-hover-animation.json";
 import volumeToMuteAnimationData from "../assets/lottie-icon/volume-to-mute-animation.json";

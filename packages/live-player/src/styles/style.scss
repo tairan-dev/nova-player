@@ -1,13 +1,23 @@
-/**
- * live-player 样式入口。
- *
- * 布局只使用绝对定位与 flexbox，保证老浏览器下的渲染兼容性。
- */
+@use '../../../ui/src/styles/variables';
+@use '../../../ui/src/styles/base' as lui-base;
+@use '../../../ui/src/styles/components/panel';
+@use '../../../ui/src/styles/components/checkbox';
+@use '../../../ui/src/styles/components/switch';
+@use '../../../ui/src/styles/components/radio';
+@use '../../../ui/src/styles/components/select';
+@use '../../../ui/src/styles/components/progress';
+@use '../../../ui/src/styles/components/button';
+@use '../../../ui/src/styles/components/input';
+@use '../../../ui/src/styles/components/color-picker';
+@use '../../../ui/src/styles/components/svg-icon';
+// 面板内浮层提示（Tip）：气泡固定定位 + 过渡动画，样式随播放器 CSS 内联分发
+@use '../../../ui/src/styles/components/tip';
 
 @use './base.scss';
 @use './control-bar.scss';
 @use './mini.scss';
 @use './panels.scss';
 @use './dm-setting.scss';
+@use './slots.scss';
 @use './context-menu.scss';
 @use './icons.scss';

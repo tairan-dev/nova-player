@@ -3,7 +3,7 @@
  * 字幕插件 (SubtitlePlugin)
  * ============================================
  * 字幕功能插件，通过 PlayerEventEnum 事件实现跨组件通信
- * 在 MOUNTED 时查找 .nova-player-subtitle-wrap 容器（不自行创建容器）
+ * 在 MOUNTED 时查找 .nova-subtitle-x-subtitle-panel 容器（不自行创建容器）
  * 使用 RAF (requestAnimationFrame) 驱动字幕更新循环
  * 使用二分查找进行字幕时间定位
  * 集成 @/utils/subtitle 解析器
@@ -35,13 +35,22 @@
 import type { Plugin, PluginOptions } from '@lumina/nova';
 import type { SubtitleItem, ParsedSubtitle, SubtitleSource, SubtitleStyle, LocalAiSubtitleConfig, LocalAiSubtitleProvider, RemoteSubtitleProvider, RemoteSubtitleTrack, SubtitleTrackInfo, SubtitleAiStatusPayload, SubtitleCueEvent, SubtitleEngineContext, AsrEngine, AiSubtitleEntry } from "@lumina/nova";
 import { SubtitleFormat } from "@lumina/nova";
-import { h, SubtitleMenu } from "@lumina/nova";
-import type { PluginUiContribution, SubtitleMenuProps } from "@lumina/nova";
+import { h } from "@lumina/nova";
+import type { PluginSlotItem } from "@lumina/nova";
+import { SubtitleMenu } from "./SubtitleMenu";
+import type {
+  SubtitleMenuProps,
+  SubtitleLanguageOption,
+  SubtitleStylePatch,
+} from "./SubtitleMenu";
 
 export type { SubtitleSource } from "@lumina/nova";
 import type { VideoPlayer } from "@lumina/nova";
+import type { MediaSurface } from "@lumina/nova";
 import type { PlayerEventBus } from "@lumina/nova";
-import { PlayerEventEnum } from "@lumina/nova";
+import type { TypedStateManager } from "@lumina/framework/core";
+import type { PlayerStateMap } from "@lumina/nova";
+import { PlayerEventEnum, PlayerStateKeyEnum } from "@lumina/nova";
 import { parseSubtitle } from "@lumina/nova";
 import { isBrowser, createLogger } from '@lumina/framework/utils';
 import type { AiSubtitleBackendConfig } from "./aiSubtitleConfig";
@@ -60,6 +69,7 @@ import {
 import { injectPluginStyle } from "../utils/injectStyle";
 // 字幕插件样式以字符串形式内联导入（Vite `?inline`），install 时运行时注入
 import subtitleCss from "./subtitle.scss?inline";
+import { subtitleSsrCss } from "./styles";
 
 /** 字幕插件日志（仅 error 级别的加载失败诊断） */
 const logger = createLogger("SubtitlePlugin");
@@ -90,6 +100,8 @@ export interface SubtitlePluginConfig {
   defaultLang?: string;
   /** 是否可见 */
   visible?: boolean;
+  /** 是否开启双语（原文 + 译文同屏；开启时自动选中服务端译文轨） */
+  bilingual?: boolean;
   /** 字体大小（px） */
   fontSize?: number;
   /** 字体颜色 */
@@ -135,6 +147,7 @@ interface SubtitleResolvedConfig {
   sources: SubtitleSource[];
   defaultLang: string;
   visible: boolean;
+  bilingual: boolean;
   fontSize: number;
   color: string;
   backgroundColor: string;
@@ -172,6 +185,8 @@ export interface SubtitlePluginAPI extends Plugin {
   seek(time: number): void;
   /** 切换字幕语言（语言代码或轨道 id） */
   switchLanguage(lang: string): Promise<void>;
+  /** 切换双语（原文轨 + 译文轨叠加；关闭时清空译文轨） */
+  setBilingual(enabled: boolean): Promise<void>;
   /** 切换字幕开关 */
   toggle(): boolean;
   /** 设置字幕可见性 */
@@ -300,20 +315,41 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
   readonly description = "Subtitle rendering plugin";
   readonly options?: PluginOptions;
   /**
-   * 字幕菜单由插件贡献：接管右侧控制栏的 subtitle 控件位，
-   * 普通属性声明，SSR 不执行 install 也能渲染同一菜单
+   * 字幕菜单按钮由插件自管：声明为字幕控件位的整钮替换插槽（replace）。
+   *
+   * 与区域插槽的区别是消费时机——替换插槽在播放器**渲染期**由控制栏的
+   * replaceSlotMap 命中 subtitle 位后直接产出插件 VNode，因此 SSR 的
+   * renderToString 首帧就能直出字幕按钮；水合实例用同一份构造期装配的
+   * 插件配置，VNode 结构与 SSR 完全一致。插件只需声明插槽与内容，菜单
+   * props 接线 / 事件 / 持久化全部自治，播放器核心不含任何字幕特例代码。
    */
-  readonly uiContributions: readonly PluginUiContribution[] = [
+  readonly slots: readonly PluginSlotItem[] = [
     {
-      id: "subtitle.menu",
-      region: "controls.right",
-      slot: "subtitle",
-      render: (host: unknown) =>
-        h(SubtitleMenu, host as SubtitleMenuProps & Record<string, unknown>),
+      id: "plugin.subtitle.menu",
+      slot: "controls.right.start",
+      replace: "subtitle",
+      replacePanel: "custom",
+      /**
+       * SSR 阶段不执行 install，this.player 仍为 null，菜单能力全部来自
+       * 插槽系统渲染期传入的 SlotContext（player / state）；菜单初值取自
+       * 构造期配置，与客户端水合首帧一致。
+       */
+      content: (ctx) =>
+        h(SubtitleMenu, {
+          ...this.buildMenuProps(),
+          player: ctx.player,
+          state: ctx.state,
+        }),
     },
   ];
 
   private video: HTMLVideoElement | null = null;
+  /** 媒体面（原生后端无 video 时钟；时间轴 / 时长统一走 media.clock） */
+  private media: MediaSurface | null = null;
+  /** 播放器实例（原生后端 seek 需经播放器路由到宿主桥接） */
+  private player: VideoPlayer | null = null;
+  /** 运行时状态管理器（插件自管字幕状态，不经播放器核心转发） */
+  private state: TypedStateManager<PlayerStateMap> | null = null;
   private subtitleWrap: HTMLElement | null = null;
   /** 字幕文本元素（拖拽手柄，注入 panel 内） */
   private subtitleEl: HTMLDivElement | null = null;
@@ -327,6 +363,8 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
   private currentSubtitle: ParsedSubtitle | null = null;
   private currentSource: SubtitleSource | null = null;
   private isVisible = true;
+  /** 双语开关（插件自管；运行时由 setBilingual 更新） */
+  private bilingual = false;
   private currentIndex = -1;
   private timeOffset = 0;
 
@@ -410,6 +448,7 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
       sources: config?.sources ?? [],
       defaultLang: config?.defaultLang ?? "",
       visible: config?.visible ?? true,
+      bilingual: config?.bilingual ?? false,
       fontSize: config?.fontSize ?? 24,
       color: config?.color ?? "#ffffff",
       backgroundColor: config?.backgroundColor ?? "transparent",
@@ -425,6 +464,7 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
       bottomOffset: config?.bottomOffset ?? 12,
     };
     this.isVisible = this.config.visible;
+    this.bilingual = this.config.bilingual;
     this.options = config?.options;
 
     // AI 字幕配置归一
@@ -448,8 +488,12 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
     if (!isBrowser()) return;
     // 运行时注入字幕插件样式：样式随插件分发，与播放器样式包彻底解耦
     // injectPluginStyle 内部自带 SSR 守卫（无 document 时跳过）与幂等保护
-    injectPluginStyle("subtitle", subtitleCss);
+    injectPluginStyle("subtitle", [subtitleCss, subtitleSsrCss].join("\n"));
     const events: PlayerEventBus = player.events;
+    this.player = player;
+    // 持有运行时状态管理器：字幕可见性 / 语言 / 轨道列表由插件自写，
+    // 播放器核心不再订阅插件事件做二次转发
+    this.state = player.state;
     // 持有总线引用，供 AI 字幕加载流程向上广播 loading/ready/error
     this.eventBus = events;
 
@@ -457,6 +501,7 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
       if (data.video) {
         this.video = data.video;
       }
+      this.media = data.media ?? null;
 
       if (data.container) {
         // 查找 .nova-subtitle-x-subtitle-panel 容器（SubtitleLayer 组件渲染的容器）
@@ -519,21 +564,21 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
     });
     this.unsubscribers.push(unsubRateChange);
 
-    // 订阅 SUBTITLE_TOGGLE 事件：同步字幕可见性
-    // payload 携带目标值（VideoPlayer.setSubtitleVisible 的「设置」语义），
-    // 必须按 payload 应用而非翻转——初始化状态同步也会走此事件，
-    // 若误用翻转语义会把字幕意外关闭（isVisible 错位）
+    // 订阅 SUBTITLE_TOGGLE 命令：核心公开门面 setSubtitleVisible/toggleSubtitle
+    // 只投递命令，可见性状态由本插件落地（插件是 SUBTITLE_VISIBLE 的唯一 owner）。
+    // payload 携带目标值而非翻转——初始化同步也走此事件，误用翻转会错位。
     const unsubToggle = events.on(
       PlayerEventEnum.SUBTITLE_TOGGLE,
       (data): void => {
         if (data && typeof data.visible === "boolean") {
-          this.setVisible(data.visible);
+          this.applyVisible(data.visible);
         }
       },
     );
     this.unsubscribers.push(unsubToggle);
 
-    // 订阅 SUBTITLE_SWITCH 事件：切换字幕语言（语言代码或轨道 id）
+    // 订阅 SUBTITLE_SWITCH 命令：核心门面 setSubtitleLang 只投递命令，
+    // 切轨与语言状态写入由 switchLanguage 内部 writeLangState 落地。
     const unsubSwitch = events.on(
       PlayerEventEnum.SUBTITLE_SWITCH,
       (data): void => {
@@ -541,6 +586,10 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
       },
     );
     this.unsubscribers.push(unsubSwitch);
+
+    // 恢复上次持久化的字幕样式（插件自管存储；setters 只更新 config，
+    // applyStyles 在字幕元素就绪前是安全的 no-op，MOUNTED 后统一生效）
+    this.restorePersistedStyle();
   }
 
   uninstall(): void {
@@ -564,6 +613,9 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
 
     this.subtitleWrap = null;
     this.video = null;
+    this.media = null;
+    this.player = null;
+    this.state = null;
     this.currentSubtitle = null;
     this.currentSource = null;
 
@@ -826,19 +878,37 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
     this.bindDragHandlers();
   }
 
+  /** 当前播放时间：媒体时钟优先（原生后端），HTML5 回退 video */
+  private getMediaTime(): number {
+    return this.media?.clock.getCurrentTime() ?? this.video?.currentTime ?? 0;
+  }
+
+  /** 总时长：媒体时钟优先，未知时回退 video */
+  private getMediaDuration(): number | undefined {
+    const fromClock = this.media?.clock.getDuration();
+    if (typeof fromClock === "number" && Number.isFinite(fromClock) && fromClock > 0) {
+      return fromClock;
+    }
+    return this.video?.duration ?? undefined;
+  }
+
   /**
    * 更新字幕显示（由 RAF 驱动）
    * 渲染优先级：final 条目 > partial 灰显（被 final 覆盖）> 清空；
    * 翻译轨启用时在 final 条目下方叠加译文行（双语拼装）
    */
   private updateSubtitle(): void {
-    // 关闭 / 无字幕源 / 无视频：无内容态（元素未创建时无需处理）
-    if (!this.isVisible || !this.currentSubtitle || !this.video) {
+    // 关闭 / 无字幕源 / 无时间轴：无内容态（元素未创建时无需处理）
+    if (!this.isVisible || !this.currentSubtitle) {
+      this.clearRenderedContent();
+      return;
+    }
+    if (!this.media?.clock && !this.video) {
       this.clearRenderedContent();
       return;
     }
 
-    const currentTime = this.video.currentTime + this.timeOffset;
+    const currentTime = this.getMediaTime() + this.timeOffset;
     const items = this.currentSubtitle.items;
 
     // 使用二分查找定位当前字幕
@@ -907,6 +977,161 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
   }
 
   // ==================== 样式管理 ====================
+
+  /** 字幕样式持久化存储 key（插件自管，与播放器 profile 存储解耦） */
+  private static readonly STYLE_STORAGE_KEY = "nova_player_subtitle_style";
+
+  /**
+   * 构造菜单 props（插件自管接线）
+   *
+   * 快照语义与旧宿主 props 一致：菜单内部以 signal 管理状态，此处值仅作初值；
+   * 运行时状态由菜单经 state 管理器订阅。事件回调直接落到插件自身能力，
+   * 不再经过控制栏 / PlayerDocker / 播放器核心的事件转发链。
+   *
+   * 语言列表取自插件自身的 sources 配置（与轨道注册表同源）：
+   * - SSR 首帧 install 未执行，只能读到构造期配置；
+   * - 运行期菜单优先展示 state 中的 SUBTITLE_TRACKS（由本插件写入），
+   *   这里的 languages 仅作为「无轨道时」的静态兜底。
+   * 不再强转 PlayerPort 去读并不存在的 `props.subtitle.list`。
+   */
+  private buildMenuProps(): SubtitleMenuProps & Record<string, unknown> {
+    const languages: SubtitleLanguageOption[] = this.config.sources.map(
+      (source) => ({
+        lang: source.lang,
+        label: source.label,
+        isDefault: source.default,
+      }),
+    );
+    return {
+      visible: this.isVisible,
+      bilingual: this.bilingual,
+      lang: this.activeTrackId ?? this.config.defaultLang,
+      languages,
+      style: {
+        // 菜单字号为比例档位（基准 24px），与 applyStyles 的 px 字段换算对应
+        fontSize: this.config.fontSize / 24,
+        color: this.config.color,
+        position: this.config.position === "top" ? ("top" as const) : ("bottom" as const),
+        offset: this.config.align,
+        strokeColor: this.config.strokeColor,
+        strokeWidth: this.config.strokeWidth,
+        opacity: this.config.backgroundOpacity,
+        scale: this.config.scale,
+        fade: this.config.fade,
+      },
+      onSubtitleToggle: (visible: boolean): void => {
+        // 与核心门面同链路：emit 命令，由本插件的 SUBTITLE_TOGGLE 订阅统一落地
+        this.eventBus?.emit(PlayerEventEnum.SUBTITLE_TOGGLE, { visible });
+      },
+      onSubtitleLangChange: (lang: string): void => {
+        void this.switchLanguage(lang);
+      },
+      onSubtitleStyleChange: (patch: SubtitleStylePatch): void => {
+        this.applyMenuStylePatch(patch);
+      },
+      onBilingualChange: (enabled: boolean): void => {
+        void this.setBilingual(enabled);
+      },
+    };
+  }
+
+  /**
+   * 菜单样式 patch → 插件 API 应用 + 插件自管持久化
+   *
+   * 字段映射与菜单档位语义一一对应：
+   * - 字号：菜单为比例档位（0.6-1.6），换算为绝对 px（基准 24）
+   * - 位置：position=上下档位，offset=-1/0/1 为水平 左/中/右
+   * - opacity=背景不透明度，scale=等比缩放（cqh），fade=淡入淡出
+   */
+  private applyMenuStylePatch(patch: SubtitleStylePatch): void {
+    if (patch.fontSize !== undefined) {
+      this.setFontSize(Math.round(24 * patch.fontSize));
+    }
+    if (patch.color !== undefined && patch.strokeColor === undefined) {
+      this.setColor(patch.color);
+    }
+    if (patch.position !== undefined) {
+      this.setPosition(patch.position);
+    }
+    if (patch.offset !== undefined) {
+      this.setAlign(patch.offset);
+    }
+    if (patch.strokeColor !== undefined || patch.strokeWidth !== undefined) {
+      this.setStroke(patch.strokeColor, patch.strokeWidth);
+    }
+    if (patch.opacity !== undefined) {
+      this.setBackgroundOpacity(patch.opacity);
+    }
+    if (patch.scale !== undefined) {
+      this.setScale(patch.scale);
+    }
+    if (patch.fade !== undefined) {
+      this.setFade(patch.fade);
+    }
+    // 持久化（语义化字段）：字号存换算后的 px，颜色/描边存字面量；
+    // 位置/开关类（opacity/scale/fade/align）为即时偏好不落库
+    const persistedPatch: Record<string, number | string> = {};
+    if (patch.fontSize !== undefined) {
+      persistedPatch.fontSize = Math.round(24 * patch.fontSize);
+    }
+    if (patch.color !== undefined) {
+      persistedPatch.primaryColor = patch.color;
+    }
+    if (patch.strokeColor !== undefined) {
+      persistedPatch.outlineColor = patch.strokeColor;
+    }
+    if (patch.strokeWidth !== undefined) {
+      persistedPatch.outlineWidth = patch.strokeWidth;
+    }
+    if (Object.keys(persistedPatch).length > 0) {
+      this.persistStylePatch(persistedPatch);
+    }
+  }
+
+  /** 把样式 patch 合并写入插件自管存储（localStorage） */
+  private persistStylePatch(patch: Record<string, number | string>): void {
+    if (!isBrowser()) return;
+    try {
+      const raw = localStorage.getItem(SubtitlePluginClass.STYLE_STORAGE_KEY);
+      const current: Record<string, unknown> = raw
+        ? (JSON.parse(raw) as Record<string, unknown>)
+        : {};
+      localStorage.setItem(
+        SubtitlePluginClass.STYLE_STORAGE_KEY,
+        JSON.stringify({ ...current, ...patch }),
+      );
+    } catch {
+      // 存储不可用（隐私模式等）：样式仍然生效，仅不持久化
+    }
+  }
+
+  /** 安装时恢复上次持久化的样式（存储损坏 / 字段非法时按默认值走） */
+  private restorePersistedStyle(): void {
+    if (!isBrowser()) return;
+    try {
+      const raw = localStorage.getItem(SubtitlePluginClass.STYLE_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Record<string, unknown>;
+      const fontSize = saved.fontSize;
+      if (typeof fontSize === "number") {
+        this.setFontSize(fontSize);
+      }
+      const primaryColor = saved.primaryColor;
+      if (typeof primaryColor === "string") {
+        this.setColor(primaryColor);
+      }
+      const outlineColor = saved.outlineColor;
+      const outlineWidth = saved.outlineWidth;
+      if (typeof outlineColor === "string" || typeof outlineWidth === "number") {
+        this.setStroke(
+          typeof outlineColor === "string" ? outlineColor : undefined,
+          typeof outlineWidth === "number" ? outlineWidth : undefined,
+        );
+      }
+    } catch {
+      // 解析失败按无持久化处理，走配置默认值
+    }
+  }
 
   /**
    * 应用样式到字幕元素
@@ -1077,11 +1302,36 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
 
   // ==================== 轨道注册表 ====================
 
+  // ==================== 运行时状态写入（插件自管）====================
+
+  /**
+   * 落地字幕可见性（本插件是 SUBTITLE_VISIBLE 的唯一 owner）。
+   *
+   * 所有可见性变更都从 SUBTITLE_TOGGLE 命令进入：核心门面 setSubtitleVisible
+   * 与菜单开关都只 emit 该事件，插件订阅后经此方法写状态 + 应用渲染。
+   * 这里刻意不再 emit SUBTITLE_TOGGLE——它本身已被订阅，重发会自激循环；
+   * 「对外通知」由源头的那一次 emit 完成（事件即命令即通知）。
+   */
+  private applyVisible(visible: boolean): void {
+    this.state?.set(PlayerStateKeyEnum.SUBTITLE_VISIBLE, visible);
+    this.setVisible(visible);
+  }
+
+  /**
+   * 写入字幕语言状态。
+   * 语言切换的命令与状态同步收归插件，供菜单的 useReactiveState 读取。
+   */
+  private writeLangState(lang: string): void {
+    this.state?.set(PlayerStateKeyEnum.SUBTITLE_LANG, lang);
+    this.eventBus?.emit(PlayerEventEnum.SUBTITLE_LANG_CHANGE, lang);
+  }
+
   /** 广播轨道集合变化（菜单轨道列表渲染数据源） */
   private broadcastTracksChange(): void {
-    this.eventBus?.emit(PlayerEventEnum.SUBTITLE_TRACKS_CHANGE, {
-      tracks: this.listTracks(),
-    });
+    const tracks = this.listTracks();
+    // 插件是轨道注册表的唯一 owner：直接写 state（SSR 未 install 时为默认空数组）
+    this.state?.set(PlayerStateKeyEnum.SUBTITLE_TRACKS, tracks);
+    this.eventBus?.emit(PlayerEventEnum.SUBTITLE_TRACKS_CHANGE, { tracks });
   }
 
   /** 归一服务端 Provider：注入的优先，旧 aiBackend 包装为单轨 Provider（懒构造） */
@@ -1101,7 +1351,7 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
         } => ({
           videoId: this.aiVideoIdResolver?.() ?? undefined,
           lang: this.config.defaultLang || undefined,
-          duration: this.video?.duration ?? undefined,
+          duration: this.getMediaDuration(),
         }),
       );
       return this.remoteProvider;
@@ -1141,7 +1391,7 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
       });
     }
 
-    // 服务端轨
+    // 服务端轨（透传 originalTrackId，供双语开关精确配对原文轨/译文轨）
     for (const track of this.remoteTracks) {
       tracks.push({
         trackId: `remote:${track.trackId}`,
@@ -1149,6 +1399,7 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
         label: track.label,
         source: "remote",
         kind: track.kind,
+        originalTrackId: track.originalTrackId,
       });
     }
 
@@ -1241,7 +1492,7 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
     const loaded = this.remoteLoadedRange;
     if (!loaded || this.remoteLoading) return;
     if (time <= loaded.to - REMOTE_PREFETCH_AHEAD) return;
-    const duration = this.video?.duration ?? Number.POSITIVE_INFINITY;
+    const duration = this.getMediaDuration() ?? Number.POSITIVE_INFINITY;
     if (!Number.isFinite(loaded.to) || loaded.to >= duration) return;
     void this.refreshRange(loaded.to, loaded.to + REMOTE_WINDOW_SECONDS);
   }
@@ -1402,15 +1653,20 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
     }
 
     const cfg = this.localAiConfig;
+    // 本地识别依赖 WebAudio 采集 `<video>` 音频：原生后端降级为服务端字幕
+    const nativeBackend = this.media?.clock.kind === "native";
     if (
       !this.video ||
+      nativeBackend ||
       !cfg ||
       (!cfg.provider && !cfg.engines && !cfg.engineKind)
     ) {
       await this.fallbackToRemote(
-        this.video
-          ? "local AI is not configured"
-          : "video element is not ready",
+        nativeBackend
+          ? "local AI requires an HTML5 media element"
+          : this.video
+            ? "local AI is not configured"
+            : "video element is not ready",
       );
       return;
     }
@@ -1503,7 +1759,7 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
       const context: SubtitleEngineContext = {
         audioStream,
         events: bus,
-        getMediaTime: (): number => this.video?.currentTime ?? 0,
+        getMediaTime: (): number => this.getMediaTime(),
       };
 
       provider.onCue = (event): void => this.handleLocalCue(event);
@@ -1727,6 +1983,11 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
    */
   seek(time: number): void {
     this.currentIndex = -1; // 重置索引，强制下次更新刷新字幕
+    if (this.media?.clock.kind === "native") {
+      // 原生后端：经播放器路由到宿主桥接
+      this.player?.seek(time);
+      return;
+    }
     if (this.video) {
       this.video.currentTime = time;
     }
@@ -1744,6 +2005,7 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
       lang.startsWith("file:")
     ) {
       await this.activateTrack(lang);
+      this.writeLangState(lang);
       return;
     }
     const source = this.config.sources.find((s) => s.lang === lang);
@@ -1752,6 +2014,45 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
       // 本地识别保持运行（条目继续累积，切回本地轨继续可用）
       this.activeTrackId = `file:${source.lang}`;
       this.lastRenderedKey = "";
+      this.writeLangState(lang);
+    }
+  }
+
+  /**
+   * 切换双语（原文轨 + 译文轨叠加）
+   *
+   * 从服务端轨道注册表里挑选译文轨：优先与当前原文轨 originalTrackId 配对的
+   * 那一条，否则退化为第一条 kind=translation 的轨；关闭时清空译文轨。
+   * 无译文轨（例如仅文件源/本地识别）时保持原状态，仅翻转开关本身，
+   * 保证「开关不静默 no-op」且不会误伤主轨。
+   */
+  async setBilingual(enabled: boolean): Promise<void> {
+    this.bilingual = enabled;
+    if (!enabled) {
+      await this.setTranslationTrack(null);
+      return;
+    }
+
+    const mainTrack = this.remoteActiveTrack;
+    const mainTrackId = mainTrack?.trackId;
+    const candidates = this.listTracks().filter(
+      (track) => track.kind === "translation" && track.source === "remote",
+    );
+    // 精确配对优先：服务端译文轨的 originalTrackId 直接指向当前原文轨。
+    // 兜底：语言与主轨不同（老协议未下发 originalTrackId 时）。
+    const translation =
+      candidates.find(
+        (track) =>
+          mainTrackId !== undefined && track.originalTrackId === mainTrackId,
+      ) ??
+      candidates.find(
+        (track) =>
+          mainTrack !== null && track.lang !== mainTrack.lang,
+      ) ??
+      candidates[0];
+
+    if (translation) {
+      await this.setTranslationTrack(translation.trackId);
     }
   }
 
@@ -1970,7 +2271,7 @@ class SubtitlePluginClass implements SubtitlePluginAPI {
       const params = {
         videoId: this.aiVideoIdResolver?.() ?? undefined,
         lang: this.config.defaultLang || undefined,
-        duration: this.video?.duration ?? undefined,
+        duration: this.getMediaDuration(),
       };
       const entries = await this.aiFetcher.fetch(params);
       const items = this.aiFetcher.toSubtitleItems(entries);

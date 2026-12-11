@@ -9,7 +9,9 @@
   box-shadow: 0 0 5px #e2e2e2;
   text-shadow: 0 0 #e2e2e2;
 
-  .lui-theme-dark & {
+  .lui-theme-dark &,
+  .lui-dark &,
+  &.lui-dark {
     background-color: rgba(28, 28, 28, 0.9);
     border: none;
     text-shadow: 0 0 2px rgba(0, 0, 0, 0.5);

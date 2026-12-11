@@ -4,7 +4,7 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
+import { h, defineComponent, For, signal } from "@lumina/framework/core";
 import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
 import { rootClass } from "../shared";
 
@@ -53,18 +53,21 @@ export const DynamicPanel = defineComponent<DynamicPanelProps>(
           h(
             "div",
             { class: "lui-dynamic-panel-move" },
-            ...pages.map((page, index) =>
-              h(
-                "div",
-                {
-                  class: [
-                    "lui-dynamic-panel-item",
-                    { "lui-dynamic-panel-item-active": index === current.value },
-                  ],
-                },
-                page,
-              ),
-            ),
+            h(For, {
+              each: () => props.pages ?? [],
+              key: (_page: VNode, index: number) => index,
+              render: (page: VNode, index: number) =>
+                h(
+                  "div",
+                  {
+                    class: [
+                      "lui-dynamic-panel-item",
+                      { "lui-dynamic-panel-item-active": index === current.value },
+                    ],
+                  },
+                  page,
+                ),
+            }),
           ),
         ),
       ),

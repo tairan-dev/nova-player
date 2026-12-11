@@ -2,7 +2,9 @@
 @use "../mixins" as *;
 
 .lui-color-picker {
-  .lui-theme-dark & {
+  .lui-theme-dark &,
+  .lui-dark &,
+  &.lui-dark {
     .lui-input .lui-input-input {
       background-color: transparent;
       color: #fff;

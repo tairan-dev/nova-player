@@ -33,7 +33,8 @@
 }
 
 // 深色主题公共覆盖：只改 token，组件内部不用感知
-.lui-theme-dark {
+.lui-theme-dark,
+.lui-dark {
   color: var(--nova-text-color);
 
   .lui-input-input {

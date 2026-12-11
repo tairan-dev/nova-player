@@ -352,9 +352,15 @@ class DynamicBgPluginClass implements Plugin {
   };
 
   private onVideoEmptied = (): void => {
-    // 换源/清空：停循环并清掉旧画面与旧比例，等新流的 loadeddata 重建
+    // 换源/清空：停循环并清掉旧画面与旧比例，等新流的 loadeddata 重建。
+    // 注意不能清空画布尺寸缓存（cw/ch）：ResizeObserver 只在显示尺寸变化时
+    // 触发，若这里把尺寸归零，换源后尺寸不变就再也算不出 cover 几何，
+    // 背景会一直空白（旧实现里「切换视频后有时不显示」的根因）。
     this.stopLoop();
-    this.resetGeometry();
+    this.resetFrame();
+    // CORS 污染的画布无法通过新源恢复（污染标记跟随 canvas 生命周期），
+    // 换源时整体换一张画布，给下一次绘制一次干净的机会
+    if (this.tainted) this.recreateCanvas();
     const { canvas, ctx } = this;
     if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
   };
@@ -467,6 +473,13 @@ class DynamicBgPluginClass implements Plugin {
         const rect = this.wrap?.getBoundingClientRect();
         if (rect) this.applyCanvasSize(rect.width, rect.height);
       }
+    }
+
+    // 尺寸缓存缺失兜底（首帧早于 RO 回调、或换源重置后）：补一次同步测量
+    if (!this.geo.cw || !this.geo.ch) {
+      const rect = this.wrap?.getBoundingClientRect();
+      if (!rect || !rect.width || !rect.height) return;
+      this.applyCanvasSize(rect.width, rect.height);
     }
 
     // 画面比例变化（换源/清晰度切换）时重算 cover 布局
@@ -582,6 +595,46 @@ class DynamicBgPluginClass implements Plugin {
     this.geo.y = 0;
     this.geo.rwidth = 0;
     this.geo.rheight = 0;
+  }
+
+  /** 换源重置：画布内部尺寸仍然有效，只让源比例与 cover 几何失效 */
+  private resetFrame(): void {
+    this.geo.srcPI = 0;
+    this.geo.x = 0;
+    this.geo.y = 0;
+    this.geo.rwidth = 0;
+    this.geo.rheight = 0;
+  }
+
+  /**
+   * 重建画布（仅 CORS 污染后换源时调用）
+   *
+   * 被 drawImage 污染的画布无法清除污染标记，即使新视频同源也会继续抛
+   * SecurityError；换一张同尺寸画布即可恢复绘制。
+   */
+  private recreateCanvas(): void {
+    const wrap = this.wrap;
+    if (!wrap) return;
+    const previous = this.canvas;
+    const canvas = document.createElement("canvas");
+    canvas.className = "nova-player-dynamic-bg-canvas";
+    if (previous) previous.replaceWith(canvas);
+    else wrap.prepend(canvas);
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      this.teardownDom();
+      return;
+    }
+    this.canvas = canvas;
+    this.ctx = ctx;
+    this.tainted = false;
+    if (this.geo.cw && this.geo.ch) {
+      canvas.width = this.geo.cw;
+      canvas.height = this.geo.ch;
+    }
+    this.detectCanvasFilterSupport(ctx);
+    this.prepareFilterStrings();
   }
 
   // ------------------------------------------------------------------

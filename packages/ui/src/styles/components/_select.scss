@@ -7,7 +7,9 @@
   cursor: pointer;
   line-height: initial;
 
-  .lui-theme-dark & {
+  .lui-theme-dark &,
+  .lui-dark &,
+  &.lui-dark {
     .lui-select-header:hover {
       background: #212121;
     }
@@ -24,10 +26,6 @@
 
     .lui-select-border {
       border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-
-    .lui-select-wrap {
-      height: 22px;
     }
 
     .lui-select-header {
@@ -63,7 +61,7 @@
     }
 
     .lui-select-list {
-      background: rgba(21, 21, 21, 0.9);
+      background: rgba(20, 20, 20, 0.9);
       border-radius: 2px;
     }
 

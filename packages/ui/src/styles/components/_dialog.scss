@@ -12,7 +12,9 @@
   color: #6d757a;
   fill: $dialog-icon;
 
-  .lui-theme-dark & {
+  .lui-theme-dark &,
+  .lui-dark &,
+  &.lui-dark {
     background: rgba(25, 25, 25, 0.88);
     color: #fff;
     fill: #fff;

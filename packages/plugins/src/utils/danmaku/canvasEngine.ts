@@ -589,7 +589,12 @@ export class CanvasEngine {
     }
 
     // 测量文本尺寸
-    const { width, height } = this.measureText(item.text, item.fontSize);
+    const measured = this.measureText(item.text, item.fontSize);
+    // UP 徽标占据文字前的横向空间，轨道避让 / 滚动距离都按含徽标的宽度算
+    const upBadgeWidth =
+      item.isUp === true ? this.getUpBadgeWidth(item.fontSize) : 0;
+    const width = measured.width + upBadgeWidth;
+    const height = measured.height;
 
     // 计算动画持续时间
     // 滚动弹幕：根据距离和速度计算，确保完全移出屏幕
@@ -1014,22 +1019,63 @@ export class CanvasEngine {
    * 绘制单个弹幕
    * @param item 弹幕项
    */
+  /** UP 徽标字号（与 DOM 端 .bili-danmaku-x-up-tip 保持一致） */
+  private static readonly UP_BADGE_FONT_SIZE = 12;
+
+  /**
+   * UP 徽标占用的横向宽度：文字 + 左右各 0.5em 内边距 + 0.3em 右外边距
+   * （外边距基准是弹幕字号，与 CSS 的 em 一致）
+   */
+  private getUpBadgeWidth(fontSize?: number): number {
+    const labelSize = CanvasEngine.UP_BADGE_FONT_SIZE;
+    const cacheKey = `__up__|${labelSize}|${this.config.fontFamily}`;
+    let metrics = this.textMeasureCache.get(cacheKey);
+    if (!metrics) {
+      this.offscreenCtx.font = `normal ${labelSize}px ${this.config.fontFamily}`;
+      metrics = this.offscreenCtx.measureText("UP");
+      this.textMeasureCache.set(cacheKey, metrics);
+    }
+    const danmakuSize = this.getEffectiveFontSize(fontSize);
+    return metrics.width + labelSize + danmakuSize * 0.3;
+  }
+
+  /** 绘制圆角胶囊（UP 徽标底板） */
+  private fillPill(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): void {
+    const radius = height / 2;
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + width - radius, y);
+    ctx.arc(x + width - radius, y + radius, radius, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(x + radius, y + height);
+    ctx.arc(x + radius, y + radius, radius, Math.PI / 2, Math.PI * 1.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   /**
    * 获取（或创建）弹幕文本的「精灵」canvas：把文字预渲染成位图。
    * 每帧用 drawImage 贴图代替 fillText，避免重复的字体栅格化（fillText 最贵的部分）。
    */
   private getTextSprite(item: DanmakuRenderItem): HTMLCanvasElement {
     const isSelf = item.uid === 1 || item.uid === "1";
+    const isUp = item.isUp === true;
     // 有效字号 = 弹幕自带字号（或基础字号）× 用户缩放 × 屏幕自适应因子
     const size = this.getEffectiveFontSize(item.fontSize);
     const color = item.color || "#ffffff";
-    const key = `${item.text}|${size.toFixed(1)}|${color}|${isSelf}`;
+    const key = `${item.text}|${size.toFixed(1)}|${color}|${isSelf}|${isUp}`;
 
     const cached = this.textSpriteCache.get(key);
     if (cached) return cached;
 
     const padding = isSelf ? 4 : 0;
     const halfPad = isSelf ? 2 : 0;
+    const upWidth = isUp ? this.getUpBadgeWidth(item.fontSize) : 0;
     const spriteW = Math.max(1, Math.ceil(item.width) + padding * 2);
     const spriteH = Math.max(1, Math.ceil(item.height) + halfPad * 2);
 
@@ -1039,7 +1085,6 @@ export class CanvasEngine {
     const ctx = sprite.getContext("2d");
     if (ctx) {
       ctx.textBaseline = "middle";
-      ctx.font = `bold ${size}px ${this.config.fontFamily}`;
       if (isSelf) {
         ctx.strokeStyle = "#ffffff";
         ctx.lineWidth = 2;
@@ -1047,8 +1092,23 @@ export class CanvasEngine {
         ctx.fillRect(0, 0, spriteW, spriteH);
         ctx.strokeRect(1, 1, spriteW - 2, spriteH - 2);
       }
+      if (isUp && upWidth > 0) {
+        const labelSize = CanvasEngine.UP_BADGE_FONT_SIZE;
+        const badgeH = labelSize * 1.5;
+        const badgeW = upWidth - size * 0.3;
+        const badgeX = padding;
+        const badgeY = (spriteH - badgeH) / 2;
+        ctx.fillStyle = "#00a1d6";
+        this.fillPill(ctx, badgeX, badgeY, badgeW, badgeH);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `normal ${labelSize}px ${this.config.fontFamily}`;
+        ctx.textAlign = "center";
+        ctx.fillText("UP", badgeX + badgeW / 2, badgeY + badgeH / 2);
+        ctx.textAlign = "start";
+      }
       ctx.fillStyle = color;
-      ctx.fillText(item.text, padding, spriteH / 2);
+      ctx.font = `bold ${size}px ${this.config.fontFamily}`;
+      ctx.fillText(item.text, padding + upWidth, spriteH / 2);
     }
 
     // 容量控制：超过上限清掉前一半，避免弹幕文本很多时内存膨胀

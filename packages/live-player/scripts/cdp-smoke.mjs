@@ -265,9 +265,19 @@ const run = async () => {
   })()`);
   check('根元素唯一且无 src/autoplay/muted attribute', basics.root === 1 && !basics.attrs.includes('src') && !basics.attrs.includes('autoplay') && !basics.attrs.includes('muted'), basics.attrs);
   check('仅弹幕层 / 控制层为独立 Web Component', basics.custom === 2 && basics.dmSettingTag === false);
-  check('控制条 10 个动作（含弹幕设置图标、小窗按钮）与 tooltip', basics.controls === 10 && basics.labels.includes('danmaku-setting') && basics.labels.includes('mini') && basics.tips >= 10, basics);
+  check('控制条 10 个动作（含弹幕设置图标、画中画按钮）与 tooltip', basics.controls === 10 && basics.labels.includes('danmaku-setting') && basics.labels.includes('pip') && basics.tips >= 10, basics);
   check('控制条展示开播时长（HH:MM:SS）', /^\d{2}:\d{2}:\d{2}$/.test(basics.time), basics.time);
   check('内部面板均为根元素内部 DOM', basics.panels === 6, { panels: basics.panels });
+
+  const watermark = await evaluate(`(() => {
+    const el = document.querySelector('.nova-live-player-top .web-player-icon-roomStatus');
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    const svg = el.querySelector('svg');
+    const label = el.lastElementChild ? getComputedStyle(el.lastElementChild).opacity : null;
+    return { svgOpacity: svg ? svg.getAttribute('opacity') : null, labelOpacity: label, pointerEvents: cs.pointerEvents, position: cs.position, text: el.textContent.trim() };
+  })()`);
+  check('左上角水印经 top.start 锚点插槽挂载', !!watermark && watermark.svgOpacity === '0.4' && parseFloat(watermark.labelOpacity) === 0.4 && watermark.pointerEvents === 'none' && watermark.position === 'absolute' && watermark.text.includes('1218132566'), watermark);
 
   // 1.1 传入 hls 插件后 setStream 正常首帧（插件负责拉流，live-player 不建加载器）
   await waitFor(`document.querySelector('nova-live-player').getVideoElement().videoWidth > 0`, 15000);
@@ -345,14 +355,14 @@ const run = async () => {
   await hoverAction('quality');
   const qualityPage0 = await evaluate(`(() => {
     const panel = document.querySelector('.nova-live-player-quality-panel');
-    const pages = panel.querySelectorAll('.nova-live-player-quality-page');
+    const items = panel.querySelectorAll('.lui-panel-item');
     const entry = panel.querySelector('.nova-live-player-quality-line-entry');
     return {
       visible: panel.hidden === false,
       options: panel.querySelectorAll('.nova-live-player-quality-option').length,
       selected: panel.querySelectorAll('.nova-live-player-quality-option.is-selected').length,
-      page0: !pages[0].classList.contains('is-hidden'),
-      page1: pages[1].classList.contains('is-hidden'),
+      page0: items[0].classList.contains('lui-panel-item-active'),
+      page1: !items[1].classList.contains('lui-panel-item-active'),
       entry: entry?.textContent?.trim(),
       entryWidth: entry ? entry.getBoundingClientRect().width : 0,
       anchored: (() => {
@@ -365,10 +375,19 @@ const run = async () => {
     };
   })()`);
   check('清晰度面板 hover 打开、贴图标上方、第一页含整行线路入口', qualityPage0.visible && qualityPage0.options > 1 && qualityPage0.selected === 1 && qualityPage0.page0 && qualityPage0.page1 && qualityPage0.anchored && qualityPage0.entryWidth > 150, qualityPage0);
+  const qualityFootInside = await evaluate(`(() => {
+    const panel = document.querySelector('.nova-live-player-quality-panel');
+    const foot = panel.querySelector('.nova-live-player-quality-line-entry');
+    const p = panel.getBoundingClientRect();
+    const f = foot.getBoundingClientRect();
+    return f.top > p.top && f.bottom <= p.bottom - 3;
+  })()`);
+  check('清晰度面板底部线路入口完整可见（不被面板裁切）', qualityFootInside === true);
+  check('已保存清晰度面板截图 artifacts/quality-panel.png', await captureElement('.nova-live-player-quality-panel', 'quality-panel.png'));
   await click('.nova-live-player-quality-line-entry');
   const linePage = await evaluate(`(() => {
     const panel = document.querySelector('.nova-live-player-quality-panel');
-    return { lines: panel.querySelectorAll('.nova-live-player-line-option').length, page1: panel.querySelectorAll('.nova-live-player-quality-page')[1].hidden === false, back: panel.querySelector('.nova-live-player-quality-back')?.textContent?.trim() };
+    return { lines: panel.querySelectorAll('.nova-live-player-line-option').length, page1: panel.querySelectorAll('.lui-panel-item')[1].classList.contains('lui-panel-item-active'), back: panel.querySelector('.nova-live-player-quality-back')?.textContent?.trim() };
   })()`);
   check('第二页为线路列表（返回行整行可点）', linePage.lines === 3 && linePage.page1 && linePage.back?.includes('主线'), linePage);
   await click('.nova-live-player-line-option[data-line="backup1"]');
@@ -390,7 +409,7 @@ const run = async () => {
       visible: panel.hidden === false,
       tag: panel.tagName.toLowerCase(),
       sliders: panel.querySelectorAll('.nova-live-player-slider-row').length,
-      segments: panel.querySelectorAll('.nova-live-player-segmented-item').length,
+      segments: panel.querySelectorAll('.nova-live-player-segmented .lui-radio-item').length,
       checks: panel.querySelectorAll('.nova-live-player-dm-setting-page-main .nova-live-player-checkbox').length,
       advanced: !!panel.querySelector('.nova-live-player-dm-setting-advanced'),
       radius: getComputedStyle(box).borderRadius,
@@ -401,11 +420,11 @@ const run = async () => {
   check('弹幕设置第一页：显示区域 / 密度 / 透明度 / 字号 / 速度 / 两个复选 / 高级设置', dmMain.visible && dmMain.tag === 'div' && dmMain.sliders === 4 && dmMain.segments === 3 && dmMain.checks === 2 && dmMain.advanced && dmMain.label === '显示区域', dmMain);
   check('弹幕设置面板圆角为 8px', dmMain.radius === '8px' && dmMain.width === '320px', { radius: dmMain.radius, width: dmMain.width });
   await click('.nova-live-player-dm-setting-advanced');
-  const dmMore = await evaluate(`(() => { const panel = document.querySelector('.nova-live-player-dm-setting-panel'); return { back: !!panel.querySelector('.nova-live-player-dm-setting-back'), selects: panel.querySelectorAll('select').length, strokes: panel.querySelectorAll('.nova-live-player-dm-setting-stroke').length, reset: !!panel.querySelector('.nova-live-player-dm-setting-reset'), width: getComputedStyle(panel.querySelector('.nova-live-player-dm-setting-box')).width, hidden: panel.querySelectorAll('.nova-live-player-dm-setting-page')[1].hidden }; })()`);
-  check('弹幕设置第二页：返回 / 字体 / 粗体 / 描边 / 恢复默认', dmMore.back && dmMore.selects === 1 && dmMore.strokes === 3 && dmMore.reset && dmMore.width === '300px' && dmMore.hidden === false, dmMore);
+  const dmMore = await evaluate(`(() => { const panel = document.querySelector('.nova-live-player-dm-setting-panel'); return { back: !!panel.querySelector('.nova-live-player-dm-setting-back'), selects: panel.querySelectorAll('.lui-select').length, strokes: panel.querySelectorAll('.nova-live-player-dm-setting-stroke-list .lui-radio-item').length, reset: !!panel.querySelector('.nova-live-player-dm-setting-reset'), width: getComputedStyle(panel.querySelector('.nova-live-player-dm-setting-box')).width, hidden: panel.querySelectorAll('.nova-live-player-dm-setting-page')[1].hidden }; })()`);
+  check('弹幕设置第二页：返回 / 字体 / 粗体 / 描边 / 恢复默认', dmMore.back && dmMore.selects === 1 && dmMore.strokes === 3 && dmMore.reset && Math.abs(parseFloat(dmMore.width) - 300) <= 1 && dmMore.hidden === false, dmMore);
   await click('.nova-live-player-dm-setting-back');
   const beforeSetting = await evaluate(`JSON.stringify(document.querySelector('nova-live-player').getDanmakuSetting())`);
-  await click('.nova-live-player-checkbox');
+  await click('.nova-live-player-checkbox .lui-checkbox-input');
   const afterSetting = await evaluate(`JSON.stringify(document.querySelector('nova-live-player').getDanmakuSetting())`);
   check('弹幕设置改动即时生效并派发 danmakusetting', beforeSetting !== afterSetting && (await logHas('事件 danmakusetting')));
   await evaluate(`document.querySelector('.nova-live-player-video')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
@@ -468,7 +487,7 @@ const run = async () => {
     const values = Array.from(panel.querySelectorAll('.nova-live-player-info-value')).map((el) => el.textContent);
     return { visible: panel.hidden === false, rows: panel.querySelectorAll('.nova-live-player-info-row').length, liveLabel: Array.from(panel.querySelectorAll('.nova-live-player-info-key')).pop().textContent, liveValue: values[values.length - 1], title: panel.querySelector('.nova-live-player-info-title-text').textContent };
   })()`);
-  check('信息面板展示直播信息与开播时长', info.visible && info.rows === 10 && info.title === '直播信息' && info.liveLabel === '已开播' && /^\d{2}:\d{2}:\d{2}$/.test(info.liveValue), info);
+  check('信息面板展示直播信息与开播时长', info.visible && info.rows === 10 && info.title === '直播信息' && info.liveLabel === '已开播时间' && /^\d{2}:\d{2}:\d{2}$/.test(info.liveValue), info);
 
   const chartStateExpression = `(() => {
     const panel = document.querySelector('.nova-live-player-info');
@@ -554,6 +573,9 @@ const run = async () => {
   await click('.nova-live-player-menu [data-action="video-info"]');
   const menuInfo = await evaluate(`({ infoVisible: document.querySelector('.nova-live-player-info').hidden === false, menuHidden: document.querySelector('.nova-live-player-menu').hidden })`);
   check('右键「视频信息」打开 info 面板', menuInfo.infoVisible && menuInfo.menuHidden, menuInfo);
+  await evaluate(`document.querySelector('.nova-live-player-info').dispatchEvent(new MouseEvent('mouseleave'))`);
+  await sleep(900);
+  check('右键打开的 info 面板不因鼠标移出自动关闭', await evaluate(`document.querySelector('.nova-live-player-info').hidden === false`));
   await click('.nova-live-player-info-close');
 
   // 14. 视频编码面板：空态 / 高亮 / 切换 / 事件 / 持久化
@@ -593,6 +615,8 @@ const run = async () => {
   check('编码面板列出 AVC / HEVC / AV1 且当前项高亮', codecOpen.visible && codecOpen.options === 3 && codecOpen.selected.length === 1 && codecOpen.selected[0] === 'avc' && codecOpen.labels.join(',') === 'AVC,HEVC,AV1' && codecOpen.title === '视频编码', codecOpen);
 
   await click('.nova-live-player-codec-option[data-codec="hevc"]');
+  // 持久化为 250ms 防抖写入，轮询等待落盘完成。
+  const storedCodec = await waitFor(`(JSON.parse(localStorage.getItem('lumina.live-player.settings.v1') || '{}').codec ?? '') === 'hevc'`, 2000);
   const codecSwitched = await evaluate(`(() => {
     const stored = JSON.parse(localStorage.getItem('lumina.live-player.settings.v1') || '{}');
     const log = document.getElementById('log-list').textContent;
@@ -672,28 +696,25 @@ const run = async () => {
   await sleep(400);
   const miniBase = await evaluate(`(() => {
     const player = document.querySelector('nova-live-player');
-    const button = player.querySelector('[data-action="mini"]');
     return {
-      button: !!button,
-      label: button?.getAttribute('aria-label') ?? null,
-      tip: button?.parentElement?.querySelector('.nova-live-player-control-tip')?.textContent ?? null,
+      miniButton: !!player.querySelector('[data-action="mini"]'),
+      pipLabel: player.querySelector('[data-action="pip"]')?.getAttribute('aria-label') ?? null,
       mini: player.mini,
       layer: !!player.querySelector('.nova-live-player-mini'),
       layerHidden: player.querySelector('.nova-live-player-mini')?.hidden ?? null,
     };
   })()`);
   check(
-    '控制条存在「小窗」按钮（默认小窗模式，小窗层默认隐藏）',
-    miniBase.button &&
-      miniBase.label === '小窗模式' &&
-      miniBase.tip === '小窗模式' &&
+    '控制条无小窗入口（mini 仅滚动自动触发）、画中画按钮存在、小窗层默认隐藏',
+    miniBase.miniButton === false &&
+      miniBase.pipLabel === '画中画' &&
       miniBase.mini === false &&
       miniBase.layer === true &&
       miniBase.layerHidden === true,
     miniBase,
   );
 
-  await click('[data-action="mini"]');
+  await evaluate(`document.querySelector('nova-live-player').enterMini()`);
   await sleep(350);
   const miniEntered = await evaluate(`(() => {
     const player = document.querySelector('nova-live-player');
@@ -704,9 +725,6 @@ const run = async () => {
     const refresh = player.querySelector('.nova-live-player-mini-refresh');
     const title = player.querySelector('.nova-live-player-mini-title');
     const room = player.querySelector('.nova-live-player-mini-room');
-    const button = player.querySelector('[data-action="mini"]');
-    const iconWrap = button?.querySelector('.nova-live-player-control-icon');
-    const iconHidden = iconWrap ? Array.from(iconWrap.children).map((el) => el.hidden) : [];
     const r = player.getBoundingClientRect();
     const cs = getComputedStyle(player);
     const bar = player.querySelector('nova-live-player-control-bar');
@@ -734,9 +752,6 @@ const run = async () => {
       refresh: !!refresh,
       watermark: player.querySelector('.nova-live-player-mini-watermark')?.textContent ?? '',
       room: room ? room.textContent : '',
-      buttonLabel: button ? button.getAttribute('aria-label') : null,
-      tip: button?.parentElement?.querySelector('.nova-live-player-control-tip')?.textContent ?? null,
-      iconHidden,
       controlBar: bar ? getComputedStyle(bar).display : null,
       sameVideo: player.getVideoElement() === player.querySelector('video'),
       playing: player.getVideoElement().paused === false,
@@ -744,19 +759,13 @@ const run = async () => {
     };
   })()`);
   check(
-    '点击控制栏小窗按钮进入 mini，图标 / tooltip 切换为「退出小窗模式」',
+    'enterMini() 进入 mini 并派发 minichange {mini:true}',
     miniEntered.mini === true &&
       miniEntered.dataMini === 'true' &&
-      miniEntered.buttonLabel === '退出小窗模式' &&
-      miniEntered.tip === '退出小窗模式' &&
-      miniEntered.iconHidden.join(',') === 'true,false' &&
       miniEntered.eventLogged === true,
     {
       mini: miniEntered.mini,
       dataMini: miniEntered.dataMini,
-      buttonLabel: miniEntered.buttonLabel,
-      tip: miniEntered.tip,
-      iconHidden: miniEntered.iconHidden,
       eventLogged: miniEntered.eventLogged,
     },
   );
@@ -784,14 +793,14 @@ const run = async () => {
     },
   );
   check(
-    '小窗 380×248、圆角 8px、深色底 + 阴影、头部 34px、可拖动、不显示完整控制条',
-    Math.abs(miniEntered.rect.width - 380) <= 1 &&
-      Math.abs(miniEntered.rect.height - 248) <= 1.5 &&
+    '小窗 300×232、圆角 8px、深色底 + 阴影、头部 32px、可拖动、不显示完整控制条',
+    Math.abs(miniEntered.rect.width - 300) <= 1 &&
+      Math.abs(miniEntered.rect.height - 232) <= 1.5 &&
       miniEntered.position === 'fixed' &&
       miniEntered.radius === '8px' &&
       miniEntered.background === 'rgb(24, 25, 28)' &&
       miniEntered.shadow !== 'none' &&
-      miniEntered.headerHeight === '34px' &&
+      miniEntered.headerHeight === '32px' &&
       miniEntered.headerCursor === 'move' &&
       miniEntered.controlBar === 'none',
     {

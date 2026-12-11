@@ -100,14 +100,11 @@ describe("DanmakuList 视图", () => {
     expect(rows.length).toBeGreaterThan(5);
     expect(rows.length).toBeLessThan(100);
     // 虚拟容器：ul 总高度 = 条数 × 24px（真实内容高度），行绝对定位
-    const list = container.querySelector(".ui-long-list-list") as HTMLElement;
+    const list = container.querySelector(".lui-long-list-list") as HTMLElement;
     expect(list.style.height).toBe("24000px");
-    expect(list.classList.contains("nova-player-long-list-virtual")).toBe(true);
+    expect(list.classList.contains("lui-long-list-virtual")).toBe(true);
     const firstRow = rows[0].parentElement as HTMLElement;
-    expect(
-      firstRow.style.position === "absolute" ||
-        getComputedStyle(firstRow).position,
-    ).toBeTruthy();
+    expect(firstRow.style.top).toBe("0px");
     // 首行显示第 0 条
     expect(rows[0].querySelector(".dm-info-time")?.textContent).toBe("00:00");
   });
@@ -123,8 +120,8 @@ describe("DanmakuList 视图", () => {
     expect(container.querySelectorAll(".dm-info-row").length).toBe(200);
     expect(
       container
-        .querySelector(".ui-long-list-list")
-        ?.classList.contains("nova-player-long-list-virtual"),
+        .querySelector(".lui-long-list-list")
+        ?.classList.contains("lui-long-list-virtual"),
     ).toBe(false);
   });
 
@@ -136,12 +133,12 @@ describe("DanmakuList 视图", () => {
       type: DanmakuType.SCROLL,
     }));
     handle = mountDanmakuListView(container, many);
-    const list = container.querySelector(".ui-long-list-list") as HTMLElement;
+    const list = container.querySelector(".lui-long-list-list") as HTMLElement;
     const firstRow = container.querySelector(".dm-info-row");
     const rowCount = container.querySelectorAll(".dm-info-row").length;
     expect(firstRow).not.toBeNull();
 
-    container.querySelector(".ui-long-list-wrap")?.dispatchEvent(
+    container.querySelector(".lui-long-list-wrap")?.dispatchEvent(
       new WheelEvent("wheel", {
         deltaY: 600,
         bubbles: true,
@@ -152,8 +149,8 @@ describe("DanmakuList 视图", () => {
     // 窗口槽位数量不变、首行仍是同一个 DOM 节点（不重建行）
     expect(container.querySelectorAll(".dm-info-row").length).toBe(rowCount);
     expect(container.querySelector(".dm-info-row")).toBe(firstRow);
-    // 滚动只更新容器 transform（像素级）
-    expect(list.style.transform).toContain("-600px");
+    // 滚动只更新容器 transform（像素级），窗口起点补偿由 LongList 内部完成
+    expect(list.style.transform).toContain("-144px");
     // 跨行后窗口内容更新：overscan=6，600/24=25 → 起始行 19
     expect(container.querySelector(".dm-info-time")?.textContent).toBe("00:19");
     // 虚拟窗口行 data-index = 全局行索引（随窗口滚动响应式更新）
@@ -188,8 +185,8 @@ describe("DanmakuList 视图", () => {
 
     const rows = container.querySelectorAll(".dm-info-row");
     expect(rows.length).toBe(2);
-    // 删除 dm-a 后，保留的 dm-b 行仍是同一个 DOM 节点（按行身份 diff，不按索引重排）
-    expect(rows[0]).toBe(beforeRows[1]);
+    // 删除 dm-a 后索引槽位复用：首行仍是原槽位节点，内容响应式更新
+    expect(rows[0]).toBe(beforeRows[0]);
     // 删除后索引响应式重排：原第 1 条变为第 0 条
     expect(rows[0].getAttribute("data-index")).toBe("0");
     expect(rows[1].getAttribute("data-index")).toBe("1");
@@ -274,7 +271,7 @@ describe("DanmakuList 视图", () => {
     if (addInput !== null) addInput.value = "测试词";
     addInput?.dispatchEvent(new Event("input", { bubbles: true }));
     container
-      .querySelector(".nova-player-block-add-btn")
+      .querySelector(".nova-player-block-add-btn .lui-button")
       ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(
       container.querySelector(".nova-player-block-number")?.textContent,
@@ -299,13 +296,13 @@ describe("DanmakuList 视图", () => {
     // 高级弹幕：切换字体后展示名更新
     container
       .querySelector(
-        ".nova-player-adv-danmaku-font-family-select .ui-select-header",
+        ".nova-player-adv-danmaku-font-family-select .lui-select-header",
       )
       ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    const fontItems = container.querySelectorAll(".ui-select-item");
+    const fontItems = container.querySelectorAll(".lui-select-item");
     expect(fontItems.length).toBeGreaterThan(1);
     fontItems[1].dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(container.querySelector(".ui-select-result")?.textContent).toBe(
+    expect(container.querySelector(".lui-select-result")?.textContent).toBe(
       "宋体",
     );
     expectCleanText();

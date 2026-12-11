@@ -12,8 +12,9 @@
  *   DanmakuPluginAPI 传入（loadDanmaku / addDanmaku / updateDanmaku /
  *   removeDanmaku / clearDanmaku），插件负责渲染与列表面板同步。
  *
- * 渲染引擎（DanmakuManager）自带 video 事件绑定（play/pause/seeking/timeupdate）、
- * ResizeObserver 与 fullscreenchange 监听，插件不再重复订阅播放器事件。
+ * 渲染引擎（DanmakuManager）通过媒体时钟（MediaClock）订阅
+ * play/pause/seeking/timeupdate/ended：HTML5 与原生后端同一套接线，
+ * 自身还持有 ResizeObserver 与 fullscreenchange 监听，插件不再重复订阅播放器事件。
  *
  * 使用方式：
  * import { DanmakuPlugin } from '@lumina/plugins';
@@ -42,13 +43,19 @@ import type { DanmakuItem, DanmakuSpeed, DanmakuFontSize, DanmakuArea, DanmakuFi
 import { DanmakuType, ScreenMode, RenderMode } from "@lumina/nova";
 import type { VideoPlayer } from "@lumina/nova";
 import type { PlayerEventBus } from "@lumina/nova";
+import type { MediaSurface } from "@lumina/nova";
 import { PlayerEventEnum } from "@lumina/nova";
 import { PlayerStateKeyEnum } from "@lumina/nova";
-import { h, SendBar, DmSetting } from "@lumina/nova";
-import type { SendBarProps, PluginUiContribution, DmSettingApi } from "@lumina/nova";
+import { h } from "@lumina/nova";
+import type { PluginSlotItem } from "@lumina/nova";
+import { SendBar } from "./SendBar";
+import type { SendBarProps } from "./SendBar";
+import { DmSetting } from "./DmSetting";
+import type { DmSettingApi } from "./DmSetting";
 import { DanmakuManager } from "../utils/danmaku";
 import { DanmakuTip } from "./DanmakuTip";
 import { injectPluginStyle } from "../utils/injectStyle";
+import { danmakuStyles } from "./styles";
 import {
   mountDanmakuListView,
   type DanmakuListViewHandle,
@@ -58,8 +65,6 @@ import danmakuListStyle from "./DanmakuList/DanmakuList.scss?inline";
 // 防挡分割器仅类型引用（运行时经 applyMaskEnabled 内动态 import 懒加载，
 // 编译期被完全擦除，不产生静态依赖 → 未开启防挡时 chunk 不进主包）
 import type { DanmakuMaskSegmenter } from "../utils/danmakuMask";
-// 弹幕插件样式以字符串形式内联导入（Vite `?inline`），install 时运行时注入
-import danmakuCss from "./danmaku.scss?inline";
 
 // ============================================
 // 类型定义
@@ -237,16 +242,22 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
   /**
    * 发送栏由弹幕插件贡献：普通属性声明，SSR 不执行 install 也能被播放器读取
    */
-  readonly uiContributions: readonly PluginUiContribution[] = [
+  readonly slots: readonly PluginSlotItem[] = [
     {
-      id: "danmaku.sendbar",
-      region: "controls.sendbar",
-      render: (host: unknown) =>
+      id: "plugin.danmaku.sendbar",
+      slot: "controls.sendbar",
+      content: (ctx) =>
         h(SendBar, {
-          ...(host as SendBarProps),
+          ...(ctx.props as SendBarProps | undefined),
           /** 设置面板由弹幕插件收编：发送栏只负责布局与收起复位 */
           settings: ({ onMounted }: { onMounted: (api: DmSettingApi) => void }) =>
-            h(DmSetting, { onDmSettingMounted: onMounted }),
+            h(DmSetting, {
+              onDmSettingMounted: onMounted,
+              /** 「屏蔽词」入口：展开弹幕列表并切到「屏蔽设定」页 */
+              onOpenBlockWord: () => {
+                this.openBlockList();
+              },
+            }),
         }),
     },
   ];
@@ -262,6 +273,8 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
   private maskProvider?: MaskLoader;
   private player: VideoPlayer | null = null;
   private video: HTMLVideoElement | null = null;
+  /** 媒体面（原生后端无 video 时钟，时间轴与事件由 media.clock 提供） */
+  private media: MediaSurface | null = null;
   private danmakuList: DanmakuItem[] = [];
   private listHandle: DanmakuListViewHandle | null = null;
   /** 列表挂载容器（卸载时移除 .danmaku-wrap 样式作用域类） */
@@ -290,7 +303,7 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
   install(player: VideoPlayer): void {
     // 运行时注入弹幕插件样式：样式随插件分发，与播放器样式包彻底解耦
     // injectPluginStyle 内部自带 SSR 守卫（无 document 时跳过）与幂等保护
-    injectPluginStyle("danmaku", danmakuCss);
+    injectPluginStyle("danmaku", danmakuStyles);
 
     this.player = player;
     const events: PlayerEventBus = player.events;
@@ -301,7 +314,9 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
     const unsubMounted = events.on(PlayerEventEnum.MOUNTED, (data): void => {
       // 幂等守卫：重复 MOUNTED 不重建引擎
       if (this.manager) return;
-      const video = data.video ?? null;
+      const media = data.media ?? null;
+      this.media = media;
+      const video = data.video ?? media?.getVideoElement() ?? null;
       this.video = video;
 
       // 弹幕渲染容器：RowDm 组件渲染的基础弹幕容器
@@ -310,11 +325,14 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
         data.container?.querySelector(".nova-player-bas-dm-wrap") ??
         data.container?.querySelector(".nova-player-row-dm-wrap") ??
         null;
-      if (!video || !(containerEl instanceof HTMLElement)) return;
+      if (!(containerEl instanceof HTMLElement)) return;
+      if (!video && !media?.clock) return;
 
       this.manager = new DanmakuManager({
         container: containerEl,
         video,
+        /** 统一时间轴：HTML5 直接包装 video，原生由桥接锚点外推 */
+        clock: media?.clock ?? null,
         // 渲染方式由插件配置决定（默认 DOM，可选 canvas / auto）
         renderMode: this.renderer,
       }); // 挂载即同步当前状态值（覆盖播放器构造期写入的初始配置）
@@ -390,6 +408,7 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
 
     this.player = null;
     this.video = null;
+    this.media = null;
     this.eventBus = null;
   }
 
@@ -494,7 +513,7 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
   private async applyMaskEnabled(enabled: boolean): Promise<void> {
     const manager = this.manager;
     const video = this.video;
-    if (!manager || !video) return;
+    if (!manager) return;
 
     // 关闭：停用引擎遮罩 + 释放本地分割器（终止 Worker，停止模型推理）
     if (!enabled) {
@@ -504,12 +523,15 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
       return;
     }
 
-    // 模式 1：外部 provider（免模型，遮罩由外部获取）
+    // 模式 1：外部 provider（免模型，遮罩由外部获取；原生后端同样可用）
     const external = this.maskProvider;
     if (external) {
       manager.setMaskConfig({ enabled: true, maskLoader: external });
       return;
     }
+
+    // 本地语义分割依赖逐帧取流：无 video（原生后端）时降级为无遮罩
+    if (!video || this.media?.clock.kind === "native") return;
 
     // 模式 2：本地语义分割（懒加载模块 + Worker 推理 + 时钟同步校验）
     try {
@@ -659,16 +681,18 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
   ): Promise<void> {
     const manager = this.manager;
     const video = this.video;
-    if (!manager || !video) return;
+    if (!manager || (!video && !this.media?.clock)) return;
 
     const state = this.player?.state;
     const color = state?.get(PlayerStateKeyEnum.DANMAKU_COLOR) ?? "#FFFFFF";
     const mode = state?.get(PlayerStateKeyEnum.DANMAKU_MODE) ?? 1;
+    const currentTime =
+      this.media?.clock.getCurrentTime() ?? video?.currentTime ?? 0;
 
     const danmaku: DanmakuItem = {
       id: options?.id ?? Date.now(),
       text,
-      time: options?.time ?? video.currentTime,
+      time: options?.time ?? currentTime,
       type: options?.type ?? danmakuModeToType(mode),
       color: options?.color ?? color,
       uid: options?.uid ?? 1,
@@ -770,6 +794,22 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
     this.listContainer = null;
   }
 
+  /**
+   * 展开弹幕列表并切到「屏蔽设定」页
+   *
+   * 入口：弹幕设置面板（发送栏齿轮）里的「屏蔽词」。
+   * 列表视图由插件挂载，命令 API 通过视图句柄下发；未挂载时静默忽略。
+   */
+  openBlockList(): void {
+    if (!this.listHandle) return;
+    this.listHandle.openMenu("BLOCK");
+    // 列表在页面右侧：展开后滚动到可见位置，避免用户以为「没反应」
+    this.listContainer?.scrollIntoView({
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }
+
   /** 运行时更新列表面板高度（宽屏 / resize 场景；未挂载列表时仅记录配置） */
   setListHeight(height: number): void {
     this.listConfig = { ...this.listConfig, height };
@@ -789,6 +829,16 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
           (entry) => String(entry.id) === String(row.id),
         );
         if (item) this.callbacks.onDanmakuReport?.(item);
+      },
+      // 撤回（仅本人弹幕行）：转发插件回调后从数据源与渲染层移除，
+      // 与悬停操作条的撤回行为保持一致
+      onRecall: (row: DanmakuListRow): void => {
+        const item = this.danmakuList.find(
+          (entry) => String(entry.id) === String(row.id),
+        );
+        if (!item) return;
+        this.callbacks.onDanmakuRecall?.(item);
+        this.removeDanmaku(item.id);
       },
       // 高级弹幕：测试效果直接上屏预览，发送走统一发送链路
       onAdvSubmit: (form, kind): void => {
@@ -936,6 +986,11 @@ class DanmakuPluginClass implements DanmakuPluginAPI {
 
   /** 跳转到指定时间 */
   seek(time: number): void {
+    // 原生后端无直接 video 时钟，交由播放器路由到宿主桥接
+    if (this.media?.clock.kind === "native") {
+      this.player?.seek(time);
+      return;
+    }
     if (!this.video) return;
     this.video.currentTime = time;
   }

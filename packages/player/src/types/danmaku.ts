@@ -9,6 +9,8 @@
  * @module types/danmaku
  */
 
+import type { MediaClock } from "./mediaSurface";
+
 /** 弹幕类型 */
 export enum DanmakuType {
   /** 滚动弹幕 */
@@ -166,6 +168,8 @@ export interface DanmakuItem {
   uid?:
     string | number; /** 点赞数（Tip 操作条展示；点赞/取消点赞后由插件维护） */
   like?: number;
+  /** 是否 UP 主（博主）发送：引擎在弹幕文字前渲染 UP 徽标 */
+  isUp?: boolean;
   /**
    * 发送时间戳（Unix 毫秒）
    *
@@ -179,8 +183,10 @@ export interface DanmakuItem {
 export interface DanmakuOptions {
   /** 容器元素 */
   container: HTMLElement;
-  /** 视频元素 */
-  video: HTMLVideoElement;
+  /** 视频元素（原生后端可为空，此时由 clock 提供时间轴） */
+  video?: HTMLVideoElement | null;
+  /** 媒体时钟（原生后端必传；HTML5 后端缺省时回退 video） */
+  clock?: MediaClock | null;
   /** 渲染模式 */
   renderMode?: RenderMode;
   /** 弹幕透明度 (0-1) */
