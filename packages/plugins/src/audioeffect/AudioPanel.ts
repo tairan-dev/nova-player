@@ -8,8 +8,8 @@
  * - 均衡器：预设 / 段数选择 + 5/10 段竖向 EQ + 重置
  */
 
-import { h, defineComponent, signal, For, t, useTemplateRef } from '@lumina/framework/core';
-import type { ComponentLifecycle } from "@lumina/framework/types";
+import { h, defineComponent, signal, For, t, useTemplateRef } from '@themelios/framework/core';
+import type { ComponentLifecycle } from "@themelios/framework/types";
 
 /** 音效插件面板使用的最小 API 契约 */
 export interface AudioPanelApi {

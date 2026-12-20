@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, signal, onEffect, useTemplateRef } from "@lumina/framework/core";
-import type { ComponentLifecycle } from "@lumina/framework/types";
+import { h, defineComponent, signal, onEffect, useTemplateRef } from "@themelios/framework/core";
+import type { ComponentLifecycle } from "@themelios/framework/types";
 import { rootClass, nextRadioUid, type UiOption } from "../shared";
 import { RadioDefaultIcon, RadioSelectedIcon } from "../icons";
 

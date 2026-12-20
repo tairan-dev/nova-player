@@ -12,9 +12,9 @@
  * 编译器自动追踪 → applyStyle 增量写入 CSS 变量；
  */
 
-import { h, signal } from '@lumina/framework/core';
-import type { Signal } from "@lumina/framework/core";
-import type { VNode } from "@lumina/framework/types";
+import { h, signal } from '@themelios/framework/core';
+import type { Signal } from "@themelios/framework/core";
+import type { VNode } from "@themelios/framework/types";
 import { SAFE_MARGIN } from "./dragEditor";
 
 // ============================================

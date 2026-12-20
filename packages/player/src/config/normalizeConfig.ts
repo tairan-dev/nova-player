@@ -17,7 +17,7 @@
 import type { AdvancedConfig, ControlsConfig, EventListeners, I18nPlayerConfig, InteractionConfig, KeyboardStepConfig, DisplayMode, LegacyPlayerConfig, MediaItem, PlaybackConfig, PlayerConfig, PlayerSource, PlayMode, PluginsConfig, ProgressConfig, ProgressSegment, QualityConfig, StorageConfig, UiConfig } from '../types/player';
 import type { SubtitleConfig, SubtitleConfigSpace } from '../types/subtitle';
 import type { Plugin } from '../core/plugin';
-import { isDev, WarnSource, warn } from '@lumina/framework/core/warning';
+import { isDev, WarnSource, warn } from '@themelios/framework/core/warning';
 
 /**
  * 旧扁平 → 新路径 的迁移对照表

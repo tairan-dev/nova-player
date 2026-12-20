@@ -5,20 +5,20 @@
  */
 
 /** 复选框组件（组件库直接导出，播放器不再自写 ui-checkbox） */
-export { Checkbox } from '@lumina/ui';
+export { Checkbox } from '@themelios/ui';
 /** 复选框组件 Props / API 类型 */
-export type { CheckboxProps, CheckboxApi } from '@lumina/ui';
+export type { CheckboxProps, CheckboxApi } from '@themelios/ui';
 
 /** 开关组件（组件库直接导出，播放器不再自写 ui-switch） */
-export { Switch } from '@lumina/ui';
+export { Switch } from '@themelios/ui';
 /** 开关组件 Props / API 类型 */
-export type { SwitchProps, SwitchApi } from '@lumina/ui';
+export type { SwitchProps, SwitchApi } from '@themelios/ui';
 
 /** 开关尺寸类型（历史类型同步：尺寸由业务作用域样式承担，组件库不感知） */
 export type SwitchSize = 'small' | 'middle' | 'large';
 
 /** 滑块 / 进度条组件（已删除播放器自写实现，直接导出组件库实现） */
-export { Progress, Slider } from '@lumina/ui';
+export { Progress, Slider } from '@themelios/ui';
 /** 组件库滑杆 / 进度条 Props 与 API 类型 */
 export type {
   SliderProps,
@@ -27,7 +27,7 @@ export type {
   ProgressProps,
   ProgressApi,
   ProgressStep,
-} from '@lumina/ui';
+} from '@themelios/ui';
 
 /** 加载动画组件 */
 export { Loading } from './Loading';
@@ -96,9 +96,9 @@ export { PlayerDocker } from './PlayerDocker';
 export type { PlayerDockerProps } from './PlayerDocker';
 
 /** Lottie 动画图标组件 */
-export { LottieIcon } from '@lumina/ui';
+export { LottieIcon } from '@themelios/ui';
 /** Lottie 动画图标组件 Props 类型 */
-export type { LottieIconProps, AnimationSlot, AnimationSlotCompleteAction } from '@lumina/ui';
+export type { LottieIconProps, AnimationSlot, AnimationSlotCompleteAction } from '@themelios/ui';
 
 /** 交互层组件 */
 export { InteractionLayer } from './InteractionLayer';

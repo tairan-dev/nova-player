@@ -57,7 +57,7 @@ const VOID_ELEMENTS = new Set([
 const SKIP_ATTRS = new Set([
   "ref",
   "__ref",
-  // 编译期预分类的事件对象（vite-plugin-lumina-compile 将 onXxx 提取为 __events）
+  // 编译期预分类的事件对象（vite-plugin-themelios-compile 将 onXxx 提取为 __events）
   // 与 __ref/__providers 一样是内部字段，绝不能序列化到 HTML 中
   "__events",
   "key",
@@ -342,7 +342,7 @@ function renderElementToString(vnode: VNode): string {
  * 渲染组件为字符串
  * 调用组件函数获取其返回的 VNode，然后递归序列化
  *
- * 与 h.ts 的 getComponentType 不同，这里也优先读取编译期 __lumina_type 标记，
+ * 与 h.ts 的 getComponentType 不同，这里也优先读取编译期 __themelios_type 标记，
  * 避免每次 SSR 都执行完整的 Object.getOwnPropertyDescriptor 反射判断
  *
  * @param vnode - 组件虚拟节点
@@ -376,12 +376,12 @@ function renderComponentToString(vnode: VNode): string {
   // try/finally 确保 provider 清理始终执行，消除之前 5 处重复的清理代码
   try {
     if (typeof tag === "function") {
-      // ★ 优先读取编译期 __lumina_type 标记（与 h.ts getComponentType 保持一致）
-      // 编译期：vite-plugin-lumina-compile 在 defineComponent 和 class 组件后注入
+      // ★ 优先读取编译期 __themelios_type 标记（与 h.ts getComponentType 保持一致）
+      // 编译期：vite-plugin-themelios-compile 在 defineComponent 和 class 组件后注入
       // O(1) 属性读取，跳过完整的反射判断
       const compType = (
-        tag as unknown as { __lumina_type?: "fn" | "class" }
-      ).__lumina_type;
+        tag as unknown as { __themelios_type?: "fn" | "class" }
+      ).__themelios_type;
 
       if (compType === "fn" || (compType === undefined && isFnComponent(tag))) {
         /**

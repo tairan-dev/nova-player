@@ -1,5 +1,5 @@
 /**
- * `@lumina/live-player` 公开入口。
+ * `@themelios/live-player` 公开入口。
  *
  * 对外只有 Web Component：根元素 + 弹幕层 + 控制层；
  * 清晰度、速度、弹幕设置等面板均为根元素内部 DOM。

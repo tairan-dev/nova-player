@@ -22,9 +22,9 @@
  *   高清缩放）并重绘
  */
 
-import { h, effect } from '@lumina/framework/core';
-import type { Signal } from "@lumina/framework/core";
-import type { VNode } from "@lumina/framework/types";
+import { h, effect } from '@themelios/framework/core';
+import type { Signal } from "@themelios/framework/core";
+import type { VNode } from "@themelios/framework/types";
 import type { InteractiveQuestion } from "./types";
 // 默认答案背景图（可被节点配置的 background 替换）
 import defaultBgImage from "./images/bg.png";

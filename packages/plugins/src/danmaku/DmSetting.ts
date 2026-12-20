@@ -8,9 +8,9 @@
  *   右：更多弹幕设置（返回）/ 速度同步 / 弹幕字体 / 粗体 / 描边类型 / 恢复默认设置
  */
 
-import { h, defineComponent, useContext, signal, For, Fragment, t } from '@lumina/framework/core';
-import type { VNode } from "@lumina/framework/types";
-import { isBrowser } from '@lumina/framework/utils';
+import { h, defineComponent, useContext, signal, For, Fragment, t } from '@themelios/framework/core';
+import type { VNode } from "@themelios/framework/types";
+import { isBrowser } from '@themelios/framework/utils';
 import {
   Checkbox as LuiCheckbox,
   Panel as LuiPanel,
@@ -20,12 +20,12 @@ import {
   Button as LuiButton,
   SvgIcon,
   Tip as LuiTip,
-} from "@lumina/ui";
-import type { TipApi } from "@lumina/ui";
+} from "@themelios/ui";
+import type { TipApi } from "@themelios/ui";
 import { ArrowLeft, ArrowRight } from "./icons";
-import { StateContext, PlayerStateKeyEnum } from "@lumina/nova";
-import type { PlayerStateMap } from "@lumina/nova";
-import type { TypedStateManager } from "@lumina/framework/core/state";
+import { StateContext, PlayerStateKeyEnum } from "@themelios/nova";
+import type { PlayerStateMap } from "@themelios/nova";
+import type { TypedStateManager } from "@themelios/framework/core/state";
 
 /** 弹幕速度滑杆值（0-100）到速度倍率的映射：0 → 0.5，50 → 1.0，100 → 1.5 */
 const speedSliderToMultiplier = (value: number): number => 0.5 + value / 100;
@@ -399,7 +399,7 @@ export const DmSetting = defineComponent<DmSettingProps, DmSettingEvents>(
     /**
      * 渲染一个滑杆行（标题 + 内容占位 + 组件库 Progress 三件套 + 数值文本）
      *
-     * 组件库没有「可拖拽的进度条」组件：渲染完全交给 @lumina/ui Progress
+     * 组件库没有「可拖拽的进度条」组件：渲染完全交给 @themelios/ui Progress
      * （DOM/样式/档位点/数值文本均为组件库输出），播放器只在外层业务包装上
      * 附加拖拽/点击换算（合成逻辑属业务，不属于组件库）。
      */
@@ -851,7 +851,7 @@ export const DmSetting = defineComponent<DmSettingProps, DmSettingEvents>(
             h(
               "div",
               {
-                // 业务包裹类保留；`lui-select` 由 @lumina/ui Select 输出，
+                // 业务包裹类保留；`lui-select` 由 @themelios/ui Select 输出，
                 // 深色皮肤由 dmsetting.scss 业务作用域覆盖 --nova-* 变量完成
                 class:
                   "nova-player-dm-setting-right-font-content-fontfamily",
@@ -889,7 +889,7 @@ export const DmSetting = defineComponent<DmSettingProps, DmSettingEvents>(
           h(
             "div",
             {
-              // 业务包裹类保留；radio 结构由 @lumina/ui Radio（button 样式）输出
+              // 业务包裹类保留；radio 结构由 @themelios/ui Radio（button 样式）输出
               class:
                 "nova-player-dm-setting-right-fontborder-content",
             },

@@ -24,13 +24,13 @@ import {
   type DanmakuMaskConfig,
   type DanmakuRenderItem as DanmakuRenderItemType,
 } from "./types";
-import type { MediaClock } from "@lumina/nova";
+import type { MediaClock } from "@themelios/nova";
 import { DOMElementPool, DanmakuItemPool } from "./objectPool";
 import { TrackManager } from "./trackManager";
 import { DOMEngine } from "./domEngine";
 import { CanvasEngine } from "./canvasEngine";
 import { DanmakuScheduler } from "./scheduler";
-import { rafTimeout, cancelRaf } from '@lumina/framework/utils/rafTimeout';
+import { rafTimeout, cancelRaf } from '@themelios/framework/utils/rafTimeout';
 
 // 重新导出类型
 export {

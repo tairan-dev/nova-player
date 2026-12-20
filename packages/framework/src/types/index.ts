@@ -169,7 +169,7 @@ export interface VNodeAttrs extends Record<string, unknown> {
  * 响应式文本 getter（显式 getter 协议）
  *
  * 在 h() 子节点位置书写零参箭头函数，即声明该子节点为响应式文本：
- * - 编译期：vite-plugin-lumina-compile 将其包装为 _reactiveText(fn)
+ * - 编译期：vite-plugin-themelios-compile 将其包装为 _reactiveText(fn)
  * - 运行时（未编译路径）：h() 的 flattenChildren 将其规范化为 __reactive_text VNode
  * - mount 创建 Text 节点并注册 effect，内部读取的 signal 变化时自动更新 textContent
  *
@@ -418,7 +418,7 @@ export type SkeletonPart = string | number;
 /**
  * 静态模板数据（编译期 DOM 化：静态子树 → HTML 字符串 + 运行时 cloneNode）
  *
- * 由 vite-plugin-lumina-compile 的 _tmpl(html, roots) 工厂生成：
+ * 由 vite-plugin-themelios-compile 的 _tmpl(html, roots) 工厂生成：
  * - mount：调用 clone() 从惰性 <template> 克隆真实 DOM（跳过整棵 VNode 解释）
  * - SSR：renderToString 直接输出 html 字符串（跳过 VNode 序列化）
  * - 水合：不调用 clone，直接采用 SSR 已输出的 DOM 段（零克隆成本）

@@ -1,10 +1,10 @@
 /**
  * ============================================
- * @lumina/ui 共享工具
+ * @themelios/ui 共享工具
  * ============================================
  */
 
-import type { VNode } from "@lumina/framework/types";
+import type { VNode } from "@themelios/framework/types";
 
 /** 组件值类型 */
 export type UiValue = string | number;

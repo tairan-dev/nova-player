@@ -1,7 +1,7 @@
 {
-  "name": "@lumina/live-player",
+  "name": "@themelios/live-player",
   "version": "2.0.0",
-  "description": "Live room player UI for Lumina",
+  "description": "Live room player UI for Themelios",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -28,9 +28,9 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@lumina/framework": "workspace:*",
-    "@lumina/nova": "workspace:*",
-    "@lumina/ui": "workspace:*"
+    "@themelios/framework": "workspace:*",
+    "@themelios/nova": "workspace:*",
+    "@themelios/ui": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

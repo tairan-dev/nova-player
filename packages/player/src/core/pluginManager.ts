@@ -9,13 +9,13 @@
 import type { Plugin, PluginContext } from "./plugin";
 import type { VideoPlayer } from "../index";
 import type { StreamPlugin } from "../types/streamPlugin";
-import { createStateManager } from '@lumina/framework/core/state';
-import { createTypedEventBus } from '@lumina/framework/core/eventBus';
-import { createHookSystem } from '@lumina/framework/core/hooks';
-import type { TypedStateManager, HookSystem } from "@lumina/framework/core";
+import { createStateManager } from '@themelios/framework/core/state';
+import { createTypedEventBus } from '@themelios/framework/core/eventBus';
+import { createHookSystem } from '@themelios/framework/core/hooks';
+import type { TypedStateManager, HookSystem } from "@themelios/framework/core";
 import type { PlayerEventBus } from "../types/events";
 import { PlayerEventMap } from "../types/events";
-import { createLogger } from '@lumina/framework/utils';
+import { createLogger } from '@themelios/framework/utils';
 
 const logger = createLogger("PluginManager");
 

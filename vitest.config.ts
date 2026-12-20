@@ -1,11 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import { resolve } from 'path';
-import * as luminaCompileV2Module from './plugins/vite-plugin-lumina-compile-v2';
+import * as themeliosCompileV2Module from './plugins/vite-plugin-themelios-compile-v2';
 
 /** 兼容具名 / 默认两种导出形式，避免插件入口导出形式变化导致配置加载失败 */
-const luminaCompileV2 = (
-  (luminaCompileV2Module as any).luminaCompileV2 ??
-  (luminaCompileV2Module as any).default
+const themeliosCompileV2 = (
+  (themeliosCompileV2Module as any).themeliosCompileV2 ??
+  (themeliosCompileV2Module as any).default
 ) as (options?: Record<string, unknown>) => import('vite').Plugin;
 
 export default defineConfig({
@@ -19,15 +19,15 @@ export default defineConfig({
    * 测试与生产构建走完全相同的 v2 编译管线。所有跨包引用均通过 workspace 包名解析。
    */
   plugins: [
-    luminaCompileV2({
+    themeliosCompileV2({
       transformTests: true,
       exclude: [/node_modules/, /\.spec\./],
     }),
   ],
   resolve: {
     alias: {
-      // 测试从工作区根目录运行，根部没有 @lumina/ui 链接；直接指向源码
-      '@lumina/ui': resolve(__dirname, 'packages/ui/src/index.ts'),
+      // 测试从工作区根目录运行，根部没有 @themelios/ui 链接；直接指向源码
+      '@themelios/ui': resolve(__dirname, 'packages/ui/src/index.ts'),
     },
   },
   test: {

@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, For, signal, onEffect, useTemplateRef } from "@lumina/framework/core";
-import type { ComponentLifecycle } from "@lumina/framework/types";
+import { h, defineComponent, For, signal, onEffect, useTemplateRef } from "@themelios/framework/core";
+import type { ComponentLifecycle } from "@themelios/framework/types";
 import { rootClass, type UiOption } from "../shared";
 import { ChevronDownIcon } from "../icons";
 

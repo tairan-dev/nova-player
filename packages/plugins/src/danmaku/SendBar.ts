@@ -5,16 +5,16 @@
  * 提供弹幕输入、发送、弹幕开关和设置面板等交互功能
  */
 
-import { h, defineComponent, useTemplateRef, useContext, useReactiveState, t, signal, computed } from '@lumina/framework/core';
-import { rafTimeout, cancelRaf } from '@lumina/framework/utils/rafTimeout';
-import type { AnimationFrameID } from "@lumina/framework/utils/rafTimeout";
-import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
-import { StateContext, PlayerStateKeyEnum, formatOnlineCount, formatDanmakuCount } from "@lumina/nova";
+import { h, defineComponent, useTemplateRef, useContext, useReactiveState, t, signal, computed } from '@themelios/framework/core';
+import { rafTimeout, cancelRaf } from '@themelios/framework/utils/rafTimeout';
+import type { AnimationFrameID } from "@themelios/framework/utils/rafTimeout";
+import type { ComponentLifecycle, VNode } from "@themelios/framework/types";
+import { StateContext, PlayerStateKeyEnum, formatOnlineCount, formatDanmakuCount } from "@themelios/nova";
 import { DmSetting } from "./DmSetting";
 import type { DmSettingApi } from "./DmSetting";
 import { Selection } from "./Selection";
 import { DanmakuSwitchOn, DanmakuSwitchOff, DanmakuSetting, DanmakuTextSetting } from "./icons";
-import { SvgIcon } from "@lumina/ui";
+import { SvgIcon } from "@themelios/ui";
 
 /**
  * 面板显示状态

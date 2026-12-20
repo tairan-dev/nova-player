@@ -4,9 +4,9 @@
  * ============================================
  */
 
-import { h, defineComponent, For, signal } from "@lumina/framework/core";
-import type { VNode } from "@lumina/framework/types";
-import type { ComponentLifecycle } from "@lumina/framework/types";
+import { h, defineComponent, For, signal } from "@themelios/framework/core";
+import type { VNode } from "@themelios/framework/types";
+import type { ComponentLifecycle } from "@themelios/framework/types";
 import { rootClass } from "../shared";
 import { ChevronDownIcon } from "../icons";
 

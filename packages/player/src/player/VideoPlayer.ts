@@ -5,7 +5,7 @@
  * 实现播放器的所有核心功能和状态管理
  */
 
-import type { ComponentInstance, VNode } from "@lumina/framework/types";
+import type { ComponentInstance, VNode } from "@themelios/framework/types";
 import type { PlayerConfig, PlayerStateData, PlayerMethods, PlayerEvents, ProgressiveVariant, EventListeners, DeepPartial, MediaItem, PlayerSource, DisplayMode, ProgressSkipPoints, ProgressSegment, EnergyProgressData, ProgressThumbIconConfig } from "../types/player";
 import type { SubtitleConfig } from "../types/subtitle";
 import {
@@ -25,8 +25,8 @@ import {
 } from "../core/uiRegistry";
 
 import { PlayerState, PlayMode } from "../types/player";
-import { h, mount, hydrate as hydrateVNode, renderToString as renderVNodeToString, destroy, createTypedStateManager, createTypedEventBus, signal } from '@lumina/framework/core';
-import type { TypedStateManager, TypedEventBus } from "@lumina/framework/core";
+import { h, mount, hydrate as hydrateVNode, renderToString as renderVNodeToString, destroy, createTypedStateManager, createTypedEventBus, signal } from '@themelios/framework/core';
+import type { TypedStateManager, TypedEventBus } from "@themelios/framework/core";
 import type { Plugin, PluginSettingSection, PluginUiContribution, PluginUiRegion } from "../core/plugin";
 import type { ControlsAPI } from "../components/Controls";
 import { PlayerEventEnum, PlayerEventMap } from "../types/events";
@@ -47,11 +47,11 @@ import { PluginManager } from "../core/pluginManager";
 import { teardownComponentTree } from "../core/componentUnmount";
 import { createPlayerStore } from "../store";
 import type { PlayerStore } from "../store";
-import { createLogger, loggerManager, LogLevel, clearStyle, isBrowser } from '@lumina/framework/utils';
-import { isDev } from '@lumina/framework/core/warning';
-import { setLocale, getLocale, registerLocale, initI18n, subscribeLocale, localeSignal } from '@lumina/framework/i18n';
-import type { Locale } from "@lumina/framework/i18n";
-import { Signal } from '@lumina/framework/core/signalsCore';
+import { createLogger, loggerManager, LogLevel, clearStyle, isBrowser } from '@themelios/framework/utils';
+import { isDev } from '@themelios/framework/core/warning';
+import { setLocale, getLocale, registerLocale, initI18n, subscribeLocale, localeSignal } from '@themelios/framework/i18n';
+import type { Locale } from "@themelios/framework/i18n";
+import { Signal } from '@themelios/framework/core/signalsCore';
 import { EventEmitter, fullscreen, pip, clamp } from "../utils";
 import type { DanmakuItem } from "../types/danmaku";
 import type { PlayerPluginFlags } from "../components/PlayerDocker";

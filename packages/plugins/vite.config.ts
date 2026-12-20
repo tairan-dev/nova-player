@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 import { resolve } from 'path';
-import luminaCompileV2 from '../../plugins/vite-plugin-lumina-compile-v2';
+import themeliosCompileV2 from '../../plugins/vite-plugin-themelios-compile-v2';
 
 /** 生产构建统一压缩/混淆策略 */
 const terserOptions = {
@@ -31,7 +31,7 @@ export default defineConfig({
      * 编译期 h() 改写（与播放器包一致）：
      * 把响应式属性包装成 __reactiveAttrs、响应式文本包装成 _reactiveText。
      */
-    luminaCompileV2(),
+    themeliosCompileV2(),
     dts({
       // 根 vite-env.d.ts 声明了 *.png / *.scss?inline / *?url 等资源模块，
       // 不挂进 include 的话 dts 内部 tsc 解析资源导入会报 TS2307（构建噪音）
@@ -76,7 +76,7 @@ export default defineConfig({
     },
     rollupOptions: {
       // 播放器契约与框架运行时经包名 + peer/workspace 依赖提供，均为 external
-      external: ['@lumina/nova', '@lumina/ui', '@lumina/framework', /^@lumina\/framework(\/.*)?$/, 'dashjs', 'flv.js'],
+      external: ['@themelios/nova', '@themelios/ui', '@themelios/framework', /^@themelios\/framework(\/.*)?$/, 'dashjs', 'flv.js'],
       output: {
         preserveModules: true,
         preserveModulesRoot: 'src',

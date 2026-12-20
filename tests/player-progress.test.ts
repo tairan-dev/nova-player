@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from 'vitest';
-import { VideoPlayer } from '../packages/player/src/player/VideoPlayer';
+// 必须从包入口导入：入口在模块加载时执行 registerPlayerDocker(PlayerDocker)，
+// 深层导入（src/player/VideoPlayer）不会注册 docker，mount 会触发守卫报错
+import { VideoPlayer } from '@themelios/nova';
 
 class TestObserver {
   observe(): void {}

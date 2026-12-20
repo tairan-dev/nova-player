@@ -6,7 +6,7 @@
  * 右上角带两半环倒计时关闭按钮（100% → 0 随播放推进消隐，点击即关闭）
  *
  * 响应式写法：class 直接绑定动态表达式（内部读取 signal.value），
- * 编译器（luminaCompile）自动追踪依赖并包装为响应式属性
+ * 编译器（themeliosCompile）自动追踪依赖并包装为响应式属性
  *
  * 模式无关设计：组件无「编辑/展示」概念——
  * - onClose 为 undefined 时关闭圆环不注册点击监听（编辑模式不传）
@@ -14,8 +14,8 @@
  * - bindDrag 为 undefined 时不绑定拖拽（展示模式不传）
  */
 
-import { h } from '@lumina/framework/core';
-import type { VNode } from "@lumina/framework/types";
+import { h } from '@themelios/framework/core';
+import type { VNode } from "@themelios/framework/types";
 import type { ActiveCardEntry, InteractionLink } from "./types";
 import { renderCloseCircle } from "./closeCircle";
 

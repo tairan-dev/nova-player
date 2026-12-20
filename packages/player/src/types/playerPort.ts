@@ -20,7 +20,7 @@
  *   - 新增 UI 内部能力时，请在本文件补充显式声明，而不是回退到 any。
  */
 
-import type { TypedStateManager } from "@lumina/framework/core";
+import type { TypedStateManager } from "@themelios/framework/core";
 import type { MediaItem, PlayerConfig } from "./player";
 import type { PluginSlotDefinition, SlotEntry, SlotMount } from "./slots";
 import type { PlayerStateMap } from "../store/runtimeState";

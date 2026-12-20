@@ -4,14 +4,14 @@
  * ============================================
  */
 
-import { defineComponent, h, mount, destroy, useTemplateRef, useContext, useState, Show, signal, t } from '@lumina/framework/core';
-import type { TypedStateManager } from "@lumina/framework/core";
+import { defineComponent, h, mount, destroy, useTemplateRef, useContext, useState, Show, signal, t } from '@themelios/framework/core';
+import type { TypedStateManager } from "@themelios/framework/core";
 import type { PlayerEventBus } from "../types/events";
 import { useComponentUnmount } from "../core/componentUnmount";
 import type { EnergyProgressProvider, ProgressPreviewProvider } from "../types/player";
 import { createHotkeyHandlers, type HotkeyContext } from "../core/hotkeys";
 import type { HotkeyConfig } from "../core/hotkeys";
-import { isBrowser, safeResizeObserver, safeIntersectionObserver } from '@lumina/framework/utils';
+import { isBrowser, safeResizeObserver, safeIntersectionObserver } from '@themelios/framework/utils';
 import { Controls } from "./Controls";
 import type { ControlsAPI } from "./Controls";
 import type { Tooltip } from "../types";
@@ -28,14 +28,14 @@ import type { ErrorSignAPI, ErrorSignInfo } from "./ErrorSign";
 import { Dialog } from "./Dialog";
 import { Context as ContextMenu } from "./Context";
 import type { HotkeyPanelApi } from "./HotkeyPanel";
-import { isDev } from "@lumina/framework/core/warning";
+import { isDev } from "@themelios/framework/core/warning";
 import { PlayerEventEnum } from "../types/events";
 import { PlayerStateKeyEnum, StateContext, type PlayerStateMap } from "../store/runtimeState";
 import { ConfigStoreContext, type ConfigStore } from "../store/configStore";
 import type { VideoPlayer } from "../player/VideoPlayer";
 import { PlayerContext, isSlotMount, mountRegionSlots, pickSlotEntries, resolveReplaceVNode, resolveSlotContent, type SlotContent, type SlotContext, type SlotMount } from "../types/slots";
 import { PlayerState } from "../types/player";
-import type { VNode } from "@lumina/framework/types";
+import type { VNode } from "@themelios/framework/types";
 import type { DisplayMode, PlayerConfig, PlayerEndingStyle, ProgressSegment } from "../types/player";
 import type { PlaybackStatsSnapshot } from "../types/mediaSurface";
 
@@ -3159,7 +3159,7 @@ export const PlayerDocker = defineComponent<
     "div",
     {
       class: "nova-player-docker nova-player-docker-major",
-      "data-injector": "lumina-nova",
+      "data-injector": "themelios-nova",
       ref: "playerDockerRef",
     },
     h(

@@ -1,4 +1,4 @@
-# @lumina/live-player —— Web Component API 文档
+# @themelios/live-player —— Web Component API 文档
 
 ## 1. 自定义元素
 
@@ -214,12 +214,12 @@ interface NovaLivePlayerOptions {
 
 ## 5. 持久化
 
-key：`lumina.live-player.settings.v1`。
+key：`themelios.live-player.settings.v1`。
 
 保存字段：音量、静音、清晰度、线路、视频编码、弹幕开关 / 透明度 / 字号 / 速度 /
 区域 / 密度 / 自动缩放 / 速度同步 / 字体 / 粗体 / 描边 / 屏蔽词、屏幕形态。
 
-小窗位置单独存放在 `lumina.live-player.mini-position.v1`（`{ left, top }`，
+小窗位置单独存放在 `themelios.live-player.mini-position.v1`（`{ left, top }`，
 视口坐标），避免拖动小窗时反复重写整份设置；`clearPersistedSettings()` 会同时
 清空两个 key。
 
@@ -253,9 +253,9 @@ key：`lumina.live-player.settings.v1`。
 本包不内置 HLS / FLV 加载器，也不内置弹幕引擎，全部由开发者传入：
 
 ```ts
-import { createHlsPlugin } from '@lumina/plugins/hls';
-import { createFlvPlugin } from '@lumina/plugins/flv';
-import { createDanmakuPlugin } from '@lumina/plugins/danmaku';
+import { createHlsPlugin } from '@themelios/plugins/hls';
+import { createFlvPlugin } from '@themelios/plugins/flv';
+import { createDanmakuPlugin } from '@themelios/plugins/danmaku';
 
 player.options = {
   plugins: [

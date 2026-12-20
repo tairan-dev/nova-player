@@ -4,9 +4,9 @@
  * ============================================
  */
 
-import { h, defineComponent, For, signal } from "@lumina/framework/core";
-import type { ReadonlySignal } from "@lumina/framework/core";
-import type { ComponentLifecycle, VNodeChild } from "@lumina/framework/types";
+import { h, defineComponent, For, signal } from "@themelios/framework/core";
+import type { ReadonlySignal } from "@themelios/framework/core";
+import type { ComponentLifecycle, VNodeChild } from "@themelios/framework/types";
 import { rootClass } from "../shared";
 
 export interface PanelPage {

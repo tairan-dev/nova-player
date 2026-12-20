@@ -103,7 +103,7 @@ export {
   camelToKebab,
 } from "./normalize";
 
-// 编译期内部函数（由 vite-plugin-lumina-compile 生成的代码引用）
+// 编译期内部函数（由 vite-plugin-themelios-compile 生成的代码引用）
 export {
   _createStaticEl,
   _createEl,

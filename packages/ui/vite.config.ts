@@ -1,14 +1,14 @@
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 import { resolve } from "path";
-import luminaCompileV2 from "../../plugins/vite-plugin-lumina-compile-v2";
+import themeliosCompileV2 from "../../plugins/vite-plugin-themelios-compile-v2";
 
 /** 框架包整体外置：产物只保留 import，绝不把框架代码打进组件包 */
-const frameworkExternal = /^@lumina\/framework(\/.*)?$/;
+const frameworkExternal = /^@themelios\/framework(\/.*)?$/;
 
 export default defineConfig({
   plugins: [
-    luminaCompileV2(),
+    themeliosCompileV2(),
     dts({
       root: __dirname,
       include: ["src/**/*", "../../vite-env.d.ts"],
@@ -29,7 +29,7 @@ export default defineConfig({
       formats: ["es"],
     },
     rollupOptions: {
-      // 框架包外置（含 @lumina/framework/core、/types、/core/internal-dom 等子路径）
+      // 框架包外置（含 @themelios/framework/core、/types、/core/internal-dom 等子路径）
       external: [frameworkExternal, "lottie-web"],
       output: {
         format: "es",

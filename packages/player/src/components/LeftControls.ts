@@ -14,8 +14,8 @@
  *   - 保留命令式：LottieIcon.play() / ViewpointMenu.rebuildPoints() 等组件 API 调用
  */
 
-import { h, defineComponent, useTemplateRef, useReactiveState, useContext, Show, signal, onEffect, t } from '@lumina/framework/core';
-import type { VNode } from "@lumina/framework/types";
+import { h, defineComponent, useTemplateRef, useReactiveState, useContext, Show, signal, onEffect, t } from '@themelios/framework/core';
+import type { VNode } from "@themelios/framework/types";
 import type { ProgressSegment } from "../types/player";
 
 import { PlayerStateKeyEnum, ConfigContext } from "../store/runtimeState";
@@ -23,9 +23,9 @@ import { StateContext } from "../store/runtimeState";
 import { ConfigStoreContext } from "../store/configStore";
 import { PlayerContext, mountRegionSlots, resolveReplaceVNode, createReplaceResolver, type SlotEntry, type NativeControlKey } from "../types/slots";
 import { PlayerState } from "../types/player";
-import { formatTime } from '@lumina/framework/utils/formatTime';
+import { formatTime } from '@themelios/framework/utils/formatTime';
 import { normalizeSegmentSpan } from "../utils/media/progressSegment";
-import { LottieIcon, type LottieIconApi, SvgIcon } from "@lumina/ui";
+import { LottieIcon, type LottieIconApi, SvgIcon } from "@themelios/ui";
 import { ViewpointMenu, type ViewpointItem } from "./ViewpointMenu";
 import pauseToPlayAnimationData from "../assets/lottie-icon/pause-to-play-animation.json";
 import playToPauseAnimationData from "../assets/lottie-icon/play-to-pause-animation.json";

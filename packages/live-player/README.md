@@ -1,4 +1,4 @@
-# @lumina/live-player
+# @themelios/live-player
 
 零依赖的直播播放器 Web Component：根元素 + 弹幕层 + 控制层，
 其余面板均为根元素内部 DOM；流媒体与弹幕能力全部由开发者传入
@@ -7,10 +7,10 @@
 ## 快速开始
 
 ```ts
-import { registerLivePlayerElements, LivePlayerElement } from '@lumina/live-player';
-import { createHlsPlugin } from '@lumina/plugins/hls';
-import { createFlvPlugin } from '@lumina/plugins/flv';
-import { createDanmakuPlugin } from '@lumina/plugins/danmaku';
+import { registerLivePlayerElements, LivePlayerElement } from '@themelios/live-player';
+import { createHlsPlugin } from '@themelios/plugins/hls';
+import { createFlvPlugin } from '@themelios/plugins/flv';
+import { createDanmakuPlugin } from '@themelios/plugins/danmaku';
 
 registerLivePlayerElements();
 
@@ -54,7 +54,7 @@ document.querySelector('#app')!.appendChild(player);
   切换后派发 `codecchange` 并持久化；
 - 右键菜单：弹幕开关 / 更多弹幕设置 / 视频信息 / 视频编码；
 - 持久化：localStorage 保存音量、清晰度、线路、编码与全部弹幕设置，
-  小窗位置单独保存在 `lumina.live-player.mini-position.v1`；
+  小窗位置单独保存在 `themelios.live-player.mini-position.v1`；
 - i18n：默认简体中文，`setLocale()` 切换。
 
 ## 开发

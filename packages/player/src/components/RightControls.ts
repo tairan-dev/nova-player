@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, useTemplateRef, useReactiveState, useContext, signal, computed, onEffect, mount, destroy, t } from '@lumina/framework/core';
-import type { VNode } from "@lumina/framework/types";
+import { h, defineComponent, useTemplateRef, useReactiveState, useContext, signal, computed, onEffect, mount, destroy, t } from '@themelios/framework/core';
+import type { VNode } from "@themelios/framework/types";
 import { PlayerStateKeyEnum, ConfigContext } from "../store/runtimeState";
 import { StateContext } from "../store/runtimeState";
 import { ConfigStoreContext } from "../store/configStore";
@@ -15,7 +15,7 @@ import { PlaybackRateMenu } from "./PlaybackRateMenu";
 import { SettingMenu } from "./SettingMenu";
 import { EpisodesMenu } from "./EpisodesMenu";
 import type { EpisodeOption } from "./EpisodesMenu";
-import { LottieIcon, type LottieIconApi } from "@lumina/ui";
+import { LottieIcon, type LottieIconApi } from "@themelios/ui";
 import { PlayerContext, mountRegionSlots, resolveReplaceVNode, createReplaceResolver, type SlotEntry, type NativeControlKey } from "../types/slots";
 import fullscreenAnimationData from "../assets/lottie-icon/fullscreen-animation.json";
 

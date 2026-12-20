@@ -143,7 +143,7 @@ export function mount(vnode: VNode | string, container: HTMLElement): void {
    */
   if (typeof vnode === "object" && vnode._mounted && isDev()) {
     console.warn(
-      "[Lumina/mount] Detected duplicate VNode mount, the same VNode object should not be mounted multiple times",
+      "[Themelios/mount] Detected duplicate VNode mount, the same VNode object should not be mounted multiple times",
     );
   }
 
@@ -2131,7 +2131,7 @@ export function applyAttrs(
     if (isDev()) {
       warn(
         WarnSource.MOUNT,
-        `[Lumina/mount] applyAttrs received ${String(attrs)} attrs for tag "${String(vnode.tag)}"`,
+        `[Themelios/mount] applyAttrs received ${String(attrs)} attrs for tag "${String(vnode.tag)}"`,
       );
     }
     return;
@@ -2144,7 +2144,7 @@ export function applyAttrs(
 
   /**
    * 第一步：优先处理编译期预分类的 __ref（如果存在）
-   * 编译期：vite-plugin-lumina-compile 将 ref 重命名为 __ref
+   * 编译期：vite-plugin-themelios-compile 将 ref 重命名为 __ref
    * 运行时：优先读取 __ref，fallback 到 ref
    * 统一支持：回调 / 字符串模板引用 / Signal / 旧 {current} 对象
    */
@@ -2152,7 +2152,7 @@ export function applyAttrs(
 
   /**
    * 第二步：优先处理编译期预分类的 __events（如果存在）
-   * 编译期：vite-plugin-lumina-compile 将 onXxx 事件提取为 __events 对象
+   * 编译期：vite-plugin-themelios-compile 将 onXxx 事件提取为 __events 对象
    * 运行时：直接遍历 __events 绑定事件，跳过属性遍历中的 startsWith 判断
    */
   const eventsValue = attrs.__events;
@@ -2725,7 +2725,7 @@ export function hydrate(vnode: VNode | string, container: HTMLElement): void {
   if (hydrationMismatchCount > 0) {
     warn(
       WarnSource.MOUNT,
-      `[Lumina/hydrate] ${hydrationMismatchCount} SSR DOM mismatch(es) detected; hydration continued with the existing DOM.`,
+      `[Themelios/hydrate] ${hydrationMismatchCount} SSR DOM mismatch(es) detected; hydration continued with the existing DOM.`,
     );
   }
 
@@ -2964,7 +2964,7 @@ function hydrateNode(
           hydrationMismatchCount += 1;
           if (isDev()) {
             console.warn(
-              "[Lumina/hydrate] Skeleton reference mismatch; replacing the subtree with a client clone",
+              "[Themelios/hydrate] Skeleton reference mismatch; replacing the subtree with a client clone",
             );
           }
           return replaceSkeletonInPlace(vnode, el);
@@ -3151,7 +3151,7 @@ function hydrateNode(
       hydrationMismatchCount += 1;
       if (isDev()) {
         console.warn(
-          `[Lumina/hydrate] Tag mismatch: VNode tag "${vnodeTag}" does not match DOM tag "${domTag}"`,
+          `[Themelios/hydrate] Tag mismatch: VNode tag "${vnodeTag}" does not match DOM tag "${domTag}"`,
         );
       }
     }

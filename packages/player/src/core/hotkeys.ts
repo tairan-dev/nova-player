@@ -22,9 +22,9 @@
  *     createHotkeyHandlers() 中通过 keydown/keyup 配合实现。
  */
 
-import { useContext } from '@lumina/framework/core';
+import { useContext } from '@themelios/framework/core';
 import { StateContext, type PlayerStateMap } from "../store/runtimeState";
-import type { TypedStateManager } from "@lumina/framework/core";
+import type { TypedStateManager } from "@themelios/framework/core";
 
 // ============================================
 // 类型定义

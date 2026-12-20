@@ -6,10 +6,10 @@
  * - 插件侧只持有播放器弹幕数据（@/types/danmaku 的 DanmakuItem）；
  * - 视图侧只消费已格式化的展示行 DanmakuListRow（时间 mm:ss / 发送时间）；
  * - 面板状态类型（菜单 / 排序 / 屏蔽 tab / 加载态）与源组件保持一致，
- *   交互逻辑原样移植，仅把 Solid 原语替换为 Lumina 原语。
+ *   交互逻辑原样移植，仅把 Solid 原语替换为 Themelios 原语。
  */
 
-import type { DanmakuItem as PlayerDanmakuItem } from "@lumina/nova";
+import type { DanmakuItem as PlayerDanmakuItem } from "@themelios/nova";
 
 // ============================================
 // 面板状态

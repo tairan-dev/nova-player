@@ -13,9 +13,9 @@
  *
  */
 
-import { h } from '@lumina/framework/core';
-import type { Signal } from "@lumina/framework/core";
-import type { VNode } from "@lumina/framework/types";
+import { h } from '@themelios/framework/core';
+import type { Signal } from "@themelios/framework/core";
+import type { VNode } from "@themelios/framework/types";
 
 /**
  * 渲染倒计时进度条

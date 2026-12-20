@@ -1,10 +1,10 @@
 /**
  * ============================================
- * Nova 核心播放器（基于 Lumina 框架）
+ * Nova 核心播放器（基于 Themelios 框架）
  * ============================================
  *
  * 使用方式：
- * import { VideoPlayer } from '@lumina/nova';
+ * import { VideoPlayer } from '@themelios/nova';
  *
  * const player = new VideoPlayer({
  *   src: 'video.mp4',
@@ -46,8 +46,8 @@ export * from './types/callbacks';
 // 进度条扩展 API：预览图 / 高能进度条数据均由外部 Provider 提供
 export type { ProgressPreviewFrame, ProgressPreviewProvider, EnergyProgressData, EnergyProgressProvider } from './types/player';
 
-// 组件库组件透出：业务层与开发者插槽统一从 @lumina/nova 取组件，
-// 避免应用再引入一份 @lumina/ui 运行时；插件自己的面板不再经由核心出口
+// 组件库组件透出：业务层与开发者插槽统一从 @themelios/nova 取组件，
+// 避免应用再引入一份 @themelios/ui 运行时；插件自己的面板不再经由核心出口
 export {
   Button,
   Checkbox,
@@ -61,7 +61,7 @@ export {
   Select,
   Switch,
   Tabs,
-} from '@lumina/ui';
+} from '@themelios/ui';
 export type {
   ButtonProps,
   CheckboxProps,
@@ -90,7 +90,7 @@ export type {
   TabsProps,
   TabsApi,
   TabsType,
-} from '@lumina/ui';
+} from '@themelios/ui';
 export type {
   PluginActionContext,
   PluginHotkeyDefinition,
@@ -129,7 +129,7 @@ export type {
   UiRegistry,
 } from './core/uiRegistry';
 export { createUiRegistry } from './core/uiRegistry';
-export type { StateManager, EventBus, HookSystem } from '@lumina/framework/core';
+export type { StateManager, EventBus, HookSystem } from '@themelios/framework/core';
 
 // 字幕解析工具（原 framework utils/subtitle，归属播放器应用层）
 export * from './utils/subtitle';
@@ -143,19 +143,19 @@ export type { Plugin, PluginContext, PluginOptions } from './core/plugin';
 export { PlayerHooks } from './core/plugin';
 
 // 导出事件系统
-export { createEventBus } from '@lumina/framework/events';
-export type { EventHandler } from '@lumina/framework/events';
+export { createEventBus } from '@themelios/framework/events';
+export type { EventHandler } from '@themelios/framework/events';
 
 // 导出错误处理系统
-export { ErrorHandler, createErrorHandler, ErrorLevel, ErrorType } from '@lumina/framework/error';
+export { ErrorHandler, createErrorHandler, ErrorLevel, ErrorType } from '@themelios/framework/error';
 
-export type { ErrorInfo, ErrorHandlerConfig } from '@lumina/framework/error';
+export type { ErrorInfo, ErrorHandlerConfig } from '@themelios/framework/error';
 
 // 导出清单协议判定（唯一实现，供流媒体插件按内容判定协议）
 export { detectManifestProtocol, isSegmentBaseManifest, isMediaManifestLike, resolveManifestProtocolProfile } from './utils/media/manifestProtocol';
 export type { ManifestProtocol, ManifestSegmentMode, ManifestProtocolProfile } from './utils/media/manifestProtocol';
 
-// 导出运行态常量与能力探测（插件构建以 @lumina/nova 为 external，
+// 导出运行态常量与能力探测（插件构建以 @themelios/nova 为 external，
 // 必须经公开出口引用，否则 rollup 会把 player 内部模块打进插件 dist）
 export { PlayerStateKeyEnum, StateContext } from './store/runtimeState';
 export { BrowserCapabilityDetector } from './utils/browserCapabilityDetector';
@@ -184,16 +184,16 @@ export {
   pickSlotEntries,
 } from './types/slots';
 
-// 导出 Lumina 运行时（Top/Ending 插件视图使用，避免重复打包框架）
-export { h, mount, destroy, defineComponent, useTemplateRef, signal, Fragment, For, onEffect, t } from '@lumina/framework/core';
+// 导出 Themelios 运行时（Top/Ending 插件视图使用，避免重复打包框架）
+export { h, mount, destroy, defineComponent, useTemplateRef, signal, Fragment, For, onEffect, t } from '@themelios/framework/core';
 export { Plus, Issue } from './components/icons';
-export { rafTimeout, cancelRaf } from '@lumina/framework/utils/rafTimeout';
-export type { AnimationFrameID } from '@lumina/framework/utils/rafTimeout';
-// 面板内浮层提示（tip / toast）由 @lumina/ui 的独立组件 Tip 承担，
+export { rafTimeout, cancelRaf } from '@themelios/framework/utils/rafTimeout';
+export type { AnimationFrameID } from '@themelios/framework/utils/rafTimeout';
+// 面板内浮层提示（tip / toast）由 @themelios/ui 的独立组件 Tip 承担，
 // 经上方组件库出口透出；不再有命令式挂 body 的 PanelFloater。
-export { LottieIcon, Tip } from '@lumina/ui';
-export type { LottieIconApi, TipApi, TipProps, TipPlacement, TipKind, TipShowOptions } from '@lumina/ui';
+export { LottieIcon, Tip } from '@themelios/ui';
+export type { LottieIconApi, TipApi, TipProps, TipPlacement, TipKind, TipShowOptions } from '@themelios/ui';
 
 // 导出插件视图公共类型
-export type { VNode, ComponentLifecycle } from '@lumina/framework/types';
+export type { VNode, ComponentLifecycle } from '@themelios/framework/types';
 export type { EndingRelatedItem, EndingUpInfo, InteractiveBacktrackItem, PlayerScene } from './types/player';

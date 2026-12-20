@@ -10,8 +10,8 @@
  * 3. h('svg', {}, h('circle', {}))     →  _createSvgEl(...)       （SVG 预设命名空间）
  * 4. h('fragment', {}, ...)            →  _createFragment(...)    （Fragment 优化）
  * 5. h(MyComp, { prop: val })          →  _createComp(...)        （组件类型预计算）
- * 6. defineComponent(...)              →  注入 __lumina_type = 'fn'
- * 7. class extends Component           →  注入 __lumina_type = 'class'
+ * 6. defineComponent(...)              →  注入 __themelios_type = 'fn'
+ * 7. class extends Component           →  注入 __themelios_type = 'class'
  *
  * 安全设计（与 Vue/Solid 一致）：
  * - 所有转换都通过 babel scope 校验标识符来源：只有来自框架模块
@@ -67,11 +67,11 @@ const traverse: TraverseFn = ((_traverse as unknown as { default?: unknown })
  *
  * 只有来自框架模块的具名导入才会被转换。匹配：
  * - @/core、@/core/xxx
- * - @/nova/xxx（播放器包）、@/lumina/plugins/xxx（插件包）
- * - @lumina/nova、@lumina/plugins（包名导入）
+ * - @/nova/xxx（播放器包）、@/themelios/plugins/xxx（插件包）
+ * - @themelios/nova、@themelios/plugins（包名导入）
  * - 相对路径中的 core 目录（../../core）
  */
-const FRAMEWORK_MODULE_RE = /(?:^|[\\/@])core(?:[\\/]|$)|lumina|nova/;
+const FRAMEWORK_MODULE_RE = /(?:^|[\\/@])core(?:[\\/]|$)|themelios|nova/;
 
 /**
  * 主转换函数
@@ -124,7 +124,7 @@ export function transformCode(
     hoistedAttrsCount: 0,
     defaultExportCount: 0,
     filename,
-    internalImportSource: options.internalImportSource ?? "@lumina/framework/core/internal",
+    internalImportSource: options.internalImportSource ?? "@themelios/framework/core/internal",
     usedInternalFns: [],
     hoistedDecls: [],
   };
@@ -1923,7 +1923,7 @@ function markComponentType(
   if (t.isVariableDeclarator(parent) && t.isIdentifier(parent.id)) {
     const compName = parent.id.name;
     const insertPos = node.end!;
-    s.appendRight(insertPos, `;\n${compName}.__lumina_type = 'fn'`);
+    s.appendRight(insertPos, `;\n${compName}.__themelios_type = 'fn'`);
     return true;
   }
 
@@ -1938,7 +1938,7 @@ function markComponentType(
     s.overwrite(parent.start!, node.start!, `const ${tmpName} = `);
     s.appendRight(
       node.end!,
-      `;\n${tmpName}.__lumina_type = 'fn';\nexport default ${tmpName};`,
+      `;\n${tmpName}.__themelios_type = 'fn';\nexport default ${tmpName};`,
     );
     return true;
   }
@@ -1950,7 +1950,7 @@ function markComponentType(
  * 标记 class extends Component 为类组件
  *
  * 在 `class MyClass extends Component { ... }` 后注入：
- * MyClass.__lumina_type = 'class';
+ * MyClass.__themelios_type = 'class';
  *
  * 仅当父类 Component 来自框架模块时标记（binding 校验）
  */
@@ -1970,6 +1970,6 @@ function markClassComponent(path: BabelPath, s: MagicString): boolean {
 
   // 在类声明后注入类型标记
   const insertPos = node.end!;
-  s.appendRight(insertPos, `;\n${className}.__lumina_type = 'class'`);
+  s.appendRight(insertPos, `;\n${className}.__themelios_type = 'class'`);
   return true;
 }

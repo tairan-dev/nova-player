@@ -5,13 +5,13 @@
  * 这些面板不是自定义元素，全部挂在根元素内部。
  */
 
-import { computed, For, h, signal } from '@lumina/framework/core';
-import type { Signal } from '@lumina/framework/core';
+import { computed, For, h, signal } from '@themelios/framework/core';
+import type { Signal } from '@themelios/framework/core';
 import type { NovaCodecCandidate, NovaContextMenuAction, NovaContextMenuTarget, NovaLineCandidate, NovaQualityCandidate, NovaVideoInfo } from '../types';
-import type { VNode } from '@lumina/framework/types';
-import { t } from '@lumina/framework/core';
-import { Button as LuiButton, Input as LuiInput, Panel as LuiPanel, Tip as LuiTip } from '@lumina/ui';
-import type { InputApi, PanelApi, TipApi } from '@lumina/ui';
+import type { VNode } from '@themelios/framework/types';
+import { t } from '@themelios/framework/core';
+import { Button as LuiButton, Input as LuiInput, Panel as LuiPanel, Tip as LuiTip } from '@themelios/ui';
+import type { InputApi, PanelApi, TipApi } from '@themelios/ui';
 import { icon, reactive, text } from './helpers';
 import { arrowLeftIcon, arrowRightIcon } from '../icons';
 
@@ -44,7 +44,7 @@ const qualityOptionHeight = (item: NovaQualityCandidate): number => (item.hint ?
 /** 清晰度页固定开销：增强开关（含上间距 4）+ 底部线路入口 34 + 间隙。 */
 const QUALITY_PAGE_CHROME = 73;
 
-/** 清晰度面板（两页：清晰度 / 线路，容器由 @lumina/ui Panel 渲染）。*/
+/** 清晰度面板（两页：清晰度 / 线路，容器由 @themelios/ui Panel 渲染）。*/
 export function QualityPanel(props: QualityPanelProps): VNode {
   const enhanceEnabled = signal(true);
   let panelApi: PanelApi | null = null;

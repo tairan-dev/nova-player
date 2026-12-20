@@ -1,22 +1,22 @@
 /**
  * 面板内部通用控件（滑块 / 复选 / 分段选择）。
  *
- * 结构统一由 `@lumina/ui` 组件渲染，本文件只做业务包装：
+ * 结构统一由 `@themelios/ui` 组件渲染，本文件只做业务包装：
  * - Slider → 标题行 + Progress（0-100）+ 自定义拖拽；
  * - Checkbox → Checkbox；
  * - Segmented → Radio（button 样式）。
  * 组件库控件非受控，外部整体替换时通过 `onMounted` 回传的 API 回推。
  */
 
-import { h } from '@lumina/framework/core';
-import type { ReadonlySignal } from '@lumina/framework/core';
+import { h } from '@themelios/framework/core';
+import type { ReadonlySignal } from '@themelios/framework/core';
 import {
   Checkbox as LuiCheckbox,
   Progress as LuiProgress,
   Radio as LuiRadio,
-} from '@lumina/ui';
-import type { CheckboxApi, ProgressApi, RadioApi } from '@lumina/ui';
-import type { VNode } from '@lumina/framework/types';
+} from '@themelios/ui';
+import type { CheckboxApi, ProgressApi, RadioApi } from '@themelios/ui';
+import type { VNode } from '@themelios/framework/types';
 import { text } from './helpers';
 /** 滑块参数。*/
 export interface SliderProps {

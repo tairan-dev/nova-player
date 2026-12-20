@@ -1,5 +1,5 @@
 /**
- * @lumina/ui 交互冒烟：happy-dom 下验证点击 / 命令式 API / 响应式更新。
+ * @themelios/ui 交互冒烟：happy-dom 下验证点击 / 命令式 API / 响应式更新。
  */
 import { Window } from "happy-dom";
 
@@ -11,7 +11,7 @@ for (const key of ["Element", "HTMLElement", "HTMLInputElement", "HTMLTextAreaEl
   if (win[key] && !globalThis[key]) globalThis[key] = win[key];
 }
 
-const { h, mount } = await import("@lumina/framework/core");
+const { h, mount } = await import("@themelios/framework/core");
 const ui = await import("../dist/index.js");
 const { Button, Checkbox, Radio, Switch, DanmakuSwitch, Input, Select, ColorPicker, Collapse, Dialog, Menu, Dropdown, Tabs, Panel, DynamicPanel, LongList, Swiper, Slider, Progress, CircleProgress, CloseButton } = ui;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { h } from "@lumina/framework";
+import { h } from "@themelios/framework";
 import {
   findReplaceSlot,
   resolveEffectiveSlots,

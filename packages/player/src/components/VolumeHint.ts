@@ -11,10 +11,10 @@
  * API 内部仅写 signal，不再触碰 DOM。
  */
 
-import { h, defineComponent, signal, t } from '@lumina/framework/core';
-import type { ComponentLifecycle } from "@lumina/framework/types";
-import { rafTimeout, cancelRaf } from '@lumina/framework/utils/rafTimeout';
-import type { AnimationFrameID } from "@lumina/framework/utils/rafTimeout";
+import { h, defineComponent, signal, t } from '@themelios/framework/core';
+import type { ComponentLifecycle } from "@themelios/framework/types";
+import { rafTimeout, cancelRaf } from '@themelios/framework/utils/rafTimeout';
+import type { AnimationFrameID } from "@themelios/framework/utils/rafTimeout";
 import { Volume, Mute } from "./icons";
 
 /**

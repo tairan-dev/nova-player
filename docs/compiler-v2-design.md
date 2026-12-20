@@ -1,14 +1,14 @@
-# Lumina 编译插件 v2 设计：静态骨架与动态洞
+# Themelios 编译插件 v2 设计：静态骨架与动态洞
 
 > 状态：设计稿（未实现）
-> 范围：`vite-plugin-lumina-compile` 的 v2 版本，与 v1 共存
+> 范围：`vite-plugin-themelios-compile` 的 v2 版本，与 v1 共存
 > 结论：保留 `<template>.innerHTML` + `cloneNode` 主流模式；模板中禁止出现注释节点；客户端静态提升从「纯静态子树」扩展到「静态骨架 + 动态洞」；v2 支持按文件指定编译范围。
 
 ---
 
 ## 1. 背景
 
-当前编译插件位于 `plugins/vite-plugin-lumina-compile/`：
+当前编译插件位于 `plugins/vite-plugin-themelios-compile/`：
 
 - `index.ts`：Vite 插件外壳，负责环境识别、文件过滤、选项合并。
 - `transform.ts`：基于 Babel AST + MagicString 的转换核心。
@@ -50,8 +50,8 @@ plugins/
     transform.ts                   skeletonMode: 'static-only' | 'holes'
     static.ts                      静态判定、常量折叠、模板序列化
     skeleton.ts                    骨架 + 洞生成
-  vite-plugin-lumina-compile/      v1 薄封装（static-only，产物不变）
-  vite-plugin-lumina-compile-v2/   v2 薄封装（holes，默认关闭）
+  vite-plugin-themelios-compile/      v1 薄封装（static-only，产物不变）
+  vite-plugin-themelios-compile-v2/   v2 薄封装（holes，默认关闭）
 ```
 
 框架侧新增独立运行时入口，避免 v1 应用引入 v2 代码：
@@ -62,7 +62,7 @@ packages/framework/src/core/internal-dom.ts
   _bindText / _bindAttr / _mountChild
 ```
 
-通过 `package.json` 的 `./core/*` 子路径导出为 `@lumina/framework/core/internal-dom`。v2 插件默认使用该 import source，可通过选项覆盖。
+通过 `package.json` 的 `./core/*` 子路径导出为 `@themelios/framework/core/internal-dom`。v2 插件默认使用该 import source，可通过选项覆盖。
 
 ## 4. 静态骨架 + 动态洞
 
@@ -276,7 +276,7 @@ interface TmplData {
 ### 7.2 配置
 
 ```ts
-luminaCompileV2({
+themeliosCompileV2({
   // 白名单：绝对路径、项目相对路径、glob、RegExp 混合
   compileFiles: [
     'apps/web/src/components/home/watchlater-pip/nova-cross-slots.ts',
@@ -286,7 +286,7 @@ luminaCompileV2({
   // 黑名单优先
   exclude: [/node_modules/, /\.test\./, /\.spec\./],
   // 文件内声明式开关
-  pragma: '@lumina:compile',
+  pragma: '@themelios:compile',
 });
 ```
 
@@ -304,8 +304,8 @@ luminaCompileV2({
 推荐在插槽文件首行声明，避免集中配置遗漏：
 
 ```ts
-// @lumina:compile
-import { h, type SlotEntry } from '@lumina/nova';
+// @themelios:compile
+import { h, type SlotEntry } from '@themelios/nova';
 ```
 
 v2 编译后，`content` 内的静态结构只需一次模板解析与克隆，动态状态通过洞更新，PiP 反复打开时不再重建整棵 VNode。
@@ -315,10 +315,10 @@ v2 编译后，`content` 内的静态结构只需一次模板解析与克隆，�
 | 项目 | v1 | v2 |
 | --- | --- | --- |
 | 插件顺序 | `enforce: 'post'` | `enforce: 'pre'` |
-| 文件标记 | 检测到 v2 标记后跳过 | 转换后注入 `/* @lumina-compiled:v2 */` |
+| 文件标记 | 检测到 v2 标记后跳过 | 转换后注入 `/* @themelios-compiled:v2 */` |
 | 文件范围 | `include` / `exclude` | `compileFiles` / `exclude` / pragma |
 | 模板模式 | 纯静态 | 纯静态 + 动态洞 |
-| 运行时入口 | `@lumina/framework/core/internal` | `@lumina/framework/core/internal-dom` |
+| 运行时入口 | `@themelios/framework/core/internal` | `@themelios/framework/core/internal-dom` |
 
 推荐主要通过 `compileFiles` 做互斥灰度；文件标记作为兜底，防止两个插件同时转换同一文件。
 
@@ -391,8 +391,18 @@ v2 在调试日志中输出「已编译文件 / 跳过原因」，便于确认�
 ## 实施更新（2026-11-15，已落地）
 
 1. **彻底移除注释锚点**：早期实现用 `<!--lum:child:...-->` / `<!--lum:frag:...-->` 注释节点包裹动态区域，违反「禁止注释节点」硬约束。现改为「父级静态子节点下标 + 文本内字符偏移」编码（`anchorChild` / `anchorOffset`）：锚点就是模板自带的静态节点，文本内部插入前用 `splitText` 拆分，模板 / SSR / DOM 全程零注释、零占位。
-2. **SSR / 水合协议**：SSR 直出 child 洞的元素根（首屏完整）；text 洞不直出（避免与静态文本合并后无法拆回）。水合时按模板静态结构对齐，移除 SSR 直出的动态节点（保留静态节点身份），再由洞重新挂载；多根 / 根标签不一致时整段替换骨架。以上均不依赖任何注释标记。
+2. **SSR / 水合协议**：SSR 直出 child 洞的元素根（首屏完整）；text 洞不直出（避免与静态文本合并后无法拆回）。水合时按「编译产物有序片段还原的参考树」逐节点对齐：**元素根 child 洞就地复用 SSR 节点**（标签一致即采纳，见 `hydrateSkeletonHole` 的 canHydrate 分支），结构对不上才回退整段替换骨架。以上均不依赖任何注释标记。
+   - 注意：参考树的注释占位（`<!--hN-->`）只为「数字洞标记」生成——fixture 若缺数字标记，水合参考路径会静默跳过洞处理（mount 路径靠 anchorChild/anchorOffset 不受影响）；测试 fixture 必须与真实编译产物一致。
 3. **完整静态编译**：v2 插件改为两阶段——先做骨架化，再把剩余未骨架化的 `h()` 交给 v1 编译器收尾（组件调用 `_createComp` + `_rp` 响应式 props、属性 / 事件预分类、静态提升）。静态结构不再回退解释执行。
 4. **响应式语义**：child 洞在渲染期求值（而非挂载期），保证 `provide/useContext`、`_rp` 依赖追踪与 Lottie `ref` / 事件时序与 v1 一致；控制流组件（For / Show / Switch / Match / Dynamic）跳过 `_rp` 包装以保留 toGetter 协议。
 5. **不变量测试**：`tests/compiler-v2.test.ts` 断言产物不含 `<!--` / `lum:`，并覆盖 child / text / fragment / 水合 / 事件 / ref 行为。
-6. 非字面量 attrs 或含内部协议键（`__reactiveAttrs` 等）的调用不骨架化，交给 v1 编译，避免丢失 SSR 序列化语义。
+6. **非字面量 attrs 与 `__reactiveAttrs`（2026-12 更新，已落地）**：不再整段回退 v1——
+   - 非对象字面量 attrs（变量 / 调用结果 / spread）**降级为整对象属性洞**（`kind: "attrs"`，getter 包裹原表达式，运行时求值合并）；
+   - `__reactiveAttrs` **拆为逐属性动态洞**（`kind: "attr"`，箭头函数 getter 原样保留）；
+   - 仅 `__providers` 与不可静态化的键形态仍回退 v1（见 `transform.ts` splitAttrs）。
+
+### 已知缺口（对应失败用例，待实现）
+
+1. **骨架 SSR 的 class / style 合并**：静态模板里的 class 与动态 class 洞（`kind: "attr"` / `kind: "attrs"`）在 SSR 各自输出，产生重复 `class` 属性（`serializeSkeletonAttr` 逐属性输出、无合并）。`serializeAttrs`（非骨架路径）已有 classParts / styleParts 合并语义，骨架路径需对齐。影响：`player-ssr.test.ts`「serializes reactive style attrs」与「renders player chrome」（chrome 内 ctrl-time 元素重复 class）两例。
+2. **复杂骨架树水合的节点复用**：player chrome 这类多洞复杂树水合时结构对齐失败，回退整段替换（节点身份丢失），`player-hydration.test.ts`「hydrates server-rendered player chrome without replacing it」期望复用失败。需定位参考树与 SSR DOM 的首个对齐分歧点。
+   - 环境噪声：chrome 水合会惰性加载 lottie-web（LottieIcon），jsdom 无 canvas 实现（`getContext('2d')` 返回 null）导致 lottie 模块初始化抛错（23 个 unhandled error）。测试侧需 stub `HTMLCanvasElement.prototype.getContext` 或引入 canvas 依赖后再定位对齐问题。

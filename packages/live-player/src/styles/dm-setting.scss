@@ -4,7 +4,7 @@
  * 视觉对齐点播播放器 DmSetting：两页结构、粉色滑块、深色面板，
  * 只把面板圆角改为 8px；第一页不含「按类型过滤」，改为弹幕密度分段选择。
  *
- * 控件结构由 @lumina/ui 渲染，本文件只做业务作用域内的样式覆盖。
+ * 控件结构由 @themelios/ui 渲染，本文件只做业务作用域内的样式覆盖。
  */
 
 .nova-live-player-dm-setting-panel {
@@ -22,7 +22,7 @@
   background-color: hsla(0, 0%, 8%, 0.92);
 }
 
-/* 页面内容布局：翻页滑动与尺寸由 @lumina/ui Panel 控制 */
+/* 页面内容布局：翻页滑动与尺寸由 @themelios/ui Panel 控制 */
 .nova-live-player-dm-setting-page {
   box-sizing: border-box;
   width: 100%;
@@ -31,7 +31,7 @@
   overflow: hidden;
 }
 
-/* ---------------- 通用滑块（@lumina/ui Progress） ---------------- */
+/* ---------------- 通用滑块（@themelios/ui Progress） ---------------- */
 
 .nova-live-player-slider-row {
   margin-bottom: 12px;
@@ -86,7 +86,7 @@
   }
 }
 
-/* ---------------- 分段选择（@lumina/ui Radio button） ---------------- */
+/* ---------------- 分段选择（@themelios/ui Radio button） ---------------- */
 
 .nova-live-player-dm-setting-row {
   display: flex;
@@ -154,7 +154,7 @@
   }
 }
 
-/* ---------------- 复选（@lumina/ui Checkbox） ---------------- */
+/* ---------------- 复选（@themelios/ui Checkbox） ---------------- */
 
 .nova-live-player-dm-setting-checks {
   display: flex;

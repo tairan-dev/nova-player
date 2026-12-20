@@ -8,13 +8,13 @@
 
 // SSR 已把播放器 CSS 注入 HTML；只有纯客户端页面才由客户端注入样式
 if (!document.querySelector("style[data-ssr-nova-css]")) {
-  await import("@lumina/nova/style.css");
+  await import("@themelios/nova/style.css");
 }
-import { hydrate, mount } from "@lumina/framework";
-import { PlayerEventEnum } from "@lumina/nova";
-import type { SlotEntry, SlotId } from "@lumina/nova";
+import { hydrate, mount } from "@themelios/framework";
+import { PlayerEventEnum } from "@themelios/nova";
+import type { SlotEntry, SlotId } from "@themelios/nova";
 // 内置语言包由播放器包统一导出
-import { bundledEnUS as enUS, bundledZhCN as zhCN } from "@lumina/nova";
+import { bundledEnUS as enUS, bundledZhCN as zhCN } from "@themelios/nova";
 import {
   RootLayout,
   appEventBus,
@@ -22,37 +22,37 @@ import {
   setPlayerInstance,
 } from "./main";
 import { DEMO_SSR_PLAYER_CONFIG } from "./ssr-player";
-import { VideoPlayer, h } from "@lumina/nova";
-import { SvgIcon } from "@lumina/ui";
-import { createHlsPlugin } from "@lumina/plugins/hls";
-import { createDashPlugin } from "@lumina/plugins/dash";
-import { TopPlugin, EndingPlugin } from "@lumina/plugins";
-import { MusicPlugin } from "@lumina/plugins/music";
+import { VideoPlayer, h } from "@themelios/nova";
+import { SvgIcon } from "@themelios/ui";
+import { createHlsPlugin } from "@themelios/plugins/hls";
+import { createDashPlugin } from "@themelios/plugins/dash";
+import { TopPlugin, EndingPlugin } from "@themelios/plugins";
+import { MusicPlugin } from "@themelios/plugins/music";
 import {
   mockMusicDetail,
   mockVideoList,
   mockRecommendList,
-} from "@lumina/plugins/music";
-import { DanmakuPlugin } from "@lumina/plugins/danmaku";
-import type { DanmakuPluginAPI } from "@lumina/plugins/danmaku";
-import { InteractionPlugin } from "@lumina/plugins/interaction";
-import { SubtitlePlugin } from "@lumina/plugins/subtitle";
-import type { SubtitlePluginAPI } from "@lumina/plugins/subtitle";
-import { AudioEffectPlugin } from "@lumina/plugins/audioeffect";
-import { ColorPlugin } from "@lumina/plugins/color";
-import { DynamicBgPlugin } from "@lumina/plugins/dynamicbg";
+} from "@themelios/plugins/music";
+import { DanmakuPlugin } from "@themelios/plugins/danmaku";
+import type { DanmakuPluginAPI } from "@themelios/plugins/danmaku";
+import { InteractionPlugin } from "@themelios/plugins/interaction";
+import { SubtitlePlugin } from "@themelios/plugins/subtitle";
+import type { SubtitlePluginAPI } from "@themelios/plugins/subtitle";
+import { AudioEffectPlugin } from "@themelios/plugins/audioeffect";
+import { ColorPlugin } from "@themelios/plugins/color";
+import { DynamicBgPlugin } from "@themelios/plugins/dynamicbg";
 import type {
   AudioEffectPluginAPI,
   CombinationPresetName,
   EQPresetName,
   ReverbPresetName,
-} from "@lumina/plugins/audioeffect";
-import { InteractiveVideoPlugin } from "@lumina/plugins/interactive-video";
+} from "@themelios/plugins/audioeffect";
+import { InteractiveVideoPlugin } from "@themelios/plugins/interactive-video";
 import type {
   InteractiveNode,
   InteractiveVideoPluginConfig,
-} from "@lumina/plugins/interactive-video";
-import type { MediaManifestSource } from "@lumina/nova";
+} from "@themelios/plugins/interactive-video";
+import type { MediaManifestSource } from "@themelios/nova";
 import type {
   InteractionPluginAPI,
   InteractionPluginConfig,
@@ -64,13 +64,13 @@ import type {
   InteractionScore,
   InteractionScoreSum,
   CardType,
-} from "@lumina/plugins/interaction";
-import type { AiSubtitleEntry, RemoteSubtitleTrack } from "@lumina/nova";
+} from "@themelios/plugins/interaction";
+import type { AiSubtitleEntry, RemoteSubtitleTrack } from "@themelios/nova";
 import type {
   DanmakuItem,
   DanmakuFilter,
   MaskLoaderResult,
-} from "@lumina/nova";
+} from "@themelios/nova";
 import {
   DanmakuType,
   RenderMode,
@@ -78,7 +78,7 @@ import {
   DanmakuFontSize,
   DanmakuArea,
   ScreenMode,
-} from "@lumina/nova";
+} from "@themelios/nova";
 import type {
   MediaItem,
   PlayerConfig,
@@ -86,14 +86,14 @@ import type {
   ProgressSegment,
   DisplayMode,
   ProgressPreviewProvider,
-} from "@lumina/nova";
+} from "@themelios/nova";
 // PlayMode 为运行时枚举（设置播放模式轮换用），须按值导入
-import { PlayMode } from "@lumina/nova";
-import type { Plugin } from "@lumina/nova";
+import { PlayMode } from "@themelios/nova";
+import type { Plugin } from "@themelios/nova";
 import {
   normalizeEnergyProgress,
   type EnergyProgressData,
-} from "@lumina/nova";
+} from "@themelios/nova";
 import {
   createMutablePreviewProvider,
   isVideoshotData,
@@ -1476,7 +1476,7 @@ function createTopPlugin(source?: PlayerSource): Plugin {
     data: {
       title:
         (source as unknown as { title?: string } | undefined)?.title ??
-        "Lumina Demo",
+        "Themelios Demo",
       musicTitle: "发现《晚风信笺》",
       followed: false,
       upName: "模拟 UP 主",
@@ -1521,7 +1521,7 @@ function createMusicPlugin(): Plugin {
 function createEndingPlugin(source?: PlayerSource): Plugin {
   const title =
     (source as unknown as { title?: string } | undefined)?.title ??
-    "Lumina Demo";
+    "Themelios Demo";
   if (demoScene === "embedded") {
     return EndingPlugin({
       data: {
@@ -1645,7 +1645,7 @@ function collectPlugins(
     // 交互插件：双模式配置由 makeInteractionConfig 组装
     // （展示模式注册全部业务回调 / 编辑模式仅注册位置回调），
     // 数据快照跨模式切换与跨播放器重建保留；
-    // install 时运行时注入插件样式（style[data-lumina-plugin="interaction"]），
+    // install 时运行时注入插件样式（style[data-themelios-plugin="interaction"]），
     // 与播放器样式包彻底解耦
     InteractionPlugin(makeInteractionConfig()),
     // 音效插件：Web Audio 音效链（EQ / 混响 / A3D / 电话 / 压缩器），
@@ -1885,7 +1885,7 @@ async function rebuildPlayer(
     ? { ...MEDIA_LIST[targetIndex], src: parsedUrlSrc }
     : MEDIA_LIST[targetIndex];
   const config: PlayerConfig = {
-    playerName: "Lumina Demo Player",
+    playerName: "Themelios Demo Player",
     src: current ? current.src : undefined,
     playlist: MEDIA_LIST,
     playlistIndex: targetIndex,
@@ -1922,12 +1922,12 @@ async function rebuildPlayer(
       keyboard: true,
     },
     ui: {
-      title: current?.title ?? "Lumina Demo",
+      title: current?.title ?? "Themelios Demo",
       scene: demoScene,
       topStyle: demoTopStyle,
       endingStyle: demoEndingStyle,
       embedded: {
-        title: current?.title ?? "Lumina Demo",
+        title: current?.title ?? "Themelios Demo",
         stats: { like: 3537, comment: 19 },
         up: {
           name: "小梅vlog",
@@ -2032,7 +2032,7 @@ function syncPlayerSource(index: number): void {
   }
   player.setConfig({
     playlist: MEDIA_LIST,
-    ui: { title: MEDIA_LIST[index]?.title ?? "Lumina Demo" },
+    ui: { title: MEDIA_LIST[index]?.title ?? "Themelios Demo" },
   });
   void player.switchTo(index).catch(() => undefined);
   player.refreshTop();
@@ -5012,7 +5012,7 @@ function applyEndingStyle(style: "standard" | "ogv" | "interactive"): void {
       ...(style === "ogv"
         ? {
             ogv: {
-              title: player.props.ui?.title ?? "Lumina Demo",
+              title: player.props.ui?.title ?? "Themelios Demo",
               cover: DEMO_COVER,
               related: DEMO_RELATED,
             },

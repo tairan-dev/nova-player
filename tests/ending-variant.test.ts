@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { destroy, h, mount, t } from '@lumina/framework';
+import { destroy, h, mount, t } from '@themelios/framework';
 import { Ending } from "../packages/plugins/src/ending/EndingView";
 import type { EndingApi } from "../packages/plugins/src/ending/EndingView";
 import type { VNode } from "../types";

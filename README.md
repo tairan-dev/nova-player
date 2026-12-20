@@ -18,7 +18,7 @@
 | 能力                       | 说明                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Signal 响应式运行时**    | 挂载期由 `h()` 生成 VNode，一次性 `materialize` 成真实 DOM；运行期由自研 Signals 做依赖收集与精准 DOM 更新——无虚拟 DOM diff、无整树重渲染，性能关键逐帧场景保留命令式路径                                                                                                                                                                                                                    |
-| **编译期优化**             | `vite-plugin-lumina-compile` 用 babel + MagicString 把 `h()` 改写为 `_createEl` / `_createStaticEl` / `_createSvgEl` / `_createFragment` / `_createComp`，自动包装响应式属性（`__reactiveAttrs`，class/style 支持对象与数组格式）与响应式文本（`() => expr` 显式 getter 协议 → `_reactiveText`），生产构建额外做静态子树 DOM 化（`tmplStatic`）与静态提升（`_cloneHoisted`）；dev 模式零开销 |
+| **编译期优化**             | `vite-plugin-themelios-compile` 用 babel + MagicString 把 `h()` 改写为 `_createEl` / `_createStaticEl` / `_createSvgEl` / `_createFragment` / `_createComp`，自动包装响应式属性（`__reactiveAttrs`，class/style 支持对象与数组格式）与响应式文本（`() => expr` 显式 getter 协议 → `_reactiveText`），生产构建额外做静态子树 DOM 化（`tmplStatic`）与静态提升（`_cloneHoisted`）；dev 模式零开销 |
 | **三套流媒体**             | HLS（fork 版 hls.js，独立子模块仓库 `packages/plugins/hls`，支持 URL 与清单对象注入）、DASH（dashjs）、FLV（flv.js）                                                                                                                                                                                                                                                                         |
 | **完整画质链路**           | 原生多文件 / HLS / DASH 三源统一档位模型；`auto` / `manual` 双模式、ABR、切换生命周期（requested → rendered / failed，10s 超时兜底）                                                                                                                                                                                                                                                         |
 | **弹幕双引擎**             | DOM 与 Canvas 可切换，含轨道管理、对象池、增量调度与预取                                                                                                                                                                                                                                                                                                                                     |
@@ -65,7 +65,7 @@ nova-player/
 ├── utils/  directives/  events/  error/     # 工具、指令、事件、错误处理
 ├── locales/                    # 应用层语言包（core 不再内置 JSON）
 ├── packages/
-│   ├── player/                 # @lumina/nova —— 播放器本体
+│   ├── player/                 # @themelios/nova —— 播放器本体
 │   │   ├── media/              #   媒体工具库参考实现（监控器 / SVG 图表 / 信息面板，不参与编译）
 │   │   └── src/
 │   │       ├── player/VideoPlayer.ts   # 核心类
@@ -76,7 +76,7 @@ nova-player/
 │   │       ├── utils/                  # media 监控、浏览器能力检测、tooltip
 │   │       ├── types/                  # 播放器侧类型
 │   │       └── styles/                 # 25 个 SCSS
-│   └── plugins/                # @lumina/plugins —— 官方插件集合
+│   └── plugins/                # @themelios/plugins —— 官方插件集合
 │       ├── hls/                #   fork 版 hls.js 独立仓库（git submodule，双远程独立维护）
 │       └── src/
 │           ├── danmaku/        #   DanmakuPlugin + DOM / Canvas 引擎
@@ -85,7 +85,7 @@ nova-player/
 │           ├── interaction/    #   Guide / Vote / Score / Link 子插件
 │           ├── vendor/         #   清单解析（HLS / DASH）
 │           └── stream/         #   流媒体插件共享类型与枚举
-├── plugins/vite-plugin-lumina-compile/   # 编译期 h() 改写插件
+├── plugins/vite-plugin-themelios-compile/   # 编译期 h() 改写插件
 ├── demo/  demo-prod/           # SSR + Hydration 演示（含 Express 服务端）
 └── docs/                       # API 参考文档（api.md 播放器 / framework-api.md 框架）
 ```
@@ -97,7 +97,7 @@ nova-player/
 | `core/`（框架）                                       | 15   | 4,152  |
 | `packages/player/src`                                 | 70   | 20,520 |
 | `packages/plugins/src`                                | 54   | 17,467 |
-| `plugins/vite-plugin-lumina-compile`                  | 4    | 939    |
+| `plugins/vite-plugin-themelios-compile`                  | 4    | 939    |
 | `types` / `utils` / `error` / `events` / `directives` | 21   | 5,342  |
 | `packages/player/media`（参考媒体工具库）             | 5    | 2,102  |
 | `packages/player/src/styles`（SCSS）                  | 25   | 9,113  |
@@ -140,8 +140,8 @@ pnpm build:plugins
 ### 基础用法
 
 ```ts
-import { VideoPlayer } from "@lumina/nova";
-import "@lumina/nova/style.css";
+import { VideoPlayer } from "@themelios/nova";
+import "@themelios/nova/style.css";
 
 const player = new VideoPlayer({
   src: "https://example.com/video.mp4",
@@ -268,7 +268,7 @@ const player = new VideoPlayer({
 ### 插件
 
 ```ts
-import { VideoPlayer } from "@lumina/nova";
+import { VideoPlayer } from "@themelios/nova";
 import {
   DanmakuPlugin,
   SubtitlePlugin,
@@ -276,7 +276,7 @@ import {
   DashPlugin,
   FlvPlugin,
   InteractionPlugin,
-} from "@lumina/plugins";
+} from "@themelios/plugins";
 
 const player = new VideoPlayer({ src: "video.m3u8" });
 
@@ -314,7 +314,7 @@ player.hasPlugin("danmaku");
 清单对象注入（跳过 URL 探测，直接把解析好的清单喂给播放器）：
 
 ```ts
-import { HlsPlugin, DashPlugin } from "@lumina/plugins";
+import { HlsPlugin, DashPlugin } from "@themelios/plugins";
 
 // 清单对象作为 src 传入（MediaManifestSource），插件按类型谓词自动识别
 const player = new VideoPlayer({ src: parsedManifest });
@@ -508,7 +508,7 @@ player.progress.setEnergy(energy); // 高能进度条
 Demo 页面由 `demo/server.mjs` 在服务端把播放器 HTML 注入 `<!--ssr-outlet-->`，
 不再输出占位容器。`pnpm demo:ssr` 启动 SSR 版本，`pnpm demo:csr` 启动纯客户端版本。
 
-> 播放器 CSS 由父应用显式 `import "@lumina/nova/style.css"`，不由 `VideoPlayer` 副作用导入。
+> 播放器 CSS 由父应用显式 `import "@themelios/nova/style.css"`，不由 `VideoPlayer` 副作用导入。
 
 ### 自己写组件（框架用法）
 
@@ -578,7 +578,7 @@ useState(
 ```
 挂载期：h() → VNode（普通对象） → materialize() 递归 createElement → 真实 DOM
                             ↑
-                 编译期 luminaCompile 把 h() 改写为 _createEl / _createStaticEl / …
+                 编译期 themeliosCompile 把 h() 改写为 _createEl / _createStaticEl / …
                  响应式属性自动包装为 __reactiveAttrs，响应式文本走 _reactiveText
 
 运行期：signal.set() → effect 精准更新对应 DOM 节点（依赖收集 + 细粒度订阅）
@@ -606,8 +606,8 @@ useState(
 
 | 包                | 产物                                                                                                                                                           |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@lumina/nova`    | `dist/index.es.js`（约 1.3 MB）、`dist/index.umd.js`（约 675 KB）、`dist/style.css`（约 393 KB）、`dist/index.d.ts`、lottie 独立 chunk（动态 import 自动分包） |
-| `@lumina/plugins` | `dist/{index,danmaku,subtitle,dash,hls,flv}.js` + `interaction/`，`preserveModules` 保留模块结构，`dashjs` / `flv.js` / `@lumina/nova` 为 external             |
+| `@themelios/nova`    | `dist/index.es.js`（约 1.3 MB）、`dist/index.umd.js`（约 675 KB）、`dist/style.css`（约 393 KB）、`dist/index.d.ts`、lottie 独立 chunk（动态 import 自动分包） |
+| `@themelios/plugins` | `dist/{index,danmaku,subtitle,dash,hls,flv}.js` + `interaction/`，`preserveModules` 保留模块结构，`dashjs` / `flv.js` / `@themelios/nova` 为 external             |
 
 ---
 

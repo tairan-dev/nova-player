@@ -1,6 +1,6 @@
 /**
  * ============================================
- * Lumina 响应式信号核心（signalsCore）
+ * Themelios 响应式信号核心（signalsCore）
  * ============================================
  * 提供框架底层的细粒度响应式原语：
  * - signal：可读可写的普通信号
@@ -11,7 +11,7 @@
  *
  * 设计说明：
  * - 本模块演化自 @preact/signals-core 的成熟设计，已本地化为自研内核
- *   （品牌标记为 Symbol.for("lumina-signals")），仓库不再依赖任何外部响应式库
+ *   （品牌标记为 Symbol.for("themelios-signals")），仓库不再依赖任何外部响应式库
  * - 依赖图使用双向链表 + 单调递增版本号实现 O(1) 依赖收集与精准更新；
  *   未被引用的 computed 子图在失去全部订阅者后可被垃圾回收
  * - Signal / Computed / Effect 采用「declare class 类型声明 + ES5 原型实现」
@@ -20,7 +20,7 @@
 
 // 全局品牌标记：即使 Signal 实例并非由同一份 signals 库创建（多副本场景），
 // 也能通过 Symbol.for 注册的全局符号可靠识别
-const BRAND_SYMBOL = Symbol.for("lumina-signals");
+const BRAND_SYMBOL = Symbol.for("themelios-signals");
 
 // Computed 与 Effect 的状态标志位
 const RUNNING = 1 << 0;

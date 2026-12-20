@@ -6,17 +6,17 @@
  *   弹幕随屏幕缩放 / 智能防挡、高级设置；
  * - 第二页：更多弹幕设置（返回）、弹幕字体 + 粗体、字色、描边类型、恢复默认。
  *
- * 控件结构统一由 `@lumina/ui` 渲染（Progress / Checkbox / Radio / Select /
+ * 控件结构统一由 `@themelios/ui` 渲染（Progress / Checkbox / Radio / Select /
  * ColorPicker / Button）；组件库控件非受控，这里通过 lifecyle effect 把
  * 设置信号整体回推到各控件 API，保证「恢复默认」等外部替换能同步回显。
  */
 
-import { computed, defineComponent, h, onEffect } from '@lumina/framework/core';
-import type { ReadonlySignal } from '@lumina/framework/core';
-import type { ComponentLifecycle } from '@lumina/framework/types';
+import { computed, defineComponent, h, onEffect } from '@themelios/framework/core';
+import type { ReadonlySignal } from '@themelios/framework/core';
+import type { ComponentLifecycle } from '@themelios/framework/types';
 import type { NovaDanmakuSetting, NovaDanmakuStroke } from '../types';
-import type { VNode } from '@lumina/framework/types';
-import { t } from '@lumina/framework/core';
+import type { VNode } from '@themelios/framework/types';
+import { t } from '@themelios/framework/core';
 import {
   Button as LuiButton,
   ColorPicker as LuiColorPicker,
@@ -25,7 +25,7 @@ import {
   Select as LuiSelect,
   SvgIcon,
   Tip as LuiTip,
-} from '@lumina/ui';
+} from '@themelios/ui';
 import type {
   CheckboxApi,
   ColorPickerApi,
@@ -34,7 +34,7 @@ import type {
   RadioApi,
   SelectApi,
   TipApi,
-} from '@lumina/ui';
+} from '@themelios/ui';
 import { reactive } from './helpers';
 import { arrowLeftIcon, arrowRightIcon } from '../icons';
 import { Checkbox, Segmented, Slider } from './controls';

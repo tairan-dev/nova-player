@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, For, signal } from "@lumina/framework/core";
-import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
+import { h, defineComponent, For, signal } from "@themelios/framework/core";
+import type { ComponentLifecycle, VNode } from "@themelios/framework/types";
 import { rootClass } from "../shared";
 
 export interface DynamicPanelProps {

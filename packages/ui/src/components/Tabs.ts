@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, For, Show, signal } from "@lumina/framework/core";
-import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
+import { h, defineComponent, For, Show, signal } from "@themelios/framework/core";
+import type { ComponentLifecycle, VNode } from "@themelios/framework/types";
 import { rootClass, type UiOption } from "../shared";
 
 export type TabsType = "normal" | "dropdown";

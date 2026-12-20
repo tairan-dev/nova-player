@@ -1,17 +1,17 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { h, renderToString } from "@lumina/framework";
-import { Tip } from "@lumina/ui";
+import { h, renderToString } from "@themelios/framework";
+import { Tip } from "@themelios/ui";
 import { Tip as NovaTip } from "../packages/player/src/index";
 
 /**
- * Tip 面板浮层组件（@lumina/ui 独立组件）契约回归测试
+ * Tip 面板浮层组件（@themelios/ui 独立组件）契约回归测试
  *
  * 背景：tip/toast 曾是命令式挂 body 的 PanelFloater，与播放器架构约定冲突；
  * 现已改为组件库里的独立声明式组件，渲染在使用方 VNode 树内。本测试锁定：
  * - Tip 在无浏览器全局（SSR）下可安全渲染（构造期不触碰 DOM）；
  * - 输出组件库风格类名（lui / lui-tip / lui-tip-bubble），尖角方向类默认 top；
- * - 从 @lumina/ui 与播放器公开出口拿到的为同一组件（出口透出未断链）。
+ * - 从 @themelios/ui 与播放器公开出口拿到的为同一组件（出口透出未断链）。
  */
 describe("Tip 面板浮层组件", () => {
   it("SSR 下渲染不抛错（构造期不触碰 document/window）", () => {

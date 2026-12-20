@@ -12,9 +12,9 @@ mount,
 destroy,
 type SlotContext,
 type SlotMount
-} from "@lumina/nova";
-import type { VNode } from "@lumina/framework/types";
-import { type Plugin } from '@lumina/nova';
+} from "@themelios/nova";
+import type { VNode } from "@themelios/framework/types";
+import { type Plugin } from '@themelios/nova';
 import { Top as TopView, type TopProps } from "./TopView";
 import { FeedbackPanel } from "./FeedbackPanel";
 import type { FeedbackPanelApi } from "./FeedbackPanel";

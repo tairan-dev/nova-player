@@ -1,4 +1,4 @@
-import { h, defineComponent, useTemplateRef, useContext, signal, For, t } from '@lumina/framework/core';
+import { h, defineComponent, useTemplateRef, useContext, signal, For, t } from '@themelios/framework/core';
 import { useComponentUnmount } from "../core/componentUnmount";
 import { ConfigStoreContext, type ConfigStore } from "../store/configStore";
 import type { AnimationItem } from "lottie-web";
@@ -9,13 +9,13 @@ import type {
 import thumbFallbackData from "../assets/lottie-icon/progress-thumb-fallback.json";
 import pullIndicatorData from "../assets/lottie-icon/progress-pull-indicator.json";
 import { normalizeSegmentSpan } from "../utils/media/progressSegment";
-import type { VNode } from "@lumina/framework/types";
+import type { VNode } from "@themelios/framework/types";
 import type { ProgressPreviewFrame, ProgressPreviewProvider, ProgressSegment, ProgressSkipPoints } from "../types/player";
 
-import { isBrowser } from '@lumina/framework/utils';
-import { formatTime } from '@lumina/framework/utils/formatTime';
-import { createLogger } from '@lumina/framework/utils';
-import { isDev } from '@lumina/framework/core/warning';
+import { isBrowser } from '@themelios/framework/utils';
+import { formatTime } from '@themelios/framework/utils/formatTime';
+import { createLogger } from '@themelios/framework/utils';
+import { isDev } from '@themelios/framework/core/warning';
 
 /** 进度条组件日志（仅 error 级别的异常 / 非法配置诊断） */
 const logger = createLogger("ProgressBar");

@@ -78,8 +78,8 @@ import {
 } from './state';
 
 import { BrowserCapabilityDetector } from '../utils/browserCapabilityDetector';
-import { createLogger } from '@lumina/framework/utils';
-import { createSafeCall } from '@lumina/framework/error';
+import { createLogger } from '@themelios/framework/utils';
+import { createSafeCall } from '@themelios/framework/error';
 
 const logger = createLogger('PlayerStore');
 const safeCall = createSafeCall('PlayerStore');

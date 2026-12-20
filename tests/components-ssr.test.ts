@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { h, renderToString } from '@lumina/framework';
+import { h, renderToString } from '@themelios/framework';
 import { Loading } from '../packages/player/src/components/Loading';
 import { State } from '../packages/player/src/components/State';
-import { Switch, Slider } from '@lumina/ui';
+import { Switch, Slider } from '@themelios/ui';
 import { Selection } from '../packages/plugins/src/danmaku/Selection';
 import { VolumeHint } from '../packages/player/src/components/VolumeHint';
 import { Tooltips } from '../packages/player/src/components/Tooltips';

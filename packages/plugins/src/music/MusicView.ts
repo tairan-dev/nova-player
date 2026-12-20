@@ -8,9 +8,9 @@
  * 面板根节点为 #musicApp（与原实现一致），由视图在 onMounted 后挂载进宿主容器。
  */
 
-import { h, defineComponent, signal, computed, untracked, onEffect, mount, destroy } from '@lumina/framework/core';
-import type { ComponentLifecycle } from '@lumina/framework/core';
-import type { VNode } from "@lumina/framework/types";
+import { h, defineComponent, signal, computed, untracked, onEffect, mount, destroy } from '@themelios/framework/core';
+import type { ComponentLifecycle } from '@themelios/framework/core';
+import type { VNode } from "@themelios/framework/types";
 import { CloseIcon, MusicNoteIcon, cx } from "./base";
 import { fetchAbTest, fetchMusicDetail } from "./api";
 import { musicTheme } from "./theme";

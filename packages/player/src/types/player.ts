@@ -2,13 +2,13 @@
  * ============================================
  * Nova 播放器配置与契约类型
  * ============================================
- * 从原根 types/index.ts 拆分而来：Lumina 框架类型（VNode/Component/Lifecycle 等）
- * 已归属 @lumina/framework，本文件只保留播放器应用层类型。
+ * 从原根 types/index.ts 拆分而来：Themelios 框架类型（VNode/Component/Lifecycle 等）
+ * 已归属 @themelios/framework，本文件只保留播放器应用层类型。
  *
  * @module types/player
  */
 
-import type { VNode } from "@lumina/framework/types";
+import type { VNode } from "@themelios/framework/types";
 import type { SubtitleConfig, SubtitleConfigSpace } from "./subtitle";
 
 // ============================================
@@ -53,7 +53,7 @@ export enum PlayMode {
 }
 
 import type { Plugin } from "../core/plugin";
-import { LogLevel } from '@lumina/framework/utils';
+import { LogLevel } from '@themelios/framework/utils';
 import type { MediaManifestSource, QualityLevel } from "./streamPlugin";
 import type { NativeMediaBridge } from "./mediaSurface";
 // 弹幕 Provider 契约（纯类型，零运行时依赖）

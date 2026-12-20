@@ -1,5 +1,5 @@
 /**
- * vite-plugin-lumina-compile-v2
+ * vite-plugin-themelios-compile-v2
  *
  * pre 阶段执行，默认全量处理框架 h 文件。
  * v2 自身覆盖静态骨架、文本/属性/事件/ref/内容/指令/子节点洞与 fragment；
@@ -8,34 +8,34 @@
  */
 import type { Plugin } from "vite";
 import { resolve } from "node:path";
-import { transformCode } from "../vite-plugin-lumina-compile/transform";
+import { transformCode } from "../vite-plugin-themelios-compile/transform";
 import { transformV2 } from "./transform";
-import type { LuminaCompileV2Options } from "./types";
+import type { ThemeliosCompileV2Options } from "./types";
 
 const DEFAULT_EXCLUDE = [
   /node_modules/,
   /\.spec\./,
   // 框架与编译插件自身不转换，避免自举与误伤内部运行时
   /[\\/]core[\\/]/,
-  /vite-plugin-lumina-compile/,
+  /vite-plugin-themelios-compile/,
   /compiler-shared/,
 ];
 
 /** 文件必须真实 import 了框架的 h，避免误转普通文件 */
 const H_IMPORT_RE =
-  /import\s*\{[^}]*\bh\b[^}]*\}\s*from\s*["'][^"']*(?:core|lumina|nova)[^"']*["']/;
+  /import\s*\{[^}]*\bh\b[^}]*\}\s*from\s*["'][^"']*(?:core|themelios|nova)[^"']*["']/;
 
-export default function luminaCompileV2(
-  options: LuminaCompileV2Options = {},
+export default function themeliosCompileV2(
+  options: ThemeliosCompileV2Options = {},
 ): Plugin {
   let root = process.cwd();
   let isProduction = false;
   const enabled = options.enabled ?? true;
-  const pragma = options.pragma ?? "@lumina:compile";
+  const pragma = options.pragma ?? "@themelios:compile";
   const internalImportSource =
-    options.internalImportSource ?? "@lumina/framework/core/internal-dom";
+    options.internalImportSource ?? "@themelios/framework/core/internal-dom";
   const v1InternalImportSource =
-    options.v1InternalImportSource ?? "@lumina/framework/core/internal";
+    options.v1InternalImportSource ?? "@themelios/framework/core/internal";
   const excludes = [
     ...DEFAULT_EXCLUDE,
     ...(options.transformTests ? [] : [/\.test\./]),
@@ -59,7 +59,7 @@ export default function luminaCompileV2(
   };
 
   return {
-    name: "lumina-compile-v2",
+    name: "themelios-compile-v2",
     enforce: "pre",
 
     configResolved(config): void {
@@ -72,7 +72,7 @@ export default function luminaCompileV2(
       if (!/\.tsx?$/.test(id)) return null;
       if (excludes.some((pattern) => matches(pattern, id))) return null;
       // 已由 v2 处理过，保证幂等
-      if (code.includes("@lumina-compiled:v2")) return null;
+      if (code.includes("@themelios-compiled:v2")) return null;
 
       // 默认全量；显式白名单时只处理命中的文件，pragma 可额外放行
       const whitelistHit =
@@ -126,5 +126,5 @@ export default function luminaCompileV2(
   };
 }
 
-export type { LuminaCompileV2Options };
+export type { ThemeliosCompileV2Options };
 

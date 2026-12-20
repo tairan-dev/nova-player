@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, signal, t, Show } from '@lumina/framework/core';
-import type { ComponentLifecycle } from "@lumina/framework/types";
+import { h, defineComponent, signal, t, Show } from '@themelios/framework/core';
+import type { ComponentLifecycle } from "@themelios/framework/types";
 
 /**
  * 状态组件 Props 接口

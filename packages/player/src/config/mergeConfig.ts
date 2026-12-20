@@ -15,7 +15,7 @@
  * 不为微秒级差异牺牲可读性，也不引入 lodash 依赖。
  */
 
-import { deepMerge } from '@lumina/framework/utils';
+import { deepMerge } from '@themelios/framework/utils';
 import type { DeepPartial, PlayerConfig } from '../types/player';
 
 /**

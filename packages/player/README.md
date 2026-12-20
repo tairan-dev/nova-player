@@ -1,4 +1,4 @@
-# @lumina/nova
+# @themelios/nova
 
 > hili-player 自研框架驱动的视频播放器。插件按需渲染 + 区域 / 插件插槽 + 完整事件回调 + 持久化 + SSR 原生支持。
 
@@ -7,7 +7,7 @@
 ## 安装
 
 ```bash
-pnpm add @lumina/nova @lumina/plugins
+pnpm add @themelios/nova @themelios/plugins
 ```
 
 播放器依赖 `hls.js`（fork 版本随仓库发布），响应式内核 signalsCore 已自研内置，无需额外安装。
@@ -15,7 +15,7 @@ pnpm add @lumina/nova @lumina/plugins
 ## 快速开始
 
 ```ts
-import { VideoPlayer } from "@lumina/nova";
+import { VideoPlayer } from "@themelios/nova";
 
 const player = new VideoPlayer({
   container: "#player",
@@ -125,7 +125,7 @@ player.isWideScreen();        // 读取当前宽屏状态
 ## 插件
 
 ```ts
-import { DanmakuPlugin, SubtitlePlugin, InteractionPlugin, createHlsPlugin } from "@lumina/plugins";
+import { DanmakuPlugin, SubtitlePlugin, InteractionPlugin, createHlsPlugin } from "@themelios/plugins";
 
 const player = new VideoPlayer({
   src: "video.m3u8",
@@ -151,8 +151,8 @@ player.getPlugin<SubtitlePluginAPI>("subtitle")?.setStyle({ fontSize: 24 });
 区域插槽走「配置数组 + 插槽 id/顺序」，插件插槽由插件在 `install` 中自行声明，片尾页面走「整页替换」：
 
 ```ts
-import { h, defineComponent, useContext } from "@lumina/nova";
-import { PlayerContext } from "@lumina/nova";
+import { h, defineComponent, useContext } from "@themelios/nova";
+import { PlayerContext } from "@themelios/nova";
 
 const MyButton = defineComponent(() => {
   const player = useContext(PlayerContext);
@@ -191,7 +191,7 @@ install(player) {
 ## SSR
 
 ```ts
-import { createSSRPlayer, renderToString } from "@lumina/nova";
+import { createSSRPlayer, renderToString } from "@themelios/nova";
 
 const player = createSSRPlayer({ src: "video.mp4", ssr: { enabled: true } });
 const html = renderToString(player.render());

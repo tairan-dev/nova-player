@@ -8,7 +8,7 @@
  * 关注按钮通过 no-follow / following 两个互斥类切换「关注 / 已关注」
  *
  * 响应式写法：class/style 直接绑定动态表达式（内部读取 signal.value），
- * 编译器（luminaCompile）自动追踪依赖并包装为响应式属性
+ * 编译器（themeliosCompile）自动追踪依赖并包装为响应式属性
  *
  * 模式无关设计：组件无「编辑/展示」概念——
  * - 业务回调（onLike 等）为 undefined 时对应元素不注册点击监听
@@ -16,9 +16,9 @@
  * - bindDrag 为 undefined 时不绑定拖拽（展示模式不传）
  */
 
-import { h, signal } from '@lumina/framework/core';
-import type { Signal } from "@lumina/framework/core";
-import type { VNode } from "@lumina/framework/types";
+import { h, signal } from '@themelios/framework/core';
+import type { Signal } from "@themelios/framework/core";
+import type { VNode } from "@themelios/framework/types";
 import type {
   ActiveCardEntry,
   InteractionGuideThree,

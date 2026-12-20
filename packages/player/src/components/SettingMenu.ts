@@ -10,24 +10,24 @@
  *   过渡由 .lui-panel-wrap / .lui-panel-move 上的 CSS transition 承担
  */
 
-import { h, defineComponent, useTemplateRef, useContext, useReactiveState, signal, computed, onEffect, For, t } from '@lumina/framework/core';
-import type { Signal, ReadonlySignal } from "@lumina/framework/core";
-import { rafTimeout, cancelRaf } from '@lumina/framework/utils/rafTimeout';
-import type { AnimationFrameID } from "@lumina/framework/utils/rafTimeout";
+import { h, defineComponent, useTemplateRef, useContext, useReactiveState, signal, computed, onEffect, For, t } from '@themelios/framework/core';
+import type { Signal, ReadonlySignal } from "@themelios/framework/core";
+import { rafTimeout, cancelRaf } from '@themelios/framework/utils/rafTimeout';
+import type { AnimationFrameID } from "@themelios/framework/utils/rafTimeout";
 import { PlayerStateKeyEnum, StateContext } from "../store/runtimeState";
 import { ConfigStoreContext } from "../store/configStore";
 import type { PlayerStateMap, TypedStateManager } from "../store/runtimeState";
 import { PlayerContext, createReplaceResolver } from "../types/slots";
-import type { VNode } from "@lumina/framework/types";
-import { LottieIcon, LottieIconApi } from "@lumina/ui";
+import type { VNode } from "@themelios/framework/types";
+import { LottieIcon, LottieIconApi } from "@themelios/ui";
 import {
   Panel as LuiPanel,
   Radio as LuiRadio,
   Switch as LuiSwitch,
   Checkbox as LuiCheckbox,
   Tip as LuiTip,
-} from "@lumina/ui";
-import type { TipApi } from "@lumina/ui";
+} from "@themelios/ui";
+import type { TipApi } from "@themelios/ui";
 import { ArrowRight } from "./icons";
 
 /** 设置面板单选组选项（组件库 Radio labels 的适配结构） */
@@ -206,7 +206,7 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
     };
 
     /**
-     * renderRadioGroup：单选组（@lumina/ui Radio，button 样式）
+     * renderRadioGroup：单选组（@themelios/ui Radio，button 样式）
      *
      * 受控模式：外部状态信号 → onEffect → radioApi.setValue 原位同步选中态；
      * 面板点击 → onChange → settingChange 事件回传（由外层写回状态）。
@@ -759,7 +759,7 @@ export const SettingMenu = defineComponent<SettingMenuProps, SettingMenuEvents>(
               h(
                 "div",
                 {
-                  // radio 根节点与主题类由 @lumina/ui Radio 输出
+                  // radio 根节点与主题类由 @themelios/ui Radio 输出
                   class: "nova-player-ctrl-setting-codec-content",
                 },
                 renderRadioGroup(

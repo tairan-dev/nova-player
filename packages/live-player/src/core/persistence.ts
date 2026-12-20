@@ -6,7 +6,7 @@
  */
 
 /** 存储键；字段结构变化时递增版本后缀。 */
-const STORAGE_KEY = 'lumina.live-player.settings.v1';
+const STORAGE_KEY = 'themelios.live-player.settings.v1';
 
 /** 设置持久化结构。 */
 export interface PersistedSettings {
@@ -183,7 +183,7 @@ export function clearSettings(): void {
  * 与播放设置分开存：小窗位置属于「布局」而不是「观感设置」，
  * 单独一个键可以避免拖动小窗时反复重写整份设置。
  */
-export const MINI_POSITION_KEY = 'lumina.live-player.mini-position.v1';
+export const MINI_POSITION_KEY = 'themelios.live-player.mini-position.v1';
 
 /** 小窗位置（视口坐标，单位 px）。 */
 export interface PersistedMiniPosition {

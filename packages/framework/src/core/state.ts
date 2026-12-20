@@ -189,7 +189,7 @@ function setValue(
       } else {
         if (isDev()) {
           console.warn(
-            `[Lumina/state] Intermediate node "${key}" on path "${path}" is not an object (current value: ${String(next)}), will be overwritten with an object`,
+            `[Themelios/state] Intermediate node "${key}" on path "${path}" is not an object (current value: ${String(next)}), will be overwritten with an object`,
           );
         }
         const newObj: Record<string, unknown> = {};
@@ -417,7 +417,7 @@ export function createTypedStateManager<TMap>(
  * - 在 onEffect 内读取 → 依赖变化时自动重跑 effect（精准更新 DOM）
  * - 在 _reactiveText getter 内读取 → 依赖变化时自动更新文本节点
  * - 在 computed 内读取 → 派生值自动更新
- * - 配合编译期响应式追踪（vite-plugin-lumina-compile 自动包装 _reactiveText）
+ * - 配合编译期响应式追踪（vite-plugin-themelios-compile 自动包装 _reactiveText）
  *
  * 与 useState 的关系：
  * - useReactiveState 返回 Signal，声明式响应式（推荐新代码使用）
@@ -449,7 +449,7 @@ export function createTypedStateManager<TMap>(
  * );
  *
  * @example
- * // 配合编译期响应式追踪（vite-plugin-lumina-compile 自动包装为 _reactiveText）
+ * // 配合编译期响应式追踪（vite-plugin-themelios-compile 自动包装为 _reactiveText）
  * const MyComponent = defineComponent<{ state: TypedStateManager<AppStateMap> }>(
  *   (props, lifecycle) => {
  *     const volumeSignal = useReactiveState(props.state, AppStateKeyEnum.VOLUME, lifecycle);

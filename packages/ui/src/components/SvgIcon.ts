@@ -13,8 +13,8 @@
  * 根节点同时保留 legacy 类 common-svg-icon，业务样式覆盖无需迁移。
  */
 
-import { h, defineComponent } from "@lumina/framework/core";
-import type { VNodeChild } from "@lumina/framework/types";
+import { h, defineComponent } from "@themelios/framework/core";
+import type { VNodeChild } from "@themelios/framework/types";
 
 export interface SvgIconProps {
   /** 追加类名 */

@@ -18,7 +18,7 @@
  *   降级原因经 SUBTITLE_AI_STATUS 广播
  *
  * 使用方式：
- * import { SubtitlePlugin } from '@lumina/plugins';
+ * import { SubtitlePlugin } from '@themelios/plugins';
  *
  * plugins: [
  *   SubtitlePlugin({
@@ -32,11 +32,11 @@
  * ]
  */
 
-import type { Plugin, PluginOptions } from '@lumina/nova';
-import type { SubtitleItem, ParsedSubtitle, SubtitleSource, SubtitleStyle, LocalAiSubtitleConfig, LocalAiSubtitleProvider, RemoteSubtitleProvider, RemoteSubtitleTrack, SubtitleTrackInfo, SubtitleAiStatusPayload, SubtitleCueEvent, SubtitleEngineContext, AsrEngine, AiSubtitleEntry } from "@lumina/nova";
-import { SubtitleFormat } from "@lumina/nova";
-import { h } from "@lumina/nova";
-import type { PluginSlotItem } from "@lumina/nova";
+import type { Plugin, PluginOptions } from '@themelios/nova';
+import type { SubtitleItem, ParsedSubtitle, SubtitleSource, SubtitleStyle, LocalAiSubtitleConfig, LocalAiSubtitleProvider, RemoteSubtitleProvider, RemoteSubtitleTrack, SubtitleTrackInfo, SubtitleAiStatusPayload, SubtitleCueEvent, SubtitleEngineContext, AsrEngine, AiSubtitleEntry } from "@themelios/nova";
+import { SubtitleFormat } from "@themelios/nova";
+import { h } from "@themelios/nova";
+import type { PluginSlotItem } from "@themelios/nova";
 import { SubtitleMenu } from "./SubtitleMenu";
 import type {
   SubtitleMenuProps,
@@ -44,15 +44,15 @@ import type {
   SubtitleStylePatch,
 } from "./SubtitleMenu";
 
-export type { SubtitleSource } from "@lumina/nova";
-import type { VideoPlayer } from "@lumina/nova";
-import type { MediaSurface } from "@lumina/nova";
-import type { PlayerEventBus } from "@lumina/nova";
-import type { TypedStateManager } from "@lumina/framework/core";
-import type { PlayerStateMap } from "@lumina/nova";
-import { PlayerEventEnum, PlayerStateKeyEnum } from "@lumina/nova";
-import { parseSubtitle } from "@lumina/nova";
-import { isBrowser, createLogger } from '@lumina/framework/utils';
+export type { SubtitleSource } from "@themelios/nova";
+import type { VideoPlayer } from "@themelios/nova";
+import type { MediaSurface } from "@themelios/nova";
+import type { PlayerEventBus } from "@themelios/nova";
+import type { TypedStateManager } from "@themelios/framework/core";
+import type { PlayerStateMap } from "@themelios/nova";
+import { PlayerEventEnum, PlayerStateKeyEnum } from "@themelios/nova";
+import { parseSubtitle } from "@themelios/nova";
+import { isBrowser, createLogger } from '@themelios/framework/utils';
 import type { AiSubtitleBackendConfig } from "./aiSubtitleConfig";
 import { aiSubtitleEntriesToItems } from "./aiSubtitleConfig";
 import { AiSubtitleFetcher } from "./AiSubtitleFetcher";

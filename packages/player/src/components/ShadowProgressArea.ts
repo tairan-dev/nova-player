@@ -13,8 +13,8 @@
  * - 销毁时按引用清理槽位（框架 clearRef 会以 null 回调函数 ref）。
  */
 
-import { h, defineComponent, signal, For } from '@lumina/framework/core';
-import type { VNode } from "@lumina/framework/types";
+import { h, defineComponent, signal, For } from '@themelios/framework/core';
+import type { VNode } from "@themelios/framework/types";
 import { useComponentUnmount } from "../core/componentUnmount";
 import type { ProgressSegment } from "../types/player";
 import {

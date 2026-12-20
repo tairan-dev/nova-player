@@ -33,7 +33,7 @@ export interface ExposeNativePlayerOptions {
  *
  *   exposeNativePlayerBridge({ contextBridge, ipcRenderer });
  *
- * 页面侧用 createNativeMediaBridge(window.luminaNative) 即可接管播放。
+ * 页面侧用 createNativeMediaBridge(window.themeliosNative) 即可接管播放。
  */
 export function exposeNativePlayerBridge(
   deps: { contextBridge: PreloadContextBridge; ipcRenderer: PreloadIpcRenderer },

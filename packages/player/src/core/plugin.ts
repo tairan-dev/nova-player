@@ -7,10 +7,10 @@
  */
 
 import type { VideoPlayer } from "../player/VideoPlayer";
-import type { TypedStateManager } from "@lumina/framework/core";
+import type { TypedStateManager } from "@themelios/framework/core";
 import type { PlayerEventBus } from "../types/events";
-import type { PluginOptions } from "@lumina/framework/types/plugin";
-import type { VNode } from "@lumina/framework/types";
+import type { PluginOptions } from "@themelios/framework/types/plugin";
+import type { VNode } from "@themelios/framework/types";
 import type { PlayerPort } from "../types/playerPort";
 import type { PluginSlotItem } from "../types/slots";
 import type { HotkeyConfig, HotkeyBinding } from "./hotkeys";
@@ -112,7 +112,7 @@ export interface PluginSettingSection {
   /** 渲染分区（标题 + 内容） */
   render: (host: PluginSettingSectionHost) => VNode | null;
 }
-// 通用插件选项由框架层定义，播放器出口统一再导出（插件包经 @lumina/nova 消费）
+// 通用插件选项由框架层定义，播放器出口统一再导出（插件包经 @themelios/nova 消费）
 export type { PluginOptions };
 
 /**

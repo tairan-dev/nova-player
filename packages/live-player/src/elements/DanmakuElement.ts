@@ -2,7 +2,7 @@
  * `<nova-live-player-danmaku>` 弹幕层 Web Component。
  *
  * 本组件不再自建弹幕引擎 / DOM 渲染：渲染、轨道、动画、悬停操作条全部由
- * 开发者传入的弹幕插件（`@lumina/plugins` 的 `createDanmakuPlugin()`）负责。
+ * 开发者传入的弹幕插件（`@themelios/plugins` 的 `createDanmakuPlugin()`）负责。
  *
  * live-player 只做四件事：
  * - 提供插件契约容器（`.nova-player-bas-dm-wrap`），把外层 DOM 挂载好；
@@ -12,11 +12,11 @@
  *   选中态由 `styles/base.scss` 的类体系消费（描边统一走 text-shadow）。
  */
 
-import { h } from '@lumina/framework/core';
-import { DanmakuType } from '@lumina/nova';
-import type { DanmakuItem as PluginDanmakuItem } from '@lumina/nova';
+import { h } from '@themelios/framework/core';
+import { DanmakuType } from '@themelios/nova';
+import type { DanmakuItem as PluginDanmakuItem } from '@themelios/nova';
 import type { NovaDanmakuItem, NovaDanmakuSetting, NovaLiveDanmakuPlugin } from '../types';
-import type { VNode } from '@lumina/framework/types';
+import type { VNode } from '@themelios/framework/types';
 import { NovaLiveUiElement } from './base';
 
 /** 弹幕层标签名。 */

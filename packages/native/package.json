@@ -1,5 +1,5 @@
 {
-  "name": "@lumina/nova-native",
+  "name": "@themelios/nova-native",
   "version": "2.0.0",
   "description": "Native media backend bridge for Nova player (CicadaPlayer.exe over Electron IPC)",
   "type": "module",
@@ -47,10 +47,10 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@lumina/nova": "workspace:*"
+    "@themelios/nova": "workspace:*"
   },
   "devDependencies": {
-    "@lumina/nova": "workspace:*",
+    "@themelios/nova": "workspace:*",
     "@types/node": "^20.0.0",
     "typescript": "^6.0.3",
     "vite": "^5.2.0",

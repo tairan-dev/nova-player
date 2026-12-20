@@ -14,9 +14,9 @@
     "build:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
-    "@lumina/nova": "workspace:*",
-    "@lumina/nova-native": "workspace:*",
-    "@lumina/plugins": "workspace:*"
+    "@themelios/nova": "workspace:*",
+    "@themelios/nova-native": "workspace:*",
+    "@themelios/plugins": "workspace:*"
   },
   "devDependencies": {
     "@electron-toolkit/tsconfig": "^2.0.0",

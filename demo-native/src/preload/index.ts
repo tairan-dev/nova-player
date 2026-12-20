@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { exposeNativePlayerBridge } from '@lumina/nova-native/preload';
+import { exposeNativePlayerBridge } from '@themelios/nova-native/preload';
 
 /*
  * 原生 exe 与跨进程 SetParent 打洞仅 Windows 可用；其它平台不注入 bridge，

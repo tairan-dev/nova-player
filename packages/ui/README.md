@@ -1,7 +1,7 @@
-# `@lumina/ui`
+# `@themelios/ui`
 
-Lumina 响应式组件库：从 B 站 nano 播放器产物中的 **nano-ui**（原类前缀 `bui-`）移植而来，
-全部组件基于 `@lumina/framework`（`defineComponent` / `h` / `signal`）实现，SSR 安全。
+Themelios 响应式组件库：从 B 站 nano 播放器产物中的 **nano-ui**（原类前缀 `bui-`）移植而来，
+全部组件基于 `@themelios/framework`（`defineComponent` / `h` / `signal`）实现，SSR 安全。
 
 - 类名前缀统一为 **`lui-`**（`bui-` → `lui-`）。
 - 样式由原 LESS 转为 **嵌套 SCSS**，位于 `src/styles/`，入口 `src/styles/index.scss`。
@@ -14,41 +14,41 @@ Lumina 响应式组件库：从 B 站 nano 播放器产物中的 **nano-ui**（�
 每个组件都有独立的 JS 入口与独立 CSS（CSS 自带主题变量 + 基础布局，单独引入即可）：
 
 ```ts
-import { Button } from "@lumina/ui/components/Button";
-import "@lumina/ui/components/Button/style.css";
+import { Button } from "@themelios/ui/components/Button";
+import "@themelios/ui/components/Button/style.css";
 
 // 或一次引入多个独立组件
-import { Checkbox } from "@lumina/ui/components/Checkbox";
-import "@lumina/ui/components/Checkbox/style.css";
+import { Checkbox } from "@themelios/ui/components/Checkbox";
+import "@themelios/ui/components/Checkbox/style.css";
 ```
 
 ### 全量引入
 
 ```ts
-import { Button, Checkbox, Slider, Select } from "@lumina/ui";
-import "@lumina/ui/style.css"; // 全量样式（等价于全部独立 CSS 之和）
+import { Button, Checkbox, Slider, Select } from "@themelios/ui";
+import "@themelios/ui/style.css"; // 全量样式（等价于全部独立 CSS 之和）
 ```
 
-产物中 `@lumina/framework` 始终作为 external 保留，不会被打进组件包；按组件引入时只会加载
+产物中 `@themelios/framework` 始终作为 external 保留，不会被打进组件包；按组件引入时只会加载
 该组件文件及其依赖的 `dist/shared.js` / `dist/icons.js` 小模块。
 
 组件都是 `defineComponent` 结果，可直接用 `h()` 组合，也可交给 `mount` / SSR 渲染：
 
 ```ts
-import { h, mount } from "@lumina/framework/core";
-import { Checkbox } from "@lumina/ui";
+import { h, mount } from "@themelios/framework/core";
+import { Checkbox } from "@themelios/ui";
 
 mount(h(Checkbox, { name: "接收推送", value: true, onChange: (v) => console.log(v) }), document.body);
 ```
 
 ### 响应式与编译器（重要）
 
-`dist/` 产物已由 `vite-plugin-lumina-compile-v2` 编译，`signal` 驱动的 class / style / 文本会正确更新。
+`dist/` 产物已由 `vite-plugin-themelios-compile-v2` 编译，`signal` 驱动的 class / style / 文本会正确更新。
 **如果直接 `import "../src"` 源码**（例如本包 `demo/`），必须在构建工具里启用同一个编译器：
 
 ```ts
-import luminaCompileV2 from "../../plugins/vite-plugin-lumina-compile-v2";
-export default { plugins: [luminaCompileV2()] };
+import themeliosCompileV2 from "../../plugins/vite-plugin-themelios-compile-v2";
+export default { plugins: [themeliosCompileV2()] };
 ```
 
 没有编译器时事件能触发但 DOM 不会随 `signal` 更新，表现就是“点了没反应”。
@@ -134,22 +134,22 @@ dist/
   style.css                      # 全量样式（兼容旧用法）
 ```
 
-`dist/components/*.js` 中只保留 `@lumina/framework/*` 的 import，框架代码不外打包。
+`dist/components/*.js` 中只保留 `@themelios/framework/*` 的 import，框架代码不外打包。
 
 ## 开发
 
 ```bash
 # 组件测试页（Vite dev server，默认 8687）
-pnpm --filter @lumina/ui run dev
+pnpm --filter @themelios/ui run dev
 
 # 构建（tsc + vite lib 按模块产出 + 每组件 CSS）
-pnpm --filter @lumina/ui run build
+pnpm --filter @themelios/ui run build
 # 只构建 JS / 只构建样式
-pnpm --filter @lumina/ui run build:js
-pnpm --filter @lumina/ui run build:styles
+pnpm --filter @themelios/ui run build:js
+pnpm --filter @themelios/ui run build:styles
 
 # 冒烟
-pnpm --filter @lumina/ui run smoke
+pnpm --filter @themelios/ui run smoke
 ```
 
 ## 与 nano-ui 的差异

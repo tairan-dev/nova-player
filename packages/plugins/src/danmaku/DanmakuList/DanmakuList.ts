@@ -4,9 +4,9 @@
  * 样式作用域：挂载容器由插件追加 .danmaku-wrap，本组件不额外包 DOM。
  */
 
-import { defineComponent, destroy, For, h, mount, signal, t, onEffect, Show } from '@lumina/framework/core';
-import type { VNode } from "@lumina/framework/types";
-import type { DanmakuItem as PlayerDanmakuItem } from "@lumina/nova";
+import { defineComponent, destroy, For, h, mount, signal, t, onEffect, Show } from '@themelios/framework/core';
+import type { VNode } from "@themelios/framework/types";
+import type { DanmakuItem as PlayerDanmakuItem } from "@themelios/nova";
 import {
   Button as LuiButton,
   Checkbox as LuiCheckbox,
@@ -19,9 +19,9 @@ import {
   Select as LuiSelect,
   Switch as LuiSwitch,
   Tabs as LuiTabs,
-} from "@lumina/nova";
-import type { CollapseApi as LuiCollapseApi } from "@lumina/nova";
-import type { LongListApi as LuiLongListApi } from "@lumina/nova";
+} from "@themelios/nova";
+import type { CollapseApi as LuiCollapseApi } from "@themelios/nova";
+import type { LongListApi as LuiLongListApi } from "@themelios/nova";
 
 import {
   CloseIcon,

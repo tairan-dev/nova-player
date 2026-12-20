@@ -4,11 +4,11 @@
  * ============================================
  */
 
-import { h, defineComponent, useContext, useReactiveState, useTemplateRef, signal, onEffect, For } from '@lumina/framework/core';
-import type { Signal } from "@lumina/framework/core";
-import type { ComponentLifecycle } from "@lumina/framework/types";
-import type { VNode } from "@lumina/framework/types";
-import type { TypedStateManager } from "@lumina/framework/core/state";
+import { h, defineComponent, useContext, useReactiveState, useTemplateRef, signal, onEffect, For } from '@themelios/framework/core';
+import type { Signal } from "@themelios/framework/core";
+import type { ComponentLifecycle } from "@themelios/framework/types";
+import type { VNode } from "@themelios/framework/types";
+import type { TypedStateManager } from "@themelios/framework/core/state";
 import { StateContext, PlayerStateKeyEnum, type PlayerStateMap } from "../store/runtimeState";
 import {
   formatBitrate,
@@ -18,7 +18,7 @@ import {
 } from "../utils/media/chart";
 import { readNativeBitrate } from "../utils/media/monitor";
 import { renderSvgMarkup } from "../utils/svgMarkup";
-import { SvgIcon } from "@lumina/ui";
+import { SvgIcon } from "@themelios/ui";
 import type { PlaybackStatsSnapshot } from "../types/mediaSurface";
 import type {
   BitrateDataPoint,

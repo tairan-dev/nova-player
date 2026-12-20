@@ -325,7 +325,7 @@ export function Dynamic(props: Record<string, unknown>): VNode {
  * 「Signal / getter / 值」三形态由 toGetter 消费，需要拿到 Signal/getter
  * 本体而非解包值——因此 h()/_createComp/SSR 调用这些组件时必须跳过
  * props 响应式代理（core/reactiveProps.ts），编译插件也不对其 attrs
- * 做 _rp 包装（vite-plugin-lumina-compile 的 rewriteCompAttrs）。
+ * 做 _rp 包装（vite-plugin-themelios-compile 的 rewriteCompAttrs）。
  */
 const FLOW_COMPONENTS: ReadonlySet<unknown> = new Set([
   For,

@@ -1,7 +1,7 @@
 /**
  * 编译期生成的专用内部函数
  *
- * 这些函数由 vite-plugin-lumina-compile 在编译期将 h() 调用替换后引用。
+ * 这些函数由 vite-plugin-themelios-compile 在编译期将 h() 调用替换后引用。
  * 每个函数只做一件事，跳过所有运行时类型判断。
  *
  * 未编译的代码（开发模式）仍走 h() 通用路径。
@@ -169,8 +169,8 @@ export function _createComp(
   ...children: HChild[]
 ): VNode {
   const type = (
-    component as unknown as { __lumina_type?: "fn" | "class" }
-  ).__lumina_type;
+    component as unknown as { __themelios_type?: "fn" | "class" }
+  ).__themelios_type;
 
   // 扁平化子节点
   const flatChildren = flattenChildren(children);
@@ -280,7 +280,7 @@ export function _createComp(
  * - attrs 省略 / null / undefined 字面量
  * - attrs 为对象字面量，且不含 SpreadElement / computed key
  *   （动态 attrs 变量、`{...rest}`、`{ [k]: v }` 一律回退 _createComp）
- * 详见 vite-plugin-lumina-compile/transform.ts 的 canUseCompPure。
+ * 详见 vite-plugin-themelios-compile/transform.ts 的 canUseCompPure。
  *
  * 与 _createComp 相比跳过（实测约 10%）：
  * - `'ref' in attrs` 判定 + isSignalRef/isRefObject 三形态提取
@@ -306,8 +306,8 @@ export function _createCompPure(
   const flatChildren = flattenChildren(children);
 
   const type = (
-    component as unknown as { __lumina_type?: "fn" | "class" }
-  ).__lumina_type;
+    component as unknown as { __themelios_type?: "fn" | "class" }
+  ).__themelios_type;
 
   // 构建 props（attrs 已由编译期保证不含 ref / __providers）
   const rawAttrs = attrs ?? {};

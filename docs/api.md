@@ -1,6 +1,6 @@
 # Nova 播放器完整 API 文档
 
-> 本文档为 `@lumina/nova` 与 `@lumina/plugins` 的 100% 公开 API 参考。
+> 本文档为 `@themelios/nova` 与 `@themelios/plugins` 的 100% 公开 API 参考。
 > 简明索引见 [`packages/player/README.md`](../packages/player/README.md)。
 
 ## 目录
@@ -23,14 +23,14 @@
 ## 1. 安装与引入
 
 ```bash
-pnpm add @lumina/nova @lumina/plugins
+pnpm add @themelios/nova @themelios/plugins
 ```
 
 仓库为 monorepo，开发期通过路径别名引用：
 
 ```ts
 // 包入口
-import { VideoPlayer, h, defineComponent, useContext } from "@lumina/nova";
+import { VideoPlayer, h, defineComponent, useContext } from "@themelios/nova";
 import {
   DanmakuPlugin,
   SubtitlePlugin,
@@ -38,7 +38,7 @@ import {
   createHlsPlugin,
   createDashPlugin,
   createFlvPlugin,
-} from "@lumina/plugins";
+} from "@themelios/plugins";
 ```
 
 类型一并从包入口导出：
@@ -52,15 +52,15 @@ import type {
   EndingSlot,
   SlotContext,
   Plugin,
-} from "@lumina/nova";
+} from "@themelios/nova";
 import type {
   DanmakuPluginAPI,
   SubtitlePluginAPI,
   InteractionPluginAPI,
-} from "@lumina/plugins";
+} from "@themelios/plugins";
 ```
 
-运行时原语 `h` / `defineComponent` / `Fragment` / `useTemplateRef` / `createContext` / `useContext` / `provide` / `when` / `each` 与 `PlayerContext` 均从 `@lumina/nova` 导出。
+运行时原语 `h` / `defineComponent` / `Fragment` / `useTemplateRef` / `createContext` / `useContext` / `provide` / `when` / `each` 与 `PlayerContext` 均从 `@themelios/nova` 导出。
 
 ---
 
@@ -69,7 +69,7 @@ import type {
 ### 2.1 最小可用
 
 ```ts
-import { VideoPlayer } from "@lumina/nova";
+import { VideoPlayer } from "@themelios/nova";
 
 const player = new VideoPlayer({
   container: "#player",
@@ -82,7 +82,7 @@ player.mount(document.querySelector("#player")!);
 ### 2.2 便捷入口
 
 ```ts
-import { mountPlayer, createPlayer } from "@lumina/nova";
+import { mountPlayer, createPlayer } from "@themelios/nova";
 
 // 创建并挂载（SSR 环境自动跳过挂载）
 const player = mountPlayer("#player", { src: "video.mp4" });
@@ -639,8 +639,8 @@ class AudioEffectPlugin {
       render: ({ player }) =>
         h(
           "div",
-          { class: "lumina-audio-setting-loudness" },
-          h("div", { class: "lumina-audio-setting-loudness-title" }, t("player.ui.settings.loudness.title")),
+          { class: "themelios-audio-setting-loudness" },
+          h("div", { class: "themelios-audio-setting-loudness-title" }, t("player.ui.settings.loudness.title")),
           RadioGroup([...], {
             name: "loudness",
             onSelect: (option) => player.setLoudness?.(Number(option.value)),
@@ -849,8 +849,8 @@ player.use(DanmakuPlugin());
 ### 6.5 DanmakuPlugin
 
 ```ts
-import { DanmakuPlugin } from "@lumina/plugins";
-import type { DanmakuPluginAPI } from "@lumina/plugins";
+import { DanmakuPlugin } from "@themelios/plugins";
+import type { DanmakuPluginAPI } from "@themelios/plugins";
 
 DanmakuPlugin({
   callbacks: {
@@ -888,7 +888,7 @@ DanmakuPlugin({
 用户在弹幕设置面板勾选「智能防挡」后生效（开关持久化于 `danmakuSettings.maskEnabled`，默认关闭）。两种模式按优先级自动选择：
 
 ```ts
-import { DanmakuPlugin } from "@lumina/plugins";
+import { DanmakuPlugin } from "@themelios/plugins";
 
 new VideoPlayer({
   plugins: {
@@ -936,7 +936,7 @@ new VideoPlayer({
 ### 6.6 SubtitlePlugin
 
 ```ts
-import { SubtitlePlugin } from "@lumina/plugins";
+import { SubtitlePlugin } from "@themelios/plugins";
 
 SubtitlePlugin({
   sources: [
@@ -1021,7 +1021,7 @@ SubtitlePlugin({
 ### 6.7 InteractionPlugin
 
 ```ts
-import { InteractionPlugin } from "@lumina/plugins";
+import { InteractionPlugin } from "@themelios/plugins";
 
 InteractionPlugin({
   isEdit: false,
@@ -1093,8 +1093,8 @@ player.defineSlot({
 ### 7.2 自定义按钮示例
 
 ```ts
-import { h, defineComponent, useContext } from "@lumina/nova";
-import { PlayerContext } from "@lumina/nova";
+import { h, defineComponent, useContext } from "@themelios/nova";
+import { PlayerContext } from "@themelios/nova";
 
 const SkipIntro = defineComponent(() => {
   const player = useContext(PlayerContext);
@@ -1179,10 +1179,10 @@ new VideoPlayer({
 
 ### 7.4 Top / Ending 插件
 
-Top / Ending 的完整视图、样式依赖和 Ending 倒计时/自动连播行为都已迁到 `@lumina/plugins`。播放器核心只保留空根容器，**必须显式安装插件**：
+Top / Ending 的完整视图、样式依赖和 Ending 倒计时/自动连播行为都已迁到 `@themelios/plugins`。播放器核心只保留空根容器，**必须显式安装插件**：
 
 ```ts
-import { TopPlugin, EndingPlugin } from "@lumina/plugins";
+import { TopPlugin, EndingPlugin } from "@themelios/plugins";
 
 new VideoPlayer({
   plugins: {
@@ -1546,10 +1546,10 @@ player.registerPlugin(DanmakuPlugin(...));
 ```
 
 插件的声明式 `slots` 会参与 SSR 直出（如弹幕发送栏、字幕菜单），但插件样式在 Node 端不会自动注入。
-应用需要把 `@lumina/plugins/ssr` 导出的首屏样式内联到 `<head>`，否则首屏插槽内容无样式：
+应用需要把 `@themelios/plugins/ssr` 导出的首屏样式内联到 `<head>`，否则首屏插槽内容无样式：
 
 ```ts
-import { danmakuSsrCss, subtitleSsrCss } from "@lumina/plugins/ssr";
+import { danmakuSsrCss, subtitleSsrCss } from "@themelios/plugins/ssr";
 
 <style data-ssr-plugin-css innerHTML={[danmakuSsrCss, subtitleSsrCss].join("\n")} />;
 ```

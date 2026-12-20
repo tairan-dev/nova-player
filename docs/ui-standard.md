@@ -1,6 +1,6 @@
-﻿# Lumina 播放器 UI 组件规范
+﻿# Themelios 播放器 UI 组件规范
 
-本文档规定播放器/插件使用 `@lumina/ui` 与 Lumina 框架的标准写法，以及样式、主题、类名和验收要求。迁移必须按本规范执行，不允许半迁移。
+本文档规定播放器/插件使用 `@themelios/ui` 与 Themelios 框架的标准写法，以及样式、主题、类名和验收要求。迁移必须按本规范执行，不允许半迁移。
 
 ## 1. 类名规范
 
@@ -20,7 +20,7 @@
 }
 ```
 
-禁止全局裸写 `.lui-*`，禁止改 `@lumina/ui` 内部样式来适配播放器。
+禁止全局裸写 `.lui-*`，禁止改 `@themelios/ui` 内部样式来适配播放器。
 
 ## 2. 哪些组件要替换
 
@@ -73,11 +73,11 @@ return h("div", { ref: "box" });
 - `list.map(...)` 渲染；
 - 回调 ref `ref: (el) => ...`；
 - setup 里直接读 `.value` 当响应式；
-- 未启用 `vite-plugin-lumina-compile-v2`。
+- 未启用 `vite-plugin-themelios-compile-v2`。
 
 ## 4. Checkbox 规范
 
-- 组件：`import { Checkbox as LuiCheckbox } from "@lumina/ui"`。
+- 组件：`import { Checkbox as LuiCheckbox } from "@themelios/ui"`。
 - 属性：`value`（不是 `checked`）、`name`（不是 `label`）。
 - 挂载 API：`onCheckboxMounted(api => { x = { setChecked: api.setValue } })`。
 - 受控同步：`onEffect(lifecycle, ...)` 调 `setValue`。
@@ -91,7 +91,7 @@ return h("div", { ref: "box" });
 
 ## 6. 样式分离
 
-- `@lumina/ui`：通用组件样式，禁止引用业务类。
+- `@themelios/ui`：通用组件样式，禁止引用业务类。
 - 播放器/插件：业务布局、定位、面板尺寸、主题覆盖，只写业务类作用域内的覆盖。
 - 旧 `ui.scss`：迁移完成后删除，不得把它的选择器整体重命名为 `.lui-*` 来冒充组件库样式。
 
@@ -106,8 +106,8 @@ return h("div", { ref: "box" });
 每个模块迁移后必须：
 
 1. `rg` 检查该模块不再有 `ui-*` 残留；
-2. `pnpm --filter @lumina/nova run typecheck`；
-3. `pnpm --filter @lumina/nova run build`；
+2. `pnpm --filter @themelios/nova run typecheck`；
+3. `pnpm --filter @themelios/nova run build`；
 4. 真实播放器界面检查（设置面板、控制栏、弹幕设置等）；
 5. 通过后才提交；半迁移不得提交。
 

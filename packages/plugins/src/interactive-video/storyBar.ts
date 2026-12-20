@@ -9,7 +9,7 @@
  * 响应式写法（与 interaction 插件 GuideCard 同模式）：
  * - 数据源为 Signal<StoryNodeEntry[]>，经 For 控制流按 key 渲染；
  * - class / style / display 直接绑定读 signal.value 的表达式，
- *   编译器（luminaCompile）自动追踪依赖，信号变化原位更新 DOM；
+ *   编译器（themeliosCompile）自动追踪依赖，信号变化原位更新 DOM；
  * - 悬停态信号化：entry.hover 翻转时圆点图标切换（.hover 类）与
  *   悬停卡片显隐（display 表达式）同步更新，无需命令式操作
  *
@@ -29,9 +29,9 @@
  *
  */
 
-import { h, For } from '@lumina/framework/core';
-import type { Signal } from "@lumina/framework/core";
-import type { VNode } from "@lumina/framework/types";
+import { h, For } from '@themelios/framework/core';
+import type { Signal } from "@themelios/framework/core";
+import type { VNode } from "@themelios/framework/types";
 import type { InteractiveNode } from "./types";
 import { renderCheckIcon, renderPositionIcon } from "./icons";
 

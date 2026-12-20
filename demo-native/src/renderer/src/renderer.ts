@@ -1,4 +1,4 @@
-import '@lumina/nova/style.css';
+import '@themelios/nova/style.css';
 import './styles.css';
 import {
   DanmakuType,
@@ -6,14 +6,14 @@ import {
   bundledZhCN,
   type DanmakuItem,
   type PlayerConfig,
-} from '@lumina/nova';
-import { DanmakuPlugin } from '@lumina/plugins/danmaku';
-import { SubtitlePlugin } from '@lumina/plugins/subtitle';
-import type { SubtitlePluginAPI } from '@lumina/plugins/subtitle';
+} from '@themelios/nova';
+import { DanmakuPlugin } from '@themelios/plugins/danmaku';
+import { SubtitlePlugin } from '@themelios/plugins/subtitle';
+import type { SubtitlePluginAPI } from '@themelios/plugins/subtitle';
 import {
   createNativeMediaBridge,
   getNativePlayerTransport,
-} from '@lumina/nova-native';
+} from '@themelios/nova-native';
 import { setupApiPanel } from './api-panel';
 
 declare global {
@@ -161,7 +161,7 @@ async function bootstrap(): Promise<void> {
     if (shell?.platform && shell.platform !== 'win32') {
       setStatus(`当前平台（${shell.platform}）使用 Web 播放后端`);
     } else {
-      setStatus('未找到原生桥接（window.luminaNative），已降级为纯 Web', true);
+      setStatus('未找到原生桥接（window.themeliosNative），已降级为纯 Web', true);
     }
   }
 

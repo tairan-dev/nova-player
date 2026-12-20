@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import luminaCompileV2 from './plugins/vite-plugin-lumina-compile-v2';
+import themeliosCompileV2 from './plugins/vite-plugin-themelios-compile-v2';
 
 /**
  * 仓库根 dev server（沙盒页）。
@@ -10,7 +10,7 @@ export default defineConfig({
   publicDir: 'public',
   plugins: [
     // 默认全量编译：静态骨架 + 动态洞
-    luminaCompileV2(),
+    themeliosCompileV2(),
   ],
   css: {
     preprocessorOptions: {

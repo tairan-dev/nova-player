@@ -7,11 +7,11 @@
  * 对外 show/hide/open/close API 契约不变，内部仅写信号。
  */
 
-import { h, defineComponent, signal, For, t } from '@lumina/framework/core';
-import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
+import { h, defineComponent, signal, For, t } from '@themelios/framework/core';
+import type { ComponentLifecycle, VNode } from "@themelios/framework/types";
 import { HOTKEYS, type HotkeyConfig } from "../core/hotkeys";
 import type { HotkeyRegistry } from "../core/hotkeyRegistry";
-import { SvgIcon } from "@lumina/ui";
+import { SvgIcon } from "@themelios/ui";
 
 /**
  * 快捷键项接口

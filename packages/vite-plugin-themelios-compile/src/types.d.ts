@@ -1,25 +1,25 @@
 /**
- * Lumina h() 编译插件（v2 静态骨架 + v1 收尾）
+ * Themelios h() 编译插件（v2 静态骨架 + v1 收尾）
  *
  * 用法：
  * ```ts
- * import luminaCompileV2 from "@lumina/vite-plugin-lumina-compile";
+ * import themeliosCompileV2 from "@themelios/vite-plugin-themelios-compile";
  * plugins: [
- *   luminaCompileV2({
+ *   themeliosCompileV2({
  *     compileFiles: [/nova-cross-slots\.ts$/],
- *     internalImportSource: "@lumina/framework/core/internal-dom",
- *     v1InternalImportSource: "@lumina/framework/core/internal",
+ *     internalImportSource: "@themelios/framework/core/internal-dom",
+ *     v1InternalImportSource: "@themelios/framework/core/internal",
  *   }),
  * ]
  * ```
  */
 import type { Plugin } from "vite";
 
-/** 与 plugins/vite-plugin-lumina-compile-v2/types.ts 保持一致 */
-export interface LuminaCompileV2Options {
+/** 与 plugins/vite-plugin-themelios-compile-v2/types.ts 保持一致 */
+export interface ThemeliosCompileV2Options {
   /** 是否启用（默认 true） */
   enabled?: boolean;
-  /** 文件头 pragma；默认 @lumina:compile */
+  /** 文件头 pragma；默认 @themelios:compile */
   pragma?: string;
   /** 显式白名单：为空表示全量；支持 RegExp / 绝对路径 / 项目相对路径 / 后缀 */
   compileFiles?: Array<string | RegExp>;
@@ -37,10 +37,10 @@ export interface LuminaCompileV2Options {
 }
 
 /** 编译插件（默认导出同时提供具名导出） */
-export default function luminaCompileV2(
-  options?: LuminaCompileV2Options,
+export default function themeliosCompileV2(
+  options?: ThemeliosCompileV2Options,
 ): Plugin;
 
-export declare function luminaCompileV2(
-  options?: LuminaCompileV2Options,
+export declare function themeliosCompileV2(
+  options?: ThemeliosCompileV2Options,
 ): Plugin;

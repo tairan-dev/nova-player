@@ -1,7 +1,7 @@
 {
-  "name": "@lumina/plugins",
+  "name": "@themelios/plugins",
   "version": "2.0.0",
-  "description": "Lumina official plugins collection",
+  "description": "Themelios official plugins collection",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -93,11 +93,11 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@lumina/nova": "workspace:*"
+    "@themelios/nova": "workspace:*"
   },
   "dependencies": {
-    "@lumina/framework": "workspace:*",
-    "@lumina/ui": "workspace:*",
+    "@themelios/framework": "workspace:*",
+    "@themelios/ui": "workspace:*",
     "@mediapipe/tasks-vision": "^1.1.1",
     "dashjs": "^5.1.1",
     "flv.js": "^1.6.2"
@@ -106,7 +106,8 @@
     "@types/node": "^20.0.0",
     "typescript": "^6.0.3",
     "vite": "^5.2.0",
-    "vite-plugin-dts": "^3.8.0"
+    "vite-plugin-dts": "^3.8.0",
+    "hls.js": "link:./hls"
   },
   "publishConfig": {
     "access": "public",

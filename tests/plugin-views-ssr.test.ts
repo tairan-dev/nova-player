@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { h, renderToString } from '@lumina/framework';
+import { h, renderToString } from '@themelios/framework';
 import { Top } from '../packages/plugins/src/top/TopView';
 import { Ending } from '../packages/plugins/src/ending/EndingView';
 

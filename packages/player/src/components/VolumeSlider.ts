@@ -6,15 +6,15 @@
  * 处理垂直滑块拖拽、静音切换、音量数字显示
  */
 
-import { h, defineComponent, useTemplateRef, useState, useContext, signal, t } from '@lumina/framework/core';
-import { rafTimeout, cancelRaf } from '@lumina/framework/utils/rafTimeout';
-import type { AnimationFrameID } from "@lumina/framework/utils/rafTimeout";
-import { isBrowser } from '@lumina/framework/utils';
+import { h, defineComponent, useTemplateRef, useState, useContext, signal, t } from '@themelios/framework/core';
+import { rafTimeout, cancelRaf } from '@themelios/framework/utils/rafTimeout';
+import type { AnimationFrameID } from "@themelios/framework/utils/rafTimeout";
+import { isBrowser } from '@themelios/framework/utils';
 import { PlayerStateKeyEnum } from "../store/runtimeState";
 import { StateContext } from "../store/runtimeState";
 import { PlayerContext, createReplaceResolver } from "../types/slots";
-import type { VNode } from "@lumina/framework/types";
-import { LottieIcon, LottieIconApi } from "@lumina/ui";
+import type { VNode } from "@themelios/framework/types";
+import { LottieIcon, LottieIconApi } from "@themelios/ui";
 import volumeHoverAnimationData from "../assets/lottie-icon/volume-hover-animation.json";
 import volumeMuteHoverAnimationData from "../assets/lottie-icon/volume-mute-hover-animation.json";
 import volumeToMuteAnimationData from "../assets/lottie-icon/volume-to-mute-animation.json";

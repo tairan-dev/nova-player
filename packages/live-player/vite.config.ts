@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import path from 'node:path';
 import dts from 'vite-plugin-dts';
-import luminaCompileV2 from '../../plugins/vite-plugin-lumina-compile-v2';
+import themeliosCompileV2 from '../../plugins/vite-plugin-themelios-compile-v2';
 
 /** 生产构建统一压缩/混淆策略 */
 const terserOptions = {
@@ -24,7 +24,7 @@ export default defineConfig({
   plugins: [
     // live-player 必须排除在编译转换之外：本包刻意使用运行时 h() + 显式
     // reactive()/text() 辅助函数，编译骨架化会改变其 VNode 变量的求值方式。
-    luminaCompileV2({ exclude: [/node_modules/, /\.spec\./, /packages[\\/]live-player[\\/]/] }),
+    themeliosCompileV2({ exclude: [/node_modules/, /\.spec\./, /packages[\\/]live-player[\\/]/] }),
     dts({
       include: ['src'],
       entryRoot: 'src',
@@ -41,13 +41,13 @@ export default defineConfig({
     outDir: path.resolve(__dirname, 'dist'),
     lib: {
       entry: path.resolve(__dirname, 'src/index.ts'),
-      name: 'LuminaLivePlayer',
+      name: 'ThemeliosLivePlayer',
       fileName: () => 'index.js',
       formats: ['es'],
     },
     rollupOptions: {
       // 框架 / 播放器契约 / 组件库经 workspace 包依赖提供，保持 external
-      external: ['@lumina/nova', '@lumina/ui', /^@lumina\/framework(\/.*)?$/],
+      external: ['@themelios/nova', '@themelios/ui', /^@themelios\/framework(\/.*)?$/],
     },
     emptyOutDir: true,
     sourcemap: false,

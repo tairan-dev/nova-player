@@ -23,7 +23,7 @@
  * player.events.emit('tooltip:hide', { element: btnEl });
  */
 
-import type { EventBus } from '@lumina/framework/core/eventBus';
+import type { EventBus } from '@themelios/framework/core/eventBus';
 
 // ============================================
 // 类型守卫

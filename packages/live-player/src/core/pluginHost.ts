@@ -1,7 +1,7 @@
 /**
  * 直播插件宿主。
  *
- * 目的：让 `@lumina/live-player` 与点播播放器使用**完全相同的插件体系**，
+ * 目的：让 `@themelios/live-player` 与点播播放器使用**完全相同的插件体系**，
  * 不再自建流媒体加载器 / 弹幕引擎：
  * - 使用点播播放器的 `PluginManager` 注册开发者传入的插件实例；
  * - 用一个最小的宿主对象冒充 `VideoPlayer`，只向插件暴露它们真正用到的
@@ -10,17 +10,17 @@
  * - 弹幕：把直播设置写入点播播放器约定的运行时状态键，并调用弹幕插件 API。
  */
 
-import type { VideoPlayer } from '@lumina/nova';
-import { PluginManager } from '@lumina/nova';
-import type { Plugin } from '@lumina/nova';
-import { createTypedEventBus, createTypedStateManager } from '@lumina/framework/core';
-import { PlayerEventEnum } from '@lumina/nova';
-import type { PlayerEventBus, PlayerEventMap } from '@lumina/nova';
-import type { PlayerStateMap, RuntimeStateManager } from '@lumina/nova';
-import { PlayerStateKeyEnum } from '@lumina/nova';
-import { StreamFormatEnum, StreamPluginEventEnum, StreamPluginTypeEnum } from '@lumina/nova';
-import type { QualityLevel, StreamPlugin } from '@lumina/nova';
-import { createUiRegistry, resolveEffectiveSlots } from '@lumina/nova';
+import type { VideoPlayer } from '@themelios/nova';
+import { PluginManager } from '@themelios/nova';
+import type { Plugin } from '@themelios/nova';
+import { createTypedEventBus, createTypedStateManager } from '@themelios/framework/core';
+import { PlayerEventEnum } from '@themelios/nova';
+import type { PlayerEventBus, PlayerEventMap } from '@themelios/nova';
+import type { PlayerStateMap, RuntimeStateManager } from '@themelios/nova';
+import { PlayerStateKeyEnum } from '@themelios/nova';
+import { StreamFormatEnum, StreamPluginEventEnum, StreamPluginTypeEnum } from '@themelios/nova';
+import type { QualityLevel, StreamPlugin } from '@themelios/nova';
+import { createUiRegistry, resolveEffectiveSlots } from '@themelios/nova';
 import type {
   PlayerPort,
   PluginSlotId,
@@ -29,7 +29,7 @@ import type {
   UiMenuRegistration,
   UiPanelRegistration,
   UiRegistry,
-} from '@lumina/nova';
+} from '@themelios/nova';
 import type { NovaLiveDanmakuPlugin, NovaLivePlugin, NovaLivePluginInput, NovaDanmakuSetting } from '../types';
 import { detectStreamFormat, readStreamErrorMessage } from './stream';
 import type { StreamQuality, StreamSnapshot } from './stream';

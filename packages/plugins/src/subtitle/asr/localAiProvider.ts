@@ -16,9 +16,9 @@
  * @module packages/plugins/src/subtitle/asr/localAiProvider
  */
 
-import type { AsrEngine, LocalAiSubtitleProvider, SubtitleEngineContext, SubtitleItem } from '@lumina/nova';
+import type { AsrEngine, LocalAiSubtitleProvider, SubtitleEngineContext, SubtitleItem } from '@themelios/nova';
 import { VadSegmenter } from './vadSegmenter';
-import { isBrowser } from '@lumina/framework/utils';
+import { isBrowser } from '@themelios/framework/utils';
 
 /** 本地识别轨 id（插件轨道注册表与 SubtitleCueEvent.trackId 共用） */
 export const LOCAL_AI_TRACK_ID = 'local-ai';

@@ -8,14 +8,14 @@
  *   hover 定时器（rafTimeout）仅负责延迟时序并写信号，不直接操作 DOM
  */
 
-import { h, defineComponent, useReactiveState, useContext, t, signal, computed, For, Show } from '@lumina/framework/core';
-import type { ReadonlySignal } from "@lumina/framework/core";
+import { h, defineComponent, useReactiveState, useContext, t, signal, computed, For, Show } from '@themelios/framework/core';
+import type { ReadonlySignal } from "@themelios/framework/core";
 import { useComponentUnmount } from "../core/componentUnmount";
 import { PlayerContext, createReplaceResolver } from "../types/slots";
-import { rafTimeout, cancelRaf } from '@lumina/framework/utils/rafTimeout';
-import type { AnimationFrameID } from "@lumina/framework/utils/rafTimeout";
+import { rafTimeout, cancelRaf } from '@themelios/framework/utils/rafTimeout';
+import type { AnimationFrameID } from "@themelios/framework/utils/rafTimeout";
 import { PlayerStateKeyEnum, StateContext } from "../store/runtimeState";
-import type { VNode } from "@lumina/framework/types";
+import type { VNode } from "@themelios/framework/types";
 
 /**
  * 选集项

@@ -17,16 +17,16 @@ importers:
       '@babel/types':
         specifier: ^8.0.0
         version: 8.1.0
-      '@lumina/framework':
+      '@themelios/framework':
         specifier: workspace:*
         version: link:packages/framework
-      '@lumina/live-player':
+      '@themelios/live-player':
         specifier: workspace:*
         version: link:packages/live-player
-      '@lumina/nova':
+      '@themelios/nova':
         specifier: workspace:*
         version: link:packages/player
-      '@lumina/plugins':
+      '@themelios/plugins':
         specifier: workspace:*
         version: link:packages/plugins
       '@types/babel__core':
@@ -83,19 +83,19 @@ importers:
 
   demo:
     dependencies:
-      '@lumina/framework':
+      '@themelios/framework':
         specifier: workspace:*
         version: link:../packages/framework
-      '@lumina/live-player':
+      '@themelios/live-player':
         specifier: workspace:*
         version: link:../packages/live-player
-      '@lumina/nova':
+      '@themelios/nova':
         specifier: workspace:*
         version: link:../packages/player
-      '@lumina/plugins':
+      '@themelios/plugins':
         specifier: workspace:*
         version: link:../packages/plugins
-      '@lumina/ui':
+      '@themelios/ui':
         specifier: workspace:*
         version: link:../packages/ui
       dashjs:
@@ -120,13 +120,13 @@ importers:
 
   demo-native:
     dependencies:
-      '@lumina/nova':
+      '@themelios/nova':
         specifier: workspace:*
         version: link:../packages/player
-      '@lumina/nova-native':
+      '@themelios/nova-native':
         specifier: workspace:*
         version: link:../packages/native
-      '@lumina/plugins':
+      '@themelios/plugins':
         specifier: workspace:*
         version: link:../packages/plugins
     devDependencies:
@@ -151,13 +151,13 @@ importers:
 
   demo-prod:
     dependencies:
-      '@lumina/framework':
+      '@themelios/framework':
         specifier: workspace:*
         version: link:../packages/framework
-      '@lumina/nova':
+      '@themelios/nova':
         specifier: workspace:*
         version: link:../packages/player
-      '@lumina/plugins':
+      '@themelios/plugins':
         specifier: workspace:*
         version: link:../packages/plugins
       dashjs:
@@ -191,13 +191,13 @@ importers:
 
   packages/live-player:
     dependencies:
-      '@lumina/framework':
+      '@themelios/framework':
         specifier: workspace:*
         version: link:../framework
-      '@lumina/nova':
+      '@themelios/nova':
         specifier: workspace:*
         version: link:../player
-      '@lumina/ui':
+      '@themelios/ui':
         specifier: workspace:*
         version: link:../ui
     devDependencies:
@@ -219,7 +219,7 @@ importers:
 
   packages/native:
     devDependencies:
-      '@lumina/nova':
+      '@themelios/nova':
         specifier: workspace:*
         version: link:../player
       '@types/node':
@@ -237,16 +237,16 @@ importers:
 
   packages/nova-player:
     dependencies:
-      '@lumina/framework':
+      '@themelios/framework':
         specifier: workspace:*
         version: link:../framework
-      '@lumina/nova':
+      '@themelios/nova':
         specifier: workspace:*
         version: link:../player
-      '@lumina/plugins':
+      '@themelios/plugins':
         specifier: workspace:*
         version: link:../plugins
-      '@lumina/ui':
+      '@themelios/ui':
         specifier: workspace:*
         version: link:../ui
     devDependencies:
@@ -256,10 +256,10 @@ importers:
 
   packages/player:
     dependencies:
-      '@lumina/framework':
+      '@themelios/framework':
         specifier: workspace:*
         version: link:../framework
-      '@lumina/ui':
+      '@themelios/ui':
         specifier: workspace:*
         version: link:../ui
       lottie-web:
@@ -284,31 +284,31 @@ importers:
 
   packages/plugins:
     dependencies:
-      '@lumina/framework':
-        specifier: workspace:*
-        version: link:../framework
-      '@lumina/nova':
-        specifier: workspace:*
-        version: link:../player
-      '@lumina/ui':
-        specifier: workspace:*
-        version: link:../ui
       '@mediapipe/tasks-vision':
         specifier: ^1.1.1
         version: 1.2.2
+      '@themelios/framework':
+        specifier: workspace:*
+        version: link:../framework
+      '@themelios/nova':
+        specifier: workspace:*
+        version: link:../player
+      '@themelios/ui':
+        specifier: workspace:*
+        version: link:../ui
       dashjs:
         specifier: ^5.1.1
         version: 5.2.1(@svta/cml-cta@1.0.6(@svta/cml-structured-field-values@1.1.3(@svta/cml-utils@1.5.0))(@svta/cml-utils@1.5.0))(@svta/cml-structured-field-values@1.1.3(@svta/cml-utils@1.5.0))(@svta/cml-utils@1.5.0)
       flv.js:
         specifier: ^1.6.2
         version: 1.6.2
-      hls.js:
-        specifier: link:./hls
-        version: link:hls
     devDependencies:
       '@types/node':
         specifier: ^20.0.0
         version: 20.19.43
+      hls.js:
+        specifier: link:./hls
+        version: link:hls
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -321,7 +321,7 @@ importers:
 
   packages/ui:
     dependencies:
-      '@lumina/framework':
+      '@themelios/framework':
         specifier: workspace:*
         version: link:../framework
       lottie-web:
@@ -344,7 +344,7 @@ importers:
         specifier: ^3.8.0
         version: 3.9.1(@types/node@20.19.43)(rollup@4.68.1)(typescript@6.0.3)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0)(sass@1.108.1)(terser@5.51.2))
 
-  packages/vite-plugin-lumina-compile:
+  packages/vite-plugin-themelios-compile:
     dependencies:
       vite:
         specifier: '>=5'

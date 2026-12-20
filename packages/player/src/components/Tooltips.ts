@@ -16,10 +16,10 @@
  * 命令式 API 契约不变；API 内部仅写 signal。
  */
 
-import { h, defineComponent, signal, For, t } from '@lumina/framework/core';
-import type { Signal } from "@lumina/framework/core";
-import type { ComponentLifecycle } from "@lumina/framework/types";
-import type { VNode } from "@lumina/framework/types";
+import { h, defineComponent, signal, For, t } from '@themelios/framework/core';
+import type { Signal } from "@themelios/framework/core";
+import type { ComponentLifecycle } from "@themelios/framework/types";
+import type { VNode } from "@themelios/framework/types";
 
 /**
  * 提示项接口

@@ -1,7 +1,7 @@
 {
-  "name": "@lumina/framework",
+  "name": "@themelios/framework",
   "version": "2.0.0",
-  "description": "Lumina reactive framework core (VNode / signals / utils / i18n)",
+  "description": "Themelios reactive framework core (VNode / signals / utils / i18n)",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

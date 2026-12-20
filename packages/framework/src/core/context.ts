@@ -117,7 +117,7 @@ export function createReactiveContext<T extends object>(
   defaultValue?: T,
 ): Context<T> {
   return {
-    id: Symbol("lumina.context"),
+    id: Symbol("themelios.context"),
     reactive: true,
     resolve,
     defaultValue: defaultValue ?? resolve(),
@@ -292,7 +292,7 @@ const MAX_PROVIDER_STACK_DEPTH = 100;
 export function pushProviderStack(providers: ProviderEntry[]): void {
   if (__providerStack.length >= MAX_PROVIDER_STACK_DEPTH) {
     throw new Error(
-      `[Lumina/context] Provider stack depth exceeded maximum limit ${MAX_PROVIDER_STACK_DEPTH}, possible infinite recursion`,
+      `[Themelios/context] Provider stack depth exceeded maximum limit ${MAX_PROVIDER_STACK_DEPTH}, possible infinite recursion`,
     );
   }
   __providerStack.push(providers);

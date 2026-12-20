@@ -1,13 +1,13 @@
 /**
  * ============================================
- * @lumina/ui 图标集
+ * @themelios/ui 图标集
  * ============================================
  * 与 nano-ui（bui-*）组件配套的最小内联 SVG 图标。
  * 全部返回 VNode，可在 SSR 与客户端编译器中安全使用。
  */
 
-import { h } from "@lumina/framework/core";
-import type { VNode } from "@lumina/framework/types";
+import { h } from "@themelios/framework/core";
+import type { VNode } from "@themelios/framework/types";
 
 const svg = (children: VNode[], viewBox = "0 0 24 24"): VNode =>
   h(
@@ -19,8 +19,8 @@ const svg = (children: VNode[], viewBox = "0 0 24 24"): VNode =>
 /**
  * 复选框专用 SVG：把颜色兜底写进 svg 的 inline style
  *
- * 为什么不能只靠样式表：`@lumina/live-player` 等包会把组件库样式**内联进自己的
- * 产物**，只升级 @lumina/ui 时它可能还是旧样式（给 svg 设 fill/stroke、无 color），
+ * 为什么不能只靠样式表：`@themelios/live-player` 等包会把组件库样式**内联进自己的
+ * 产物**，只升级 @themelios/ui 时它可能还是旧样式（给 svg 设 fill/stroke、无 color），
  * 复选框就会变成「白底无勾」。
  *
  * 这里 inline 写 `color: var(--lui-checkbox-icon-color, <兜底>)`：

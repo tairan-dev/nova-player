@@ -7,7 +7,7 @@
 
 import { StreamType } from '../types/index';
 import type { MediaManifest } from '../types/index';
-import { detectManifestProtocol } from '@lumina/nova';
+import { detectManifestProtocol } from '@themelios/nova';
 
 /**
  * 从 URL 字符串自动检测流类型

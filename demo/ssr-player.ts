@@ -6,16 +6,16 @@
  * 分段、高能曲线、插件属于运行期数据，客户端水合后通过 API 注入。
  */
 
-import { VideoPlayer } from "@lumina/nova";
-import type { PlayerConfig } from "@lumina/nova";
-import { bundledEnUS as enUS, bundledZhCN as zhCN } from "@lumina/nova";
+import { VideoPlayer } from "@themelios/nova";
+import type { PlayerConfig } from "@themelios/nova";
+import { bundledEnUS as enUS, bundledZhCN as zhCN } from "@themelios/nova";
 
 export const DEMO_SSR_SOURCE = "/sample.mp4";
 export const DEMO_SSR_TITLE = "赶集买了几只牛蛙，好久没吃了，立马安排...";
 
 /** SSR / 水合共用配置：服务端与客户端对象结构完全一致 */
 export const DEMO_SSR_PLAYER_CONFIG: PlayerConfig = {
-  playerName: "Lumina Demo Player",
+  playerName: "Themelios Demo Player",
   src: DEMO_SSR_SOURCE,
   playback: {
     autoplay: true,

@@ -2,7 +2,7 @@
  * ============================================
  * Music 插件入口
  * ============================================
- * 播放器音乐详情面板（Solid MusicDetailPlayer 的 Lumina 移植版）。
+ * 播放器音乐详情面板（Solid MusicDetailPlayer 的 Themelios 移植版）。
  */
 
 export { MusicPlugin, createMusicPlugin } from "./MusicPlugin";

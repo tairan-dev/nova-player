@@ -5,8 +5,8 @@
  * 独立的函数组件，拥有自己的生命周期
  */
 
-import { h, defineComponent, Show } from '@lumina/framework/core';
-import { isBrowser } from '@lumina/framework/utils';
+import { h, defineComponent, Show } from '@themelios/framework/core';
+import { isBrowser } from '@themelios/framework/utils';
 import { ProgressBar, type ProgressBarApi } from "./ProgressBar";
 import type { ProgressPreviewProvider, ProgressSegment, ProgressSkipPoints } from "../types/player";
 

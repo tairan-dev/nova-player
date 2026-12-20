@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import luminaCompileV2 from '../../plugins/vite-plugin-lumina-compile-v2';
+import themeliosCompileV2 from '../../plugins/vite-plugin-themelios-compile-v2';
 
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
@@ -12,7 +12,7 @@ export default defineConfig({
   // 编译器会把 VNode 变量当成动态文本，控制栏按钮内容会退化成 [object Object]。
   plugins: [
     // live-player runtime h() + 显式响应式函数，保持排除
-    luminaCompileV2({
+    themeliosCompileV2({
       exclude: [/packages[\\/]live-player[\\/]/],
     }) as never,
   ],

@@ -10,14 +10,14 @@
  * 4. 绑定「切换视频源」「销毁播放器」按钮事件
  */
 
-import { hydrate } from "@lumina/framework";
+import { hydrate } from "@themelios/framework";
 import { createApp } from "./main";
 
 // ★ 从构建产物导入播放器（monorepo 链接到 packages/player/dist）
-import { VideoPlayer } from "@lumina/nova";
+import { VideoPlayer } from "@themelios/nova";
 // 插件从构建产物导入（monorepo 链接到 packages/plugins/dist）
-import { createHlsPlugin } from "@lumina/plugins/hls";
-import { createDashPlugin } from "@lumina/plugins/dash";
+import { createHlsPlugin } from "@themelios/plugins/hls";
+import { createDashPlugin } from "@themelios/plugins/dash";
 
 // ============================================
 // 步骤 1：执行水合
@@ -203,7 +203,7 @@ renderDebugItems("dbg-ssr", [
       ok: true,
     },
     { k: "构建产物", v: "index.es.js", ok: true },
-    { k: "编译插件", v: "lumina-compile", ok: true },
+    { k: "编译插件", v: "themelios-compile", ok: true },
   ]);
 })();
 

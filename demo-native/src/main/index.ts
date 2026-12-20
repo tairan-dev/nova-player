@@ -13,7 +13,7 @@ import {
   registerNativePlayerIpc,
   type NativePlayerIpcController,
   type NativePlayerIpcWindow,
-} from '@lumina/nova-native/main';
+} from '@themelios/nova-native/main';
 
 const DEV_EXE =
   'D:/hilihili/CicadaPlayerNext/platform/node/build/Release/NovaPlayer.exe';
@@ -1055,7 +1055,7 @@ app.whenReady().then(() => {
 
   /*
    * 跨进程打洞渲染依赖 Win32 SetParent，exe 本身也只在 Windows 构建。
-   * 其它平台不注册 IPC：渲染层拿不到 window.luminaNative，自动回落 Web 后端。
+   * 其它平台不注册 IPC：渲染层拿不到 window.themeliosNative，自动回落 Web 后端。
    */
   if (process.platform === 'win32') {
     controller = registerNativePlayerIpc({

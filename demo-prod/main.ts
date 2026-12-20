@@ -5,9 +5,9 @@
  *
  * 导入策略：
  * - 框架核心（h, defineComponent, useState 等）：经 workspace 包名
- *   @lumina/framework 导入（框架已独立成包）
- * - 播放器（VideoPlayer）：从 @lumina/nova 构建产物导入
- *   这是 vite build 构建后的 ES 模块产物，验证 luminaCompile 插件是否生效
+ *   @themelios/framework 导入（框架已独立成包）
+ * - 播放器（VideoPlayer）：从 @themelios/nova 构建产物导入
+ *   这是 vite build 构建后的 ES 模块产物，验证 themeliosCompile 插件是否生效
  * - 插件（HLS, DASH）：在 entry-client.ts 中按需从 dist 导入
  */
 
@@ -20,11 +20,11 @@ import {
   computed,
   effect,
   onEffect,
-} from "@lumina/framework";
-import type { Signal } from "@lumina/framework";
+} from "@themelios/framework";
+import type { Signal } from "@themelios/framework";
 
 // ★ 从构建产物导入播放器（monorepo 链接到 packages/player/dist）
-import { VideoPlayer } from "@lumina/nova";
+import { VideoPlayer } from "@themelios/nova";
 
 // ============================================
 // 全局状态：简单的计数器，用于验证 useState + hydrate
@@ -330,7 +330,7 @@ const Info = defineComponent(() => {
       },
       h("div", {}, "播放器: packages/player/dist/index.es.js"),
       h("div", {}, "插件:   packages/plugins/dist/"),
-      h("div", {}, "编译:   vite-plugin-lumina-compile"),
+      h("div", {}, "编译:   vite-plugin-themelios-compile"),
       h("div", {}, "渲染:   renderToString → HTML → hydrate"),
     ),
   );
@@ -348,7 +348,7 @@ const RootLayout = defineComponent(() => {
     h(
       "p",
       { class: "subtitle" },
-      "SSR + Hydration · luminaCompile 编译优化 · useTemplateRef + Signal 响应式",
+      "SSR + Hydration · themeliosCompile 编译优化 · useTemplateRef + Signal 响应式",
     ),
     PlayerSection({}),
     Counter({}),

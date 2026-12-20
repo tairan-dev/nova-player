@@ -6,12 +6,12 @@
  */
 
 export const NATIVE_PLAYER_CHANNELS = {
-  command: 'lumina:native-player:command',
-  event: 'lumina:native-player:event',
+  command: 'themelios:native-player:command',
+  event: 'themelios:native-player:event',
 } as const;
 
 /** preload 注入到 window 的传输对象默认键名 */
-export const NATIVE_PLAYER_GLOBAL = 'luminaNative';
+export const NATIVE_PLAYER_GLOBAL = 'themeliosNative';
 
 export interface NativeVideoRect {
   x: number;

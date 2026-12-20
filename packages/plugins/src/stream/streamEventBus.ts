@@ -18,10 +18,10 @@
  * @module stream/streamEventBus
  */
 
-import { createTypedEventBus } from '@lumina/framework/core/eventBus';
-import type { TypedEventBus } from '@lumina/framework/core/eventBus';
-import { StreamPluginEventEnum } from '@lumina/nova';
-import type { MediaManifestSource, StreamStats } from '@lumina/nova';
+import { createTypedEventBus } from '@themelios/framework/core/eventBus';
+import type { TypedEventBus } from '@themelios/framework/core/eventBus';
+import { StreamPluginEventEnum } from '@themelios/nova';
+import type { MediaManifestSource, StreamStats } from '@themelios/nova';
 
 /**
  * 无业务含义的事件载荷

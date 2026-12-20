@@ -19,7 +19,7 @@
  * - 首帧时间追踪
  *
  * 使用方式：
- * import { createHlsPlugin } from '@lumina/plugins';
+ * import { createHlsPlugin } from '@themelios/plugins';
  * const player = new VideoPlayer({
  *   plugins: [createHlsPlugin({ autoplay: true })]
  * });
@@ -29,16 +29,16 @@ import Hls from 'hls.js';
 import type { ManifestVariant, ManifestAudioGroup, ManifestParsedData, ErrorData, LevelSwitchedData, Level } from 'hls.js';
 import type { MediaManifest } from '../vendor/types';
 import { manifestToHls } from '../vendor/manifest-to-hls';
-import type { VideoPlayer } from '@lumina/nova';
-import { StreamPluginTypeEnum, StreamPluginEventEnum, StreamFormatEnum, AUTO_QUALITY_ID, resolveVideoCodec } from '@lumina/nova';
-import { BrowserCapabilityDetector, detectManifestProtocol } from '@lumina/nova';
-import type { StreamPlugin, StreamConfig, StreamStats, BufferInfo, QualityLevel, AudioTrackInfo, MediaManifestSource, StreamQualityChangePayload } from '@lumina/nova';
-import type { PluginOptions } from '@lumina/nova';
-import { PlayerEventEnum } from '@lumina/nova';
-import type { PlayerEventBus } from '@lumina/nova';
+import type { VideoPlayer } from '@themelios/nova';
+import { StreamPluginTypeEnum, StreamPluginEventEnum, StreamFormatEnum, AUTO_QUALITY_ID, resolveVideoCodec } from '@themelios/nova';
+import { BrowserCapabilityDetector, detectManifestProtocol } from '@themelios/nova';
+import type { StreamPlugin, StreamConfig, StreamStats, BufferInfo, QualityLevel, AudioTrackInfo, MediaManifestSource, StreamQualityChangePayload } from '@themelios/nova';
+import type { PluginOptions } from '@themelios/nova';
+import { PlayerEventEnum } from '@themelios/nova';
+import type { PlayerEventBus } from '@themelios/nova';
 import { createStreamPluginEventBus } from '../stream/streamEventBus';
 import type { StreamPluginEventBus } from '../stream/streamEventBus';
-import { createLogger } from '@lumina/framework/utils';
+import { createLogger } from '@themelios/framework/utils';
 
 const logger = createLogger('HlsPlugin');
 

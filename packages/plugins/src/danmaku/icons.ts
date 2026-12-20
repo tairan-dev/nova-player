@@ -7,9 +7,9 @@
  * 严禁使用 unicode 字符（×、▶、♪ 等）或自造图标。
  */
 
-import { h } from '@lumina/framework/core';
-import { SvgIcon } from "@lumina/ui";
-import type { VNode } from "@lumina/framework/types";
+import { h } from '@themelios/framework/core';
+import { SvgIcon } from "@themelios/ui";
+import type { VNode } from "@themelios/framework/types";
 
 /** Close 图标（既有实现原样复制） */
 export const Close = (attrs: Record<string, unknown> = {}): VNode =>

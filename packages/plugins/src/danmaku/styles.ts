@@ -3,7 +3,7 @@
  *
  * 运行时注入与 SSR 首屏内联共用同一份字符串来源：
  * - install 时经 injectPluginStyle 注入，覆盖发送栏 / 设置面板 / 类型选择 / 渲染层；
- * - SSR 入口经 `@lumina/plugins/ssr` 取 `danmakuSsrCss` 内联，避免直出的
+ * - SSR 入口经 `@themelios/plugins/ssr` 取 `danmakuSsrCss` 内联，避免直出的
  *   发送栏等到水合后才有样式。
  */
 

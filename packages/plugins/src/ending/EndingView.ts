@@ -10,15 +10,15 @@
  * 未提供数据时只渲染容器结构，列表为空。
  */
 
-import { h, defineComponent, useTemplateRef, signal, t, Fragment, For, Button as LuiButton } from "@lumina/nova";
-import { LottieIcon, SvgIcon, type LottieIconApi } from "@lumina/ui";
-import type { VNode } from "@lumina/framework/types";
+import { h, defineComponent, useTemplateRef, signal, t, Fragment, For, Button as LuiButton } from "@themelios/nova";
+import { LottieIcon, SvgIcon, type LottieIconApi } from "@themelios/ui";
+import type { VNode } from "@themelios/framework/types";
 import type {
   EndingRelatedItem,
   EndingUpInfo,
   InteractiveBacktrackItem,
   PlayerScene,
-} from "@lumina/nova";
+} from "@themelios/nova";
 import endingCountdownAnimationData from "./assets/ending-countdown-animation.json";
 import endingElectricIcon from "./assets/ending-electric.png";
 

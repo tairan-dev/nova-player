@@ -5,7 +5,7 @@
  * 互动命令功能插件，通过 PlayerEventEnum 事件实现跨组件通信
  * 在 MOUNTED 时查找 .nova-player-cmd-dm-inside 容器（不自行创建容器）
  *
- * 响应式架构（Lumina 框架 Signal + For 控制流）：
+ * 响应式架构（Themelios 框架 Signal + For 控制流）：
  * - 4 个 For 控制流按 key（类型前缀 + 列表下标）精准创建/销毁卡片 DOM
  * - 卡片 DOM 在显示时间点前 CARD_CREATE_LEAD（0.6s，与 diffAlgorithm 的
  *   bufferTime 一致）才按需创建，默认 visibility:hidden + opacity:0，
@@ -33,7 +33,7 @@
  * - 定位字段（top/left）为渲染期静态 style → 条目重建（唯一重建路径）
  *
  * 使用方式：
- * import { InteractionPlugin } from '@lumina/plugins';
+ * import { InteractionPlugin } from '@themelios/plugins';
  *
  * plugins: [
  *   InteractionPlugin({
@@ -44,15 +44,15 @@
  * ]
  */
 
-import type { Plugin, PluginOptions } from '@lumina/nova';
-import type { VideoPlayer } from "@lumina/nova";
-import type { PlayerEventBus } from "@lumina/nova";
-import { PlayerEventEnum } from "@lumina/nova";
-import { h, signal, Fragment, For, mount, destroy } from '@lumina/framework/core';
-import type { Signal } from "@lumina/framework/core";
-import type { VNode } from "@lumina/framework/types";
+import type { Plugin, PluginOptions } from '@themelios/nova';
+import type { VideoPlayer } from "@themelios/nova";
+import type { PlayerEventBus } from "@themelios/nova";
+import { PlayerEventEnum } from "@themelios/nova";
+import { h, signal, Fragment, For, mount, destroy } from '@themelios/framework/core';
+import type { Signal } from "@themelios/framework/core";
+import type { VNode } from "@themelios/framework/types";
 import { updateCardsDiff } from "./diffAlgorithm";
-import { isBrowser } from '@lumina/framework/utils';
+import { isBrowser } from '@themelios/framework/utils';
 import { injectPluginStyle } from "../utils/injectStyle";
 // 交互插件样式以字符串形式内联导入（Vite `?inline`），install 时运行时注入
 import interactionCss from "./interaction.scss?inline";

@@ -14,15 +14,15 @@
  *   高能进度条由 Show + pbpRenderedSignal 条件渲染
  */
 
-import { h, defineComponent, useTemplateRef, useContext, useReactiveState, signal, onEffect, untracked, Show } from '@lumina/framework/core';
+import { h, defineComponent, useTemplateRef, useContext, useReactiveState, signal, onEffect, untracked, Show } from '@themelios/framework/core';
 import type { Tooltip, ControlsConfig } from "../types";
 import type { PlayerScene } from "../types/player";
 import type { EnergyProgressData, EnergyProgressProvider, ProgressPreviewProvider, ProgressSegment, ProgressSkipPoints } from "../types/player";
 import { ConfigContext, PlayerStateKeyEnum, StateContext } from "../store/runtimeState";
 import type { PlayerStateMap, TypedStateManager } from "../store/runtimeState";
-import { rafTimeout, cancelRaf } from '@lumina/framework/utils/rafTimeout';
-import type { AnimationFrameID } from "@lumina/framework/utils/rafTimeout";
-import { isBrowser } from '@lumina/framework/utils';
+import { rafTimeout, cancelRaf } from '@themelios/framework/utils/rafTimeout';
+import type { AnimationFrameID } from "@themelios/framework/utils/rafTimeout";
+import { isBrowser } from '@themelios/framework/utils';
 import { ComponentEventEnum } from "../types/events";
 import { LeftControls } from "./LeftControls";
 import { RightControls } from "./RightControls";

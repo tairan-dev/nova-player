@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { h, mount } from "@lumina/framework";
+import { h, mount } from "@themelios/framework";
 import {
   NATIVE_CONTROL_SELECTORS,
   NATIVE_REPLACE_TARGETS,

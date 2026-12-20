@@ -15,15 +15,15 @@
  *   插件捕获后永久停画并清空画布，静默降级不报错刷屏。
  *
  * 使用方式：
- * import { DynamicBgPlugin } from '@lumina/plugins';
+ * import { DynamicBgPlugin } from '@themelios/plugins';
  *
  * // 点播：new VideoPlayer({ plugins: { list: [DynamicBgPlugin()] } })
  * // 直播：<nova-live-player :plugins="[DynamicBgPlugin()]">
  */
 
-import type { Plugin, PluginOptions } from "@lumina/nova";
-import type { PlayerEventBus } from "@lumina/nova";
-import { PlayerEventEnum } from "@lumina/nova";
+import type { Plugin, PluginOptions } from "@themelios/nova";
+import type { PlayerEventBus } from "@themelios/nova";
+import { PlayerEventEnum } from "@themelios/nova";
 import { injectPluginStyle } from "../utils/injectStyle";
 // 样式以字符串形式内联导入（Vite `?inline`），install 时运行时注入
 import dynamicBgCss from "./style.scss?inline";

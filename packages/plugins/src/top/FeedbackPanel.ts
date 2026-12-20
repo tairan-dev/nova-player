@@ -18,8 +18,8 @@ import {
   For,
   t,
   useTemplateRef,
-} from "@lumina/framework/core";
-import { SvgIcon } from "@lumina/ui";
+} from "@themelios/framework/core";
+import { SvgIcon } from "@themelios/ui";
 
 /** 回执类型：0 表示成功，其它为业务失败码 */
 export type FeedbackSubmitResult = number;

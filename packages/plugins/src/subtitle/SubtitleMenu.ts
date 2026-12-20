@@ -29,7 +29,7 @@ import {
   onEffect,
   t,
   For,
-} from "@lumina/framework/core";
+} from "@themelios/framework/core";
 import {
   Button as LuiButton,
   Checkbox as LuiCheckbox,
@@ -37,25 +37,25 @@ import {
   Select as LuiSelect,
   Slider as LuiSlider,
   Switch as LuiSwitch,
-} from "@lumina/ui";
+} from "@themelios/ui";
 import {
   createReplaceResolver,
   useComponentUnmount,
   PlayerStateKeyEnum,
   StateContext,
-} from "@lumina/nova";
+} from "@themelios/nova";
 import type {
   PlayerPluginFlags,
   PlayerUiHost,
   SubtitleStylePatch,
   SubtitleTrackInfo,
-} from "@lumina/nova";
-import type { TypedStateManager } from "@lumina/framework/core";
-import type { PlayerStateMap } from "@lumina/nova";
+} from "@themelios/nova";
+import type { TypedStateManager } from "@themelios/framework/core";
+import type { PlayerStateMap } from "@themelios/nova";
 export type { SubtitleStylePatch };
-import { rafTimeout, cancelRaf } from "@lumina/framework/utils/rafTimeout";
-import type { AnimationFrameID } from "@lumina/framework/utils/rafTimeout";
-import type { VNode } from "@lumina/framework/types";
+import { rafTimeout, cancelRaf } from "@themelios/framework/utils/rafTimeout";
+import type { AnimationFrameID } from "@themelios/framework/utils/rafTimeout";
+import type { VNode } from "@themelios/framework/types";
 
 // ============================================
 // 对外接口（冻结，父层按此接线）

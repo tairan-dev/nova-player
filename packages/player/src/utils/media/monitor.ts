@@ -19,7 +19,7 @@ import {
   type HlsPlayer,
   type FlvPlayer,
 } from './types';
-import { createLogger } from '@lumina/framework/utils';
+import { createLogger } from '@themelios/framework/utils';
 
 const logger = createLogger('Monitor');
 

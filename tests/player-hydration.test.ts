@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { h, renderToString, hydrate, getHydrationMismatchCount } from '@lumina/framework';
-import { VideoPlayer } from '../packages/player/src/player/VideoPlayer';
+import { h, renderToString, hydrate, getHydrationMismatchCount } from '@themelios/framework';
+// 必须从包入口导入：入口在模块加载时执行 registerPlayerDocker(PlayerDocker)，
+// 深层导入（src/player/VideoPlayer）不会注册 docker，renderToString/hydrate 会触发守卫报错
+import { VideoPlayer } from '@themelios/nova';
 
 // jsdom 不实现浏览器观察器；播放器挂载会注册它们
 class TestObserver {

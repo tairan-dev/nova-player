@@ -1,11 +1,11 @@
 /**
  * ============================================
- * @lumina/ui 组件测试页（模拟数据 + 深色主题切换）
+ * @themelios/ui 组件测试页（模拟数据 + 深色主题切换）
  * ============================================
  */
 
-import { h, mount } from "@lumina/framework/core";
-import type { VNode } from "@lumina/framework/types";
+import { h, mount } from "@themelios/framework/core";
+import type { VNode } from "@themelios/framework/types";
 import "../src/styles/index.scss";
 
 import {

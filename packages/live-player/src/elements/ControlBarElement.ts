@@ -1,19 +1,19 @@
 /**
  * `<nova-live-player-control-bar>` 控制层 Web Component。
  *
- * 内部使用 Lumina 框架声明式渲染：控制条结构与状态更新全部由 VNode /
+ * 内部使用 Themelios 框架声明式渲染：控制条结构与状态更新全部由 VNode /
  * signal 完成；对外只暴露 `bind()` 注入信号与回调。
  */
 
-import { h, signal, t } from '@lumina/framework/core';
-import type { Signal } from "@lumina/framework/core";
-import { Tip as LuiTip } from '@lumina/ui';
-import type { TipApi } from '@lumina/ui';
+import { h, signal, t } from '@themelios/framework/core';
+import type { Signal } from "@themelios/framework/core";
+import { Tip as LuiTip } from '@themelios/ui';
+import type { TipApi } from '@themelios/ui';
 import { danmakuIcon, danmakuOffIcon, danmakuSettingIcon, exitFullscreenIcon, exitMiniIcon, exitWebscreenIcon, fullscreenIcon, miniIcon, mutedIcon, pauseIcon, playIcon, refreshIcon, sendIcon, volumeIcon, webscreenIcon } from "../icons";
 import type { NovaControlAction, NovaPanelName, NovaScreenMode } from "../types";
 import type { LiveTimerRegistry } from "../core/timers";
-import type { VNode } from "@lumina/framework/types";
-import type { RegionSlotId } from "@lumina/nova";
+import type { VNode } from "@themelios/framework/types";
+import type { RegionSlotId } from "@themelios/nova";
 import { NovaLiveUiElement } from "./base";
 import { icon, reactive, text } from "../ui/helpers";
 

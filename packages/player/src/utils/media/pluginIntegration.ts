@@ -35,8 +35,8 @@ import type {
 } from './types';
 import { BrowserCapabilityDetector } from '../browserCapabilityDetector';
 import type { BrowserCapabilityResult } from '../browserCapabilityDetector';
-import type { EventBus } from '@lumina/framework/core/eventBus';
-import { createLogger } from '@lumina/framework/utils';
+import type { EventBus } from '@themelios/framework/core/eventBus';
+import { createLogger } from '@themelios/framework/utils';
 const logger = createLogger('MediaIntegration');
 
 // ============================================

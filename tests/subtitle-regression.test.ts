@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 // VideoPlayer 从包入口导入：src/index.ts 在求值期执行
 // registerPlayerDocker(PlayerDocker)，renderToString 依赖该注册；
 // 深层导入 VideoPlayer 会跳过它。
-import { VideoPlayer } from "@lumina/nova";
+import { VideoPlayer } from "@themelios/nova";
 import { SubtitlePlugin } from "../packages/plugins/src/subtitle/SubtitlePlugin";
 import type { Plugin } from "../packages/player/src/core/plugin";
 import type {

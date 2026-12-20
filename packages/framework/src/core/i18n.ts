@@ -10,7 +10,7 @@
  * 4. fallback 链：当前语言 → fallbackLocale → en-US → key 字面量
  *
  * 用法：
- *   import { t, setLocale, initI18n } from '@lumina/framework/core';
+ *   import { t, setLocale, initI18n } from '@themelios/framework/core';
  *   initI18n({ enabled: true, locale: 'zh-CN' });
  *   const text = t('player.ui.controls.play'); // 在 effect 中自动响应 setLocale
  *   setLocale('en-US'); // 触发所有依赖 effect 重跑
@@ -69,7 +69,7 @@ function isStringRecord(value: unknown): value is Record<string, string> {
  * - 未启用 i18n 时走零开销路径：不读 signal，直接返回 en-US 查表结果或 key 字面量
  *
  * @param key - 翻译键（如 'player.ui.controls.play'）
- * @param params - 插值参数（如 { name: 'Lumina' } 替换 {name} 占位符）
+ * @param params - 插值参数（如 { name: 'Themelios' } 替换 {name} 占位符）
  * @returns 翻译后的字符串，找不到时返回 key 字面量
  */
 export function t(key: string, params?: Record<string, unknown>): string {

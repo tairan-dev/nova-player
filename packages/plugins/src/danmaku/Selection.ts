@@ -4,12 +4,12 @@
  * ============================================
  */
 
-import { h, defineComponent, useTemplateRef, useContext, t, signal, For } from '@lumina/framework/core';
-import type { ComponentLifecycle } from "@lumina/framework/types";
-import type { VNode } from "@lumina/framework/types";
-import type { TypedStateManager } from "@lumina/framework/core/state";
-import { StateContext, PlayerStateKeyEnum } from "@lumina/nova";
-import type { PlayerStateMap } from "@lumina/nova";
+import { h, defineComponent, useTemplateRef, useContext, t, signal, For } from '@themelios/framework/core';
+import type { ComponentLifecycle } from "@themelios/framework/types";
+import type { VNode } from "@themelios/framework/types";
+import type { TypedStateManager } from "@themelios/framework/core/state";
+import { StateContext, PlayerStateKeyEnum } from "@themelios/nova";
+import type { PlayerStateMap } from "@themelios/nova";
 
 /**
  * 弹幕模式类型

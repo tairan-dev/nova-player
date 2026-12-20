@@ -9,12 +9,12 @@
  * item 内可选：cancel / badge / text / confirm
  */
 
-import { h, defineComponent, signal, t, For } from '@lumina/framework/core';
-import { rafTimeout, cancelRaf } from '@lumina/framework/utils/rafTimeout';
-import type { AnimationFrameID } from "@lumina/framework/utils/rafTimeout";
+import { h, defineComponent, signal, t, For } from '@themelios/framework/core';
+import { rafTimeout, cancelRaf } from '@themelios/framework/utils/rafTimeout';
+import type { AnimationFrameID } from "@themelios/framework/utils/rafTimeout";
 import { Close } from "./icons";
-import { SvgIcon } from "@lumina/ui";
-import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
+import { SvgIcon } from "@themelios/ui";
+import type { ComponentLifecycle, VNode } from "@themelios/framework/types";
 
 /** 单条 Toast 配置 */
 export interface ToastOptions {

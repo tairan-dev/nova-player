@@ -5,16 +5,16 @@
  * 行为：三条滑杆（饱和度 / 亮度 / 对比度，0-200，默认 100）拖动时通过
  * 回调通知上层，由上层将 CSS filter 写入 .nova-player-video 元素；重置恢复默认。
  *
- * 组件迁移：自写 `ui-slider` / `ui-button` 结构删除，滑杆改用 @lumina/ui Slider、
- * 重置按钮改用 @lumina/ui Button；面板值（0-200）与组件库滑杆值（0-100）
+ * 组件迁移：自写 `ui-slider` / `ui-button` 结构删除，滑杆改用 @themelios/ui Slider、
+ * 重置按钮改用 @themelios/ui Button；面板值（0-200）与组件库滑杆值（0-100）
  * 在业务层换算，固定深色皮肤的差异由 colorpanel.scss 业务作用域覆盖。
  */
 
-import { h, defineComponent, t, signal, onEffect } from '@lumina/framework/core';
-import type { Signal } from "@lumina/framework/core";
-import type { ComponentLifecycle } from "@lumina/framework/types";
-import type { VNode } from "@lumina/framework/types";
-import { Slider as LuiSlider, Button as LuiButton, SvgIcon } from "@lumina/ui";
+import { h, defineComponent, t, signal, onEffect } from '@themelios/framework/core';
+import type { Signal } from "@themelios/framework/core";
+import type { ComponentLifecycle } from "@themelios/framework/types";
+import type { VNode } from "@themelios/framework/types";
+import { Slider as LuiSlider, Button as LuiButton, SvgIcon } from "@themelios/ui";
 
 /** 滑杆数值上限 */
 const SLIDER_MAX = 200;

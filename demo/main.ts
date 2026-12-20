@@ -22,8 +22,8 @@
  * 7.  RootLayout       - 根布局（注入 Context）
  */
 
-import { h, defineComponent, useTemplateRef, createContext, provide, createTypedStateManager, createTypedEventBus, useState } from '@lumina/framework/core';
-import { VideoPlayer } from "@lumina/nova";
+import { h, defineComponent, useTemplateRef, createContext, provide, createTypedStateManager, createTypedEventBus, useState } from '@themelios/framework/core';
+import { VideoPlayer } from "@themelios/nova";
 import { createDemoSSRPlayer } from "./ssr-player";
 
 // SVG 图标组件（替代 Unicode emoji）
@@ -1118,7 +1118,7 @@ const App = defineComponent((_props, lifecycle) => {
         {
           class: "app-title",
         },
-        "Lumina Framework",
+        "Themelios Framework",
       ),
       h(
         "p",
@@ -1151,7 +1151,7 @@ const App = defineComponent((_props, lifecycle) => {
       {
         class: "app-footer",
       },
-      "Lumina Framework SSR + Hydrate Demo · 暗色主题 · SVG 图标",
+      "Themelios Framework SSR + Hydrate Demo · 暗色主题 · SVG 图标",
     ),
   );
 });

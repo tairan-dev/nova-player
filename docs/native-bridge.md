@@ -9,10 +9,10 @@
 渲染进程（Nova UI / 插件 / 弹幕）
   │  只依赖 NativeMediaBridge（MediaClock + 控制 + 清晰度 + 画面能力）
   ▼
-preload（@lumina/nova-native/preload）   window.luminaNative = { send, onEvent }
-  │  ipcRenderer（通道 lumina:native-player:command / :event）
+preload（@themelios/nova-native/preload）   window.themeliosNative = { send, onEvent }
+  │  ipcRenderer（通道 themelios:native-player:command / :event）
   ▼
-主进程（@lumina/nova-native/main）       NativePlayerHost / registerNativePlayerIpc
+主进程（@themelios/nova-native/main）       NativePlayerHost / registerNativePlayerIpc
   │  stdin/stdout JSON 行协议（{cmd:...} / {event:...}）
   ▼
 CicadaPlayer.exe（platform/node，D3D11 子窗口经 SetParent 打到宿主窗口树）

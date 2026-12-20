@@ -16,7 +16,7 @@
  * - 首帧时间追踪
  *
  * 使用方式：
- * import { createDashPlugin } from '@lumina/plugins';
+ * import { createDashPlugin } from '@themelios/plugins';
  * const player = new VideoPlayer({
  *   plugins: [createDashPlugin({ autoplay: true })]
  * });
@@ -25,16 +25,16 @@
 import type { MediaPlayerClass, ErrorEvent, Representation } from 'dashjs';
 import type { MediaManifest } from '../vendor/types';
 import { manifestToDash } from '../vendor/manifest-to-dash';
-import type { VideoPlayer } from '@lumina/nova';
-import { StreamPluginTypeEnum, StreamPluginEventEnum, StreamFormatEnum, AUTO_QUALITY_ID, resolveVideoCodec } from '@lumina/nova';
-import { BrowserCapabilityDetector, detectManifestProtocol } from '@lumina/nova';
-import type { StreamPlugin, StreamConfig, StreamStats, BufferInfo, QualityLevel, AudioTrackInfo, StreamQualityChangePayload } from '@lumina/nova';
-import type { PluginOptions } from '@lumina/nova';
-import { PlayerEventEnum } from '@lumina/nova';
-import type { PlayerEventBus } from '@lumina/nova';
+import type { VideoPlayer } from '@themelios/nova';
+import { StreamPluginTypeEnum, StreamPluginEventEnum, StreamFormatEnum, AUTO_QUALITY_ID, resolveVideoCodec } from '@themelios/nova';
+import { BrowserCapabilityDetector, detectManifestProtocol } from '@themelios/nova';
+import type { StreamPlugin, StreamConfig, StreamStats, BufferInfo, QualityLevel, AudioTrackInfo, StreamQualityChangePayload } from '@themelios/nova';
+import type { PluginOptions } from '@themelios/nova';
+import { PlayerEventEnum } from '@themelios/nova';
+import type { PlayerEventBus } from '@themelios/nova';
 import { createStreamPluginEventBus } from '../stream/streamEventBus';
 import type { StreamPluginEventBus } from '../stream/streamEventBus';
-import { createLogger } from '@lumina/framework/utils';
+import { createLogger } from '@themelios/framework/utils';
 
 const logger = createLogger('DashPlugin');
 

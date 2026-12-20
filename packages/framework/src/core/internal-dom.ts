@@ -10,6 +10,9 @@ import type {
 /** 组件响应式 props thunk（编译插件 v2 的组件调用改写会用到） */
 export { _rp } from "./reactiveProps";
 
+/** class 归一化（编译插件 v2 的 class 折叠洞 getter 使用） */
+export { normalizeClass } from "./normalize";
+
 /**
  * 把数组或单值包装成 fragment VNode
  *

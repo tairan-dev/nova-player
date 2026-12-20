@@ -13,8 +13,8 @@ import {
   Switch,
   onEffect,
   useTemplateRef,
-} from "@lumina/framework/core";
-import type { ComponentLifecycle } from "@lumina/framework/types";
+} from "@themelios/framework/core";
+import type { ComponentLifecycle } from "@themelios/framework/types";
 import { rootClass } from "../shared";
 
 export type InputType = "text" | "number" | "textarea";

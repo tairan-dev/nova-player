@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent } from "@lumina/framework/core";
-import type { ComponentLifecycle } from "@lumina/framework/types";
+import { h, defineComponent } from "@themelios/framework/core";
+import type { ComponentLifecycle } from "@themelios/framework/types";
 import { rootClass } from "../shared";
 
 /** 按钮类型（对应原 less 中的 bui-button-* 修饰类） */

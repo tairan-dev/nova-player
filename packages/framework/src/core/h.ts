@@ -24,7 +24,7 @@ import { isFlowComponent } from "./flow";
  * 用于自动识别 SVG 元素并设置命名空间
  * 包含 SVG 1.1 规范中的所有元素
  *
- * 导出供 vite-plugin-lumina-compile 复用（单一数据源，避免双份维护漂移）
+ * 导出供 vite-plugin-themelios-compile 复用（单一数据源，避免双份维护漂移）
  */
 export const SVG_TAGS = new Set([
   // 容器元素
@@ -92,12 +92,12 @@ export const SVG_TAGS = new Set([
 
 /**
  * 组件类型缓存
- * 编译期通过 __lumina_type 标记注入，运行时直接读取，避免反射判断
+ * 编译期通过 __themelios_type 标记注入，运行时直接读取，避免反射判断
  * - 'fn': 函数组件
  * - 'class': 类组件
  * - undefined: 未编译的代码，fallback 到运行时判断
  */
-type LuminaCompType = "fn" | "class";
+type ThemeliosCompType = "fn" | "class";
 
 /**
  * 可调用组件（函数组件或类组件构造函数）
@@ -110,27 +110,27 @@ type CallableComponent = (...args: never[]) => unknown;
 
 /**
  * 组件类型缓存（WeakMap）
- * 无 __lumina_type 标记（dev/未编译代码）时，缓存反射判断结果，
+ * 无 __themelios_type 标记（dev/未编译代码）时，缓存反射判断结果，
  * 避免每次组件调用都执行 Object.getOwnPropertyDescriptor
  * class 身份稳定，缓存安全
  */
-const componentTypeCache = new WeakMap<CallableComponent, LuminaCompType>();
+const componentTypeCache = new WeakMap<CallableComponent, ThemeliosCompType>();
 
 /**
  * 获取组件类型（优先使用编译期标记，fallback 到运行时反射判断）
  *
- * 编译期：vite-plugin-lumina-compile 在 defineComponent 和 class 组件后注入
- *   Comp.__lumina_type = 'fn' 或 Comp.__lumina_type = 'class'
+ * 编译期：vite-plugin-themelios-compile 在 defineComponent 和 class 组件后注入
+ *   Comp.__themelios_type = 'fn' 或 Comp.__themelios_type = 'class'
  * 运行时：优先读取标记（O(1)），无标记时 fallback 到 isClassComponent/isFnComponent
  */
-function getComponentType(fn: unknown): LuminaCompType | null {
+function getComponentType(fn: unknown): ThemeliosCompType | null {
   if (typeof fn !== "function") return null;
   const callable = fn as CallableComponent;
 
   // 优先检查编译期注入的标记（O(1) 属性读取，无需反射）
   const marker = (
-    callable as unknown as { __lumina_type?: LuminaCompType }
-  ).__lumina_type;
+    callable as unknown as { __themelios_type?: ThemeliosCompType }
+  ).__themelios_type;
   if (marker === "fn" || marker === "class") return marker;
 
   // fallback：运行时反射判断（开发模式或未编译代码），结果缓存到 WeakMap
@@ -138,7 +138,7 @@ function getComponentType(fn: unknown): LuminaCompType | null {
   if (cached !== undefined) return cached;
 
   // 只做一次 isClassComponent 反射检查，避免 isFnComponent 中再次调用
-  const type: LuminaCompType = isClassComponent(callable) ? "class" : "fn";
+  const type: ThemeliosCompType = isClassComponent(callable) ? "class" : "fn";
   componentTypeCache.set(callable, type);
   return type;
 }

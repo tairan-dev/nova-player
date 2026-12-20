@@ -8,10 +8,10 @@
  * - 点击直接调用 PlayerPort.setHiResAudio，与旧链路行为一致。
  */
 
-import { h, defineComponent, useContext, useReactiveState, Show, t } from '@lumina/framework/core';
-import { PlayerContext, PlayerStateKeyEnum, BrowserCapabilityDetector } from '@lumina/nova';
-import type { PlayerStateMap } from '@lumina/nova';
-import type { TypedStateManager } from '@lumina/framework/core/state';
+import { h, defineComponent, useContext, useReactiveState, Show, t } from '@themelios/framework/core';
+import { PlayerContext, PlayerStateKeyEnum, BrowserCapabilityDetector } from '@themelios/nova';
+import type { PlayerStateMap } from '@themelios/nova';
+import type { TypedStateManager } from '@themelios/framework/core/state';
 import { HiRes } from './icons';
 
 /** 浏览器是否支持无损解码（模块级只探测一次，与核心旧实现一致） */

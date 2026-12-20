@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
-import type { ComponentLifecycle } from "@lumina/framework/types";
+import { h, defineComponent, signal } from "@themelios/framework/core";
+import type { ComponentLifecycle } from "@themelios/framework/types";
 import { rootClass } from "../shared";
 
 export interface CircleProgressProps {

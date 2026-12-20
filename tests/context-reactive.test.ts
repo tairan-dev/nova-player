@@ -9,9 +9,9 @@
 
 import { describe, expect, it } from "vitest";
 
-import { createReactiveContext, defineComponent, destroy, h, mount, provide, signal, useContext } from '@lumina/framework/core';
-import type { VNode } from "@lumina/framework/types";
-import { transformV2 } from "../plugins/vite-plugin-lumina-compile-v2/transform";
+import { createReactiveContext, defineComponent, destroy, h, mount, provide, signal, useContext } from '@themelios/framework/core';
+import type { VNode } from "@themelios/framework/types";
+import { transformV2 } from "../plugins/vite-plugin-themelios-compile-v2/transform";
 
 describe("响应式 Context", () => {
   it("Provider 取值函数变化时消费组件精准更新", () => {
@@ -63,7 +63,7 @@ const App = defineComponent(() => {
 });
 `;
     const result = transformV2(source, "context-prop.ts", {
-      internalImportSource: "@lumina/framework/core/internal-dom",
+      internalImportSource: "@themelios/framework/core/internal-dom",
     });
     const code = result?.code ?? source;
     expect(code).toContain("useContext(ConfigContext)");

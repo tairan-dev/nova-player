@@ -1,15 +1,15 @@
 /**
  * 自定义元素基类。
  *
- * 所有自定义元素内部统一使用 Lumina 框架的声明式 VNode 写法：
+ * 所有自定义元素内部统一使用 Themelios 框架的声明式 VNode 写法：
  * `render()` 返回 VNode，由基类负责 `mount` / `destroy`，
  * 元素自身不再手写 `document.createElement` 与手工拼装 DOM。
  *
  * 服务端没有 `HTMLElement` 时退化为空基类，注册函数为 no-op。
  */
 
-import { destroy as destroyVNode, mount as mountVNode } from '@lumina/framework/core';
-import type { VNode } from '@lumina/framework/types';
+import { destroy as destroyVNode, mount as mountVNode } from '@themelios/framework/core';
+import type { VNode } from '@themelios/framework/types';
 
 /**
  * SSR 安全的 HTMLElement 基类（浏览器中就是原生 `HTMLElement`）。

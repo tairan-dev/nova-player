@@ -1,5 +1,5 @@
 ﻿#!/usr/bin/env node
-// 打包 @lumina/vite-plugin-lumina-compile：把 v1 / v2 编译器 + babel 依赖
+// 打包 @themelios/vite-plugin-themelios-compile：把 v1 / v2 编译器 + babel 依赖
 // 打成单文件 ESM，供 apps/web 的 vite 配置直接引入（无需额外安装 babel）。
 //
 // 说明：nova-player 自身没有顶层依赖 esbuild（由 vite 传递安装），
@@ -9,7 +9,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const packageDir = resolve(here, "../packages/vite-plugin-lumina-compile");
+const packageDir = resolve(here, "../packages/vite-plugin-themelios-compile");
 const distDir = join(packageDir, "dist");
 
 /** 在 node_modules/.pnpm 中找到 esbuild 包目录并动态加载 */
@@ -42,11 +42,11 @@ await build({
   loader: { ".json": "json" },
   logLevel: "info",
   banner: {
-    js: "// @lumina/vite-plugin-lumina-compile (bundled: v2 skeleton + v1 finish)",
+    js: "// @themelios/vite-plugin-themelios-compile (bundled: v2 skeleton + v1 finish)",
   },
 });
 
 await copyFile(join(packageDir, "src/types.d.ts"), join(distDir, "index.d.ts"));
 
-console.log("[lumina-compile-plugin] dist/index.mjs + dist/index.d.ts 已生成");
+console.log("[themelios-compile-plugin] dist/index.mjs + dist/index.d.ts 已生成");
 

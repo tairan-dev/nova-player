@@ -4,7 +4,7 @@ import type {
   NativePlaybackStats,
   NativeQualityLevel,
   NativeQualityMode,
-} from '@lumina/nova';
+} from '@themelios/nova';
 import {
   NATIVE_PLAYER_GLOBAL,
   type NativePlayerHostMessage,

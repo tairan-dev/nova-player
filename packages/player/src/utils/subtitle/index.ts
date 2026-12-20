@@ -8,7 +8,7 @@
  * @module utils/subtitle
  */
 
-import { createLogger } from '@lumina/framework/utils';
+import { createLogger } from '@themelios/framework/utils';
 const logger = createLogger('Subtitle');
 
 import { SubtitleFormat, type SubtitleItem, type SubtitleStyle, type ParsedSubtitle } from '../../types/subtitle';

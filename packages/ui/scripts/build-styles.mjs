@@ -1,10 +1,10 @@
 /**
  * ============================================
- * @lumina/ui 样式构建（按组件独立产出）
+ * @themelios/ui 样式构建（按组件独立产出）
  * ============================================
  * 产物：
  * - dist/components/<Component>.css   每个组件一份独立样式（含主题变量 + 基础布局 + 组件规则）
- * - dist/style.css                    全量样式（向后兼容 `import "@lumina/ui/style.css"`）
+ * - dist/style.css                    全量样式（向后兼容 `import "@themelios/ui/style.css"`）
  *
  * 每份组件 CSS 都自带 variables/base，单独引入即可正确渲染，不依赖全量 style.css。
  */
@@ -78,12 +78,12 @@ async function main() {
   await writeFile(join(distDir, "style.css"), full.css, "utf8");
 
   console.log(
-    `[lumina/ui] per-component css: ${COMPONENT_STYLES.length} files -> dist/components/*.css`,
+    `[themelios/ui] per-component css: ${COMPONENT_STYLES.length} files -> dist/components/*.css`,
   );
-  console.log("[lumina/ui] full css: dist/style.css");
+  console.log("[themelios/ui] full css: dist/style.css");
 }
 
 main().catch((error) => {
-  console.error("[lumina/ui] build styles failed:", error);
+  console.error("[themelios/ui] build styles failed:", error);
   process.exitCode = 1;
 });

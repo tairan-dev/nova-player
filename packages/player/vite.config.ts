@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 import { resolve } from "path";
-import luminaCompileV2 from "../../plugins/vite-plugin-lumina-compile-v2";
+import themeliosCompileV2 from "../../plugins/vite-plugin-themelios-compile-v2";
 
 
 /** 生产构建统一压缩/混淆策略 */
@@ -21,7 +21,7 @@ const terserOptions = {
 
 /**
  * 包依赖全部通过包名解析（pnpm workspace）：
- * - @lumina/framework 是独立 workspace 包，工程产物保持 external
+ * - @themelios/framework 是独立 workspace 包，工程产物保持 external
  *   （消费者/插件/直播包共用同一份框架运行时，避免重复打包导致 i18n 等单例状态分裂）
  * - lottie-web 是运行期依赖，同样保持 external
  *
@@ -31,7 +31,7 @@ const terserOptions = {
  */
 export default defineConfig(({ command, mode }) => {
   const isCdnBuild = mode === "lib-cdn";
-  const frameworkExternal = /^@lumina\/framework(\/.*)?$/;
+  const frameworkExternal = /^@themelios\/framework(\/.*)?$/;
 
   return {
     /**
@@ -40,7 +40,7 @@ export default defineConfig(({ command, mode }) => {
      */
     publicDir: command === "build" ? false : "public",
     plugins: [
-      luminaCompileV2(),
+      themeliosCompileV2(),
       // 类型声明只在工程构建时生成（CDN 构建跳过，避免重复输出与产物覆盖）
       ...(isCdnBuild
         ? []

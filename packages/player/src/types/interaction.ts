@@ -126,6 +126,6 @@ export interface InteractionCard {
 }
 
 /**
- * 智能合并结果（工具层契约，实现在 @lumina/framework/utils/smartMerge）
+ * 智能合并结果（工具层契约，实现在 @themelios/framework/utils/smartMerge）
  */
-export type { MergeResult } from '@lumina/framework/utils/smartMerge';
+export type { MergeResult } from '@themelios/framework/utils/smartMerge';

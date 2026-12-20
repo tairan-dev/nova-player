@@ -1,6 +1,6 @@
 /**
  * ============================================
- * Tip 面板内浮层提示组件（@lumina/ui 独立组件）
+ * Tip 面板内浮层提示组件（@themelios/ui 独立组件）
  * ============================================
  * 用于「面板内部选项」的 hover 提示（tip）与「按钮上方」的轻提示（toast）。
  * 与组件库其它组件一致：defineComponent + signal 驱动渲染，业务方在自己的
@@ -21,9 +21,9 @@
  * 的选项（如「高级」图标）在下方；两者都带同样的过渡动画。
  */
 
-import { h, defineComponent, signal } from "@lumina/framework/core";
-import type { Signal } from "@lumina/framework/core";
-import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
+import { h, defineComponent, signal } from "@themelios/framework/core";
+import type { Signal } from "@themelios/framework/core";
+import type { ComponentLifecycle, VNode } from "@themelios/framework/types";
 import { rootClass } from "../shared";
 
 /** 气泡相对锚点的放置方向：top（默认，上方）/ bottom（下方） */

@@ -4,7 +4,7 @@
  * 提供播放器所需的各种工具函数
  */
 
-import { createLogger } from '@lumina/framework/utils';
+import { createLogger } from '@themelios/framework/utils';
 const logger = createLogger('EventEmitter');
 
 // ============================================

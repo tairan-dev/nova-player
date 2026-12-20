@@ -4,7 +4,7 @@ import { mount, destroy, hydrate } from "../packages/framework/src/core/mount";
 import { renderToString } from "../packages/framework/src/core/ssr";
 import { signal } from "../packages/framework/src/core/signalsCore";
 import { _tmpl2 } from "../packages/framework/src/core/internal-dom";
-import { transformV2 } from "../plugins/vite-plugin-lumina-compile-v2/transform";
+import { transformV2 } from "../plugins/vite-plugin-themelios-compile-v2/transform";
 import type { SkeletonHole } from "../packages/framework/src/types";
 
 /** 收集子树里的全部注释节点（必须恒为空） */
@@ -32,7 +32,7 @@ function expectNoCommentMarker(code: string): void {
 describe("compiler v2", () => {
   it("编译 elementText / attr / event / ref / child 洞，产物不含任何注释锚点", () => {
     const code = [
-      "import { h } from '@lumina/framework';",
+      "import { h } from '@themelios/framework';",
       "export const v = h('div', { class: dyn, id: 'x' }, 'pre', h(Child, {}), 'post');",
       "export const e = h('button', { onClick: handler, class: cls }, 'x');",
       "export const r = h('input', { ref: elRef, value: val });",
@@ -40,7 +40,7 @@ describe("compiler v2", () => {
     ].join("\n");
 
     const result = transformV2(code, "fixture.ts", {
-      internalImportSource: "@lumina/framework/core/internal-dom",
+      internalImportSource: "@themelios/framework/core/internal-dom",
     });
 
     expect(result).not.toBeNull();
@@ -101,7 +101,10 @@ describe("compiler v2", () => {
   });
 
   it("SSR 静态骨架 → 水合后挂载动态子节点，DOM 中无注释", () => {
-    const parts = ['<div class="wrap">', "</div>"];
+    // hydrate 的 v2 参考路径只为「数字洞标记」生成 <!--hN--> 占位注释并按其
+    // 对齐/处理洞位；mount 路径靠 anchorChild/anchorOffset 定位，可以不带标记。
+    // 这里走 hydrate，fixture 必须与真实编译产物一致（带数字标记）。
+    const parts = ['<div class="wrap">', 0, "</div>"];
     const makeHoles = (): SkeletonHole[] => [
       {
         kind: "child",
@@ -115,7 +118,9 @@ describe("compiler v2", () => {
 
     const host = document.createElement("div");
     host.innerHTML = renderToString(_tmpl2(parts, 1)(makeHoles()));
-    expect(host.innerHTML).toBe('<div class="wrap"></div>');
+    // SSR 直出「挂在骨架根上的元素根 child 洞」（isSsrEmittedChildHole），
+    // 水合时就地复用该节点而非重新创建（见 hydrateSkeletonHole canHydrate 分支）
+    expect(host.innerHTML).toBe('<div class="wrap"><i>child</i></div>');
 
     const vnode = _tmpl2(parts, 1)(makeHoles());
     hydrate(vnode, host);
@@ -178,19 +183,27 @@ describe("compiler v2", () => {
     destroy(vnode);
   });
 
-  it("非字面量 attrs / 内部协议键不骨架化，交由 v1 收尾编译", () => {
+  it("非字面量 attrs 降级为整对象属性洞；__reactiveAttrs 拆为逐属性动态洞", () => {
     const code = [
-      "import { h } from '@lumina/framework';",
+      "import { h } from '@themelios/framework';",
       "export const v = h('div', attrsVar);",
       "export const w = h('div', { __reactiveAttrs: { class: () => 'x' } });",
     ].join("\n");
-    // 这些 attrs 携带运行时协议语义（__reactiveAttrs 等）或不是对象字面量，
-    // v2 不骨架化，交给链式 v1 编译处理，避免丢失 SSR 序列化语义。
-    expect(
-      transformV2(code, "fixture-attrs.ts", {
-        internalImportSource: "@lumina/framework/core/internal-dom",
-      }),
-    ).toBeNull();
+    // v2 编译器已支持非字面量 attrs 的就地降级（见 transform.ts
+    // 「非对象字面量 attrs 降级为整对象属性洞，不再整段回退」）：
+    //  - h('div', attrsVar)：变量 attrs → kind:"attrs" 整对象属性洞（getter 包裹原表达式）
+    //  - __reactiveAttrs：内部响应式属性协议 → 拆成逐属性 kind:"attr" 动态洞
+    const result = transformV2(code, "fixture-attrs.ts", {
+      internalImportSource: "@themelios/framework/core/internal-dom",
+    });
+    expect(result).not.toBeNull();
+    const out = result!.code;
+    // 变量 attrs → 整对象属性洞
+    expect(out).toContain('kind: "attrs"');
+    expect(out).toContain("get: () => (attrsVar)");
+    // __reactiveAttrs.class → 逐属性动态洞（箭头函数 getter 原样保留）
+    expect(out).toContain('name: "class"');
+    expect(out).toContain("get: () => 'x'");
   });
 
   it("事件洞绑定并在 handler 变化后替换监听", () => {

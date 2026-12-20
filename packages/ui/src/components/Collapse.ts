@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, Show, signal } from "@lumina/framework/core";
-import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
+import { h, defineComponent, Show, signal } from "@themelios/framework/core";
+import type { ComponentLifecycle, VNode } from "@themelios/framework/types";
 import { rootClass } from "../shared";
 
 export interface CollapseProps {

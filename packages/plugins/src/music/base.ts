@@ -3,12 +3,12 @@
  * 音乐插件基础组件层
  * ============================================
  * 图标、LazyImage、Popover、Tooltip、UpFace。
- * 全部使用 Lumina 原生写法（signal + onEffect + effect 清理），不引入其它运行时。
+ * 全部使用 Themelios 原生写法（signal + onEffect + effect 清理），不引入其它运行时。
  */
 
-import { h, defineComponent, signal, Show, untracked, onEffect } from '@lumina/framework/core';
-import type { ComponentLifecycle } from '@lumina/framework/core';
-import type { VNode } from "@lumina/framework/types";
+import { h, defineComponent, signal, Show, untracked, onEffect } from '@themelios/framework/core';
+import type { ComponentLifecycle } from '@themelios/framework/core';
+import type { VNode } from "@themelios/framework/types";
 import { IdentifyType } from "./types";
 import {
   COPY_LINK_ICON,

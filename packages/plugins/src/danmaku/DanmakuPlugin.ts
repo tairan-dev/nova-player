@@ -17,7 +17,7 @@
  * 自身还持有 ResizeObserver 与 fullscreenchange 监听，插件不再重复订阅播放器事件。
  *
  * 使用方式：
- * import { DanmakuPlugin } from '@lumina/plugins';
+ * import { DanmakuPlugin } from '@themelios/plugins';
  *
  * plugins: [
  *   DanmakuPlugin({
@@ -37,17 +37,17 @@
  * removeDanmaku/clearDanmaku 同时同步渲染调度器与列表面板，保证画面与列表一致。
  */
 
-import type { Plugin, PluginOptions } from '@lumina/nova';
-import type { DanmakuCallbacks } from "@lumina/nova";
-import type { DanmakuItem, DanmakuSpeed, DanmakuFontSize, DanmakuArea, DanmakuFilter, DanmakuMaskConfig, MaskLoader } from "@lumina/nova";
-import { DanmakuType, ScreenMode, RenderMode } from "@lumina/nova";
-import type { VideoPlayer } from "@lumina/nova";
-import type { PlayerEventBus } from "@lumina/nova";
-import type { MediaSurface } from "@lumina/nova";
-import { PlayerEventEnum } from "@lumina/nova";
-import { PlayerStateKeyEnum } from "@lumina/nova";
-import { h } from "@lumina/nova";
-import type { PluginSlotItem } from "@lumina/nova";
+import type { Plugin, PluginOptions } from '@themelios/nova';
+import type { DanmakuCallbacks } from "@themelios/nova";
+import type { DanmakuItem, DanmakuSpeed, DanmakuFontSize, DanmakuArea, DanmakuFilter, DanmakuMaskConfig, MaskLoader } from "@themelios/nova";
+import { DanmakuType, ScreenMode, RenderMode } from "@themelios/nova";
+import type { VideoPlayer } from "@themelios/nova";
+import type { PlayerEventBus } from "@themelios/nova";
+import type { MediaSurface } from "@themelios/nova";
+import { PlayerEventEnum } from "@themelios/nova";
+import { PlayerStateKeyEnum } from "@themelios/nova";
+import { h } from "@themelios/nova";
+import type { PluginSlotItem } from "@themelios/nova";
 import { SendBar } from "./SendBar";
 import type { SendBarProps } from "./SendBar";
 import { DmSetting } from "./DmSetting";

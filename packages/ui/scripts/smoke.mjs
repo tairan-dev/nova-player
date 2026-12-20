@@ -1,7 +1,7 @@
 /**
- * @lumina/ui SSR 冒烟：用 renderToString 渲染全部 21 个组件，验证无运行时异常。
+ * @themelios/ui SSR 冒烟：用 renderToString 渲染全部 21 个组件，验证无运行时异常。
  */
-import { h, renderToString } from "@lumina/framework/core";
+import { h, renderToString } from "@themelios/framework/core";
 import {
   Button, Checkbox, Radio, Switch, DanmakuSwitch, Input, Collapse, Dialog,
   Menu, Dropdown, Tabs, Panel, DynamicPanel, LongList, Swiper, Slider,

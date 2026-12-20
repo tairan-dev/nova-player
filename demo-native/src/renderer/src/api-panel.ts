@@ -13,7 +13,7 @@
  * 面板只做 UI 与调用，不复制播放器逻辑；原生能力缺失时对应控件禁用并标注。
  */
 
-import type { VideoPlayer, NativeMediaBridge } from '@lumina/nova';
+import type { VideoPlayer, NativeMediaBridge } from '@themelios/nova';
 
 type QualityList = ReturnType<VideoPlayer['getQualities']>;
 

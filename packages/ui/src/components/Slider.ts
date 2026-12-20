@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, signal, For, Show, useTemplateRef } from "@lumina/framework/core";
-import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
+import { h, defineComponent, signal, For, Show, useTemplateRef } from "@themelios/framework/core";
+import type { ComponentLifecycle, VNode } from "@themelios/framework/types";
 import { rootClass } from "../shared";
 import { ThumbIcon } from "../icons";
 

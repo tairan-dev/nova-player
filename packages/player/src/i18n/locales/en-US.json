@@ -1,6 +1,6 @@
 {
   "core.warn.i18n.invalid_messages": "i18n registerLocale: messages must be a Record<string, string>",
-  "player.ui.app.title": "Lumina Player",
+  "player.ui.app.title": "Themelios Player",
   "player.ui.controls.play": "Play",
   "player.ui.controls.pause": "Pause",
   "player.ui.controls.mute": "Mute",

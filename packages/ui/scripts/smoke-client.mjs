@@ -1,5 +1,5 @@
 /**
- * @lumina/ui 客户端挂载冒烟：happy-dom 中 mount 全部组件，验证 DOM 挂载与 root 类名。
+ * @themelios/ui 客户端挂载冒烟：happy-dom 中 mount 全部组件，验证 DOM 挂载与 root 类名。
  */
 import { Window } from "happy-dom";
 
@@ -13,7 +13,7 @@ for (const key of ["Element", "HTMLElement", "HTMLInputElement", "HTMLTextAreaEl
   if (win[key] && !globalThis[key]) globalThis[key] = win[key];
 }
 
-const { h, mount } = await import("@lumina/framework/core");
+const { h, mount } = await import("@themelios/framework/core");
 const ui = await import("../dist/index.js");
 
 const { Button, Checkbox, Radio, Switch, DanmakuSwitch, Input, Collapse, Dialog,

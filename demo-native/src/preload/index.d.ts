@@ -1,8 +1,8 @@
-import type { NativePlayerTransport } from '@lumina/nova-native/protocol';
+import type { NativePlayerTransport } from '@themelios/nova-native/protocol';
 
 declare global {
   interface Window {
-    luminaNative: NativePlayerTransport;
+    themeliosNative: NativePlayerTransport;
   }
 }
 

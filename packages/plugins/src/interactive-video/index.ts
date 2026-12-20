@@ -16,7 +16,7 @@
  * 响应式写法（与 interaction 插件同模式）：
  * - 全部 UI 状态信号化（storyEntries / questionState / countdownRatio /
  *   countdownVisible / replayVisible），mountRoot 一次性构建 VNode 树，
- *   事件处理只写信号，编译器（luminaCompile）自动追踪依赖原位更新 DOM；
+ *   事件处理只写信号，编译器（themeliosCompile）自动追踪依赖原位更新 DOM；
  * - 播放器事件（TIME_UPDATE / SEEKED / ENDED）驱动信号更新：
  *   TIME_UPDATE 按时间窗写倒计时比例（与 interaction 插件关闭环
  *   remaining 信号同模式），CSS transition 抹平上报周期阶梯感
@@ -29,7 +29,7 @@
  * - pathTracker.ts     观看路径维护（纯数据逻辑）
  *
  * 使用方式：
- * import { InteractiveVideoPlugin } from '@lumina/plugins';
+ * import { InteractiveVideoPlugin } from '@themelios/plugins';
  *
  * plugins: [
  *   InteractiveVideoPlugin({
@@ -43,15 +43,15 @@
  * ]
  */
 
-import { h, Fragment, signal, mount, destroy, effect } from '@lumina/framework/core';
-import type { Signal } from "@lumina/framework/core";
-import type { VNode } from "@lumina/framework/types";
-import type { PlayerSource } from "@lumina/nova";
+import { h, Fragment, signal, mount, destroy, effect } from '@themelios/framework/core';
+import type { Signal } from "@themelios/framework/core";
+import type { VNode } from "@themelios/framework/types";
+import type { PlayerSource } from "@themelios/nova";
 
-import type { VideoPlayer } from "@lumina/nova";
-import { PlayerEventEnum } from "@lumina/nova";
-import { t } from '@lumina/framework/core';
-import { isBrowser } from '@lumina/framework/utils';
+import type { VideoPlayer } from "@themelios/nova";
+import { PlayerEventEnum } from "@themelios/nova";
+import { t } from '@themelios/framework/core';
+import { isBrowser } from '@themelios/framework/utils';
 import { injectPluginStyle } from "../utils/injectStyle";
 // 互动视频插件样式以字符串形式内联导入（Vite `?inline`），install 时运行时注入
 import interactiveVideoCss from "./interactive-video.scss?inline";

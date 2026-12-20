@@ -6,7 +6,7 @@
  * 参考 dash.js 和 hls.js 的枚举命名风格：大写驼峰 + 下划线分隔
  */
 
-import type { TypedEventBus } from '@lumina/framework/core/eventBus';
+import type { TypedEventBus } from '@themelios/framework/core/eventBus';
 import type { QualityLevel } from './streamPlugin';
 import type { DisplayMode } from './player';
 import type { MediaSurface } from './mediaSurface';

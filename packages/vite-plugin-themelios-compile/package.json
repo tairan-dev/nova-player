@@ -1,7 +1,7 @@
 {
-  "name": "@lumina/vite-plugin-lumina-compile",
+  "name": "@themelios/vite-plugin-themelios-compile",
   "version": "2.0.0",
-  "description": "Lumina h() 编译插件（v2 静态骨架 + v1 收尾），可白名单编译指定文件",
+  "description": "Themelios h() 编译插件（v2 静态骨架 + v1 收尾），可白名单编译指定文件",
   "type": "module",
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",
@@ -17,7 +17,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "node ../../scripts/build-lumina-compile-plugin.mjs",
+    "build": "node ../../scripts/build-themelios-compile-plugin.mjs",
     "prepublishOnly": "pnpm run build"
   },
   "peerDependencies": {

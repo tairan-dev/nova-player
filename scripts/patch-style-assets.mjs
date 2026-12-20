@@ -1,5 +1,5 @@
 /**
- * 修补 @lumina/nova 的 dist/style.css 静态资源（构建后置步骤）
+ * 修补 @themelios/nova 的 dist/style.css 静态资源（构建后置步骤）
  * ============================================================
  * 播放器样式由 `sass src/styles/style.scss dist/style.css` 直出，sass 不处理
  * 工程里的 `@/...` 路径别名，产物里会残留：

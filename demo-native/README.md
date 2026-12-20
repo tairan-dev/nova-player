@@ -1,6 +1,6 @@
 # nova-native · Nova 播放器原生后端 Demo
 
-Electron + `@lumina/nova-native`：把 Nova 播放器（同一套 UI / 插件 / 弹幕 / 字幕）
+Electron + `@themelios/nova-native`：把 Nova 播放器（同一套 UI / 插件 / 弹幕 / 字幕）
 接到 **CicadaPlayer.exe** 原生播放内核上，视频画面由原生进程直接绘制到宿主窗口的
 子窗口（跨进程 `SetParent` 打孔），网页只负责控制栏 / 弹幕 / 字幕等浮层。
 
@@ -52,7 +52,7 @@ pnpm --filter nova-native run dev   # 然后在地址后加 ?web=1，或设置 N
 
 ```
 src/main/index.ts        Electron 主进程：窗口、原生 IPC、文件选择、探针
-src/preload/index.ts     暴露 window.luminaNative / window.novaShell
+src/preload/index.ts     暴露 window.themeliosNative / window.novaShell
 src/renderer/index.html  页面骨架（标题栏 / 播放区 / 侧栏 / 添加媒体弹窗）
 src/renderer/src/renderer.ts   播放器装配（原生桥 + 插件 + 播放列表 + 添加媒体）
 src/renderer/src/api-panel.ts  右侧 API 面板

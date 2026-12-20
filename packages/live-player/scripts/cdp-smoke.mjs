@@ -616,9 +616,9 @@ const run = async () => {
 
   await click('.nova-live-player-codec-option[data-codec="hevc"]');
   // 持久化为 250ms 防抖写入，轮询等待落盘完成。
-  const storedCodec = await waitFor(`(JSON.parse(localStorage.getItem('lumina.live-player.settings.v1') || '{}').codec ?? '') === 'hevc'`, 2000);
+  const storedCodec = await waitFor(`(JSON.parse(localStorage.getItem('themelios.live-player.settings.v1') || '{}').codec ?? '') === 'hevc'`, 2000);
   const codecSwitched = await evaluate(`(() => {
-    const stored = JSON.parse(localStorage.getItem('lumina.live-player.settings.v1') || '{}');
+    const stored = JSON.parse(localStorage.getItem('themelios.live-player.settings.v1') || '{}');
     const log = document.getElementById('log-list').textContent;
     return {
       closed: document.querySelector('.nova-live-player-codec-panel').hidden,
@@ -667,7 +667,7 @@ const run = async () => {
   check('事件覆盖完整（18 类已派发）', missing.length === 0, missing);
 
   // 18. 持久化
-  const parsed = JSON.parse((await evaluate(`localStorage.getItem('lumina.live-player.settings.v1')`)) ?? '{}');
+  const parsed = JSON.parse((await evaluate(`localStorage.getItem('themelios.live-player.settings.v1')`)) ?? '{}');
   check(
     '设置已写入 localStorage（音量 / 清晰度 / 线路 / 编码 / 弹幕设置）',
     parsed.volume === 40 && typeof parsed.quality === 'string' && parsed.line === 'backup1' && parsed.codec === 'hevc' && parsed.danmakuVisible === true && parsed.danmakuOpacity === 0.8 && parsed.danmakuFontsize === 25,
@@ -683,8 +683,8 @@ const run = async () => {
   })()`);
   check('刷新后音量 / 清晰度 / 线路 / 编码从 localStorage 恢复', restored.volume === 40 && restored.fill === '40%' && restored.quality === parsed.quality && restored.line === 'backup1' && restored.codec === 'hevc' && restored.log === true, restored);
 
-  const persistOff = await evaluate(`(() => { const player = document.querySelector('nova-live-player'); player.persist = false; player.setVolume(55); return JSON.parse(localStorage.getItem('lumina.live-player.settings.v1')).volume; })()`);
-  const cleared = await evaluate(`(() => { const player = document.querySelector('nova-live-player'); player.persist = true; player.clearPersistedSettings(); return localStorage.getItem('lumina.live-player.settings.v1'); })()`);
+  const persistOff = await evaluate(`(() => { const player = document.querySelector('nova-live-player'); player.persist = false; player.setVolume(55); return JSON.parse(localStorage.getItem('themelios.live-player.settings.v1')).volume; })()`);
+  const cleared = await evaluate(`(() => { const player = document.querySelector('nova-live-player'); player.persist = true; player.clearPersistedSettings(); return localStorage.getItem('themelios.live-player.settings.v1'); })()`);
   check('persist=false 不写入且 clearPersistedSettings() 可清空', persistOff === 40 && cleared === null, { persistOff, cleared });
 
   // 18.1 小窗（悬浮 mini 播放器）：入口 / 结构 / 样式 / 拖动 / 持久化 / 关闭 / 滚动联动
@@ -867,7 +867,7 @@ const run = async () => {
       height: r.height,
       styleLeft: player.style.left,
       styleTop: player.style.top,
-      stored: JSON.parse(localStorage.getItem('lumina.live-player.mini-position.v1') || 'null'),
+      stored: JSON.parse(localStorage.getItem('themelios.live-player.mini-position.v1') || 'null'),
       inViewport:
         r.x >= 0 && r.y >= 0 && r.x + r.width <= innerWidth + 0.5 && r.y + r.height <= innerHeight + 0.5,
     };
@@ -911,7 +911,7 @@ const run = async () => {
     const player = document.querySelector('nova-live-player');
     player.enterMini();
     const r = player.getBoundingClientRect();
-    return { mini: player.mini, left: Math.round(r.x), top: Math.round(r.y), stored: JSON.parse(localStorage.getItem('lumina.live-player.mini-position.v1') || 'null') };
+    return { mini: player.mini, left: Math.round(r.x), top: Math.round(r.y), stored: JSON.parse(localStorage.getItem('themelios.live-player.mini-position.v1') || 'null') };
   })()`);
   check(
     '刷新后再次进入小窗，位置从 localStorage 恢复',

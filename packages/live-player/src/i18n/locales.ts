@@ -6,8 +6,8 @@
  */
 
 // 基础文案归属应用层 packages/player；live-player 只合并自己的直播词条
-import { bundledEnUS as enUS } from '@lumina/nova';
-import { bundledZhCN as zhCN } from '@lumina/nova';
+import { bundledEnUS as enUS } from '@themelios/nova';
+import { bundledZhCN as zhCN } from '@themelios/nova';
 
 /** 简体中文词条。 */
 const ZH_CN: Record<string, string> = {
@@ -98,7 +98,7 @@ const ZH_CN: Record<string, string> = {
   'livePlayer.dmSetting.font.notoDemi': 'Noto Sans DemiLight',
   'livePlayer.dmSetting.font.notoRegular': 'Noto Sans Regular',
 
-  // 面板内浮层提示（tip / toast）：与点播播放器同语义，统一走 @lumina/ui Tip 组件
+  // 面板内浮层提示（tip / toast）：与点播播放器同语义，统一走 @themelios/ui Tip 组件
   // 智能防挡 checkbox hover 说明（等价点播「防挡字幕」）
   'livePlayer.tooltip.smartMask': '视频底部15％部分为空白保留区',
   // 高级设置箭头 hover 说明（等价点播「高级」图标）

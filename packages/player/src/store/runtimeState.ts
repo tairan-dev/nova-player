@@ -9,9 +9,9 @@ import type { SubtitleTrackInfo } from "../types/subtitle";
  * 管理播放器的运行时状态，包括高频更新的数据
  */
 
-import { createTypedStateManager } from '@lumina/framework/core/state';
-import type { TypedStateManager } from "@lumina/framework/core/state";
-import { createContext, createReactiveContext } from '@lumina/framework/core/context';
+import { createTypedStateManager } from '@themelios/framework/core/state';
+import type { TypedStateManager } from "@themelios/framework/core/state";
+import { createContext, createReactiveContext } from '@themelios/framework/core/context';
 import type { ControlsConfig } from "../types";
 
 export type { TypedStateManager };

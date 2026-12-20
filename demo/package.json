@@ -1,9 +1,9 @@
 {
-  "name": "@lumina/demo",
+  "name": "@themelios/demo",
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Lumina / Nova 开发态 demo（源码级联调：SSR + Hydration）",
+  "description": "Themelios / Nova 开发态 demo（源码级联调：SSR + Hydration）",
   "scripts": {
     "dev": "vite --config vite.config.ts",
     "build": "vite build --config vite.config.ts",
@@ -11,11 +11,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@lumina/framework": "workspace:*",
-    "@lumina/live-player": "workspace:*",
-    "@lumina/nova": "workspace:*",
-    "@lumina/plugins": "workspace:*",
-    "@lumina/ui": "workspace:*",
+    "@themelios/framework": "workspace:*",
+    "@themelios/live-player": "workspace:*",
+    "@themelios/nova": "workspace:*",
+    "@themelios/plugins": "workspace:*",
+    "@themelios/ui": "workspace:*",
     "dashjs": "^5.1.1",
     "hls.js": "link:../packages/plugins/hls"
   },

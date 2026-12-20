@@ -1,5 +1,5 @@
 /**
- * @lumina/live-player 公开类型。
+ * @themelios/live-player 公开类型。
  *
  * 本包对外只提供 Web Component：
  * - `LivePlayerElement`（`<nova-live-player>`）是播放器根元素；
@@ -15,7 +15,7 @@
  * 的方法形状一致，又不把 player / plugins 的完整类型图谱拖进本包的 d.ts。
  */
 
-import type { SlotEntry } from '@lumina/nova';
+import type { SlotEntry } from '@themelios/nova';
 
 /** 直播播放器插槽项（复用点播播放器插槽契约）。 */
 export type NovaLiveSlotEntry = SlotEntry;
@@ -110,7 +110,7 @@ export interface NovaLiveStreamQuality {
   isAuto?: boolean;
 }
 
-/** 弹幕插件（结构对齐 `@lumina/plugins` 的 `DanmakuPluginAPI`）。 */
+/** 弹幕插件（结构对齐 `@themelios/plugins` 的 `DanmakuPluginAPI`）。 */
 export interface NovaLiveDanmakuPlugin extends NovaLivePlugin {
   /** 获取底层弹幕引擎。 */
   getManager(): unknown;

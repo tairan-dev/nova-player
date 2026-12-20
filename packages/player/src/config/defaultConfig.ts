@@ -1,7 +1,7 @@
 import type { PlayerConfig } from "../types/player";
 import type { ControlsConfig } from "../types";
 import { PlayMode } from "../types/player";
-import { LogLevel } from '@lumina/framework/utils';
+import { LogLevel } from '@themelios/framework/utils';
 
 /**
  * 默认控件开关

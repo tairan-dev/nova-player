@@ -20,7 +20,7 @@ import {
   type FlvPlayer,
 } from "./types";
 import { Close } from "../../components/icons";
-import { materialize } from '@lumina/framework/core';
+import { materialize } from '@themelios/framework/core';
 import { renderSvgMarkup } from "../svgMarkup";
 
 /** 面板配置 */

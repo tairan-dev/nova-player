@@ -5,8 +5,8 @@ import {
   signal,
   defineComponent,
   VideoPlayer,
-} from "@lumina/nova";
-import type { SlotContext } from "@lumina/nova";
+} from "@themelios/nova";
+import type { SlotContext } from "@themelios/nova";
 
 // jsdom 不实现浏览器观察器；播放器挂载会注册它们
 class TestObserver {

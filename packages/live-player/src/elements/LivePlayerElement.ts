@@ -8,26 +8,26 @@
  *
  * 其余面板（清晰度 / 线路、速度、弹幕设置、信息、快捷键、视频编码、右键菜单、
  * 发送条、Toast、错误、加载）全部是根元素内部 DOM，
- * 并统一用 Lumina 框架的声明式 VNode + signal 渲染，不手写 DOM 拼装。
+ * 并统一用 Themelios 框架的声明式 VNode + signal 渲染，不手写 DOM 拼装。
  *
  * 配置只通过 property 传入，根元素不观察任何 attribute。
  */
 
-import { getLocale, h, initI18n, isI18nEnabled, setLocale, Show, signal, t } from '@lumina/framework/core';
+import { getLocale, h, initI18n, isI18nEnabled, setLocale, Show, signal, t } from '@themelios/framework/core';
 import { dispatchPlayerEvent } from '../core/events';
 import { NOVA_LIVE_HOTKEYS } from '../core/hotkeys';
 import { clearSettings, loadMiniPosition, loadSettings, saveMiniPosition, saveSettings } from '../core/persistence';
 import { detectStreamKind } from '../core/stream';
 import type { StreamQuality } from '../core/stream';
 import { isDanmakuPluginInstance, LivePluginHost } from '../core/pluginHost';
-import { mountRegionSlots } from '@lumina/nova';
-import type { RegionSlotId, SlotContext } from '@lumina/nova';
+import { mountRegionSlots } from '@themelios/nova';
+import type { RegionSlotId, SlotContext } from '@themelios/nova';
 import { LiveTimerRegistry } from '../core/timers';
 import { closeIcon, pauseIcon, playIcon, replaceIcon } from '../icons';
 import { mergeLivePlayerMessages } from '../i18n/locales';
 import { DEFAULT_DANMAKU_SETTING } from '../types';
 import type { NovaCodecCandidate, NovaContextMenuAction, NovaContextMenuTarget, NovaControlAction, NovaDanmakuItem, NovaDanmakuSetting, NovaErrorContent, NovaLiveDanmakuPlugin, NovaLivePlayerOptions, NovaLivePlugin, NovaLineCandidate, NovaPanelName, NovaQualityCandidate, NovaScreenMode, NovaVideoInfo } from '../types';
-import type { VNode } from '@lumina/framework/types';
+import type { VNode } from '@themelios/framework/types';
 import { NovaLiveUiElement } from './base';
 import { CONTROL_BAR_TAG, NovaLivePlayerControlBarElement } from './ControlBarElement';
 import { DANMAKU_TAG, NovaLivePlayerDanmakuElement } from './DanmakuElement';
@@ -44,7 +44,7 @@ import {
   ToastView,
 } from '../ui/panels';
 import type { InfoChartSeries, MenuEntry } from '../ui/panels';
-import type { PanelApi } from '@lumina/ui';
+import type { PanelApi } from '@themelios/ui';
 import { DmSettingPanel } from '../ui/dm-setting';
 
 /** 根元素标签名。*/
@@ -311,7 +311,7 @@ export class LivePlayerElement extends NovaLiveUiElement {
   private readonly sLoading = signal(false);
   private readonly sInfoValues = signal<Record<keyof NovaVideoInfo, string>>(createEmptyInfo());
   private readonly sLiveTime = signal('00:00:00');
-  /** 清晰度面板（@lumina/ui Panel）实例，用于翻页与重开时回到第一页。 */
+  /** 清晰度面板（@themelios/ui Panel）实例，用于翻页与重开时回到第一页。 */
   private qualityPanelApi: PanelApi | null = null;
   private readonly sQualityCandidates = signal<NovaQualityCandidate[]>([]);
   private readonly sQualityValue = signal('');

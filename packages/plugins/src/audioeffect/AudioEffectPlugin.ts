@@ -6,7 +6,7 @@
  * 安装时订阅 MOUNTED 事件，video 元素就绪后构建 AudioContext + EffectChain
  *
  * 使用方式：
- * import { AudioEffectPlugin } from '@lumina/plugins';
+ * import { AudioEffectPlugin } from '@themelios/plugins';
  *
  * const player = new VideoPlayer({
  *   src: 'video.mp4',
@@ -21,17 +21,17 @@
  * player.plugins.audioEffect?.setEQPreset('pop', '10');
  */
 
-import type { Plugin, PluginOptions } from '@lumina/nova';
-import type { VideoPlayer } from '@lumina/nova';
-import type { PlayerEventBus } from '@lumina/nova';
-import { PlayerEventEnum, h, mount, destroy, Radio, Tip, t } from '@lumina/nova';
-import type { PluginSettingSection, PluginMenuDefinition, PluginSlotItem, TipApi } from '@lumina/nova';
-import type { VNode } from '@lumina/framework/types';
+import type { Plugin, PluginOptions } from '@themelios/nova';
+import type { VideoPlayer } from '@themelios/nova';
+import type { PlayerEventBus } from '@themelios/nova';
+import { PlayerEventEnum, h, mount, destroy, Radio, Tip, t } from '@themelios/nova';
+import type { PluginSettingSection, PluginMenuDefinition, PluginSlotItem, TipApi } from '@themelios/nova';
+import type { VNode } from '@themelios/framework/types';
 import { HiResButton } from './HiResButton';
 import { AudioPanel } from './AudioPanel';
 import type { AudioPanelApi, AudioPanelHandle } from './AudioPanel';
 import audioPanelCss from './audio-panel.scss?inline';
-import { createLogger, isBrowser } from '@lumina/framework/utils';
+import { createLogger, isBrowser } from '@themelios/framework/utils';
 import { injectPluginStyle } from '../utils/injectStyle';
 import { EffectChain } from './effects/EffectChain';
 import { HiResAudioDecoder, detectHiResSupport } from './HiResAudioDecoder';
@@ -175,16 +175,16 @@ class AudioEffectPluginClass implements AudioEffectPluginAPI {
         };
         return h(
           'div',
-          { class: 'lumina-audio-setting-loudness' },
+          { class: 'themelios-audio-setting-loudness' },
           h(
             'div',
-            { class: 'lumina-audio-setting-loudness-title' },
+            { class: 'themelios-audio-setting-loudness-title' },
             t('player.ui.settings.loudness.title'),
           ),
           h(
             'div',
             {
-              class: 'lumina-audio-setting-loudness-content',
+              class: 'themelios-audio-setting-loudness-content',
               onMouseover: handleTipOver,
               onMouseout: handleTipOut,
             },
@@ -546,18 +546,18 @@ class AudioEffectPluginClass implements AudioEffectPluginAPI {
 
 /** 设置分区样式（数值与播放器设置项保持一致：title 16+4，内容 24+12） */
 const audioSettingCss = `
-.lumina-audio-setting-loudness-title {
+.themelios-audio-setting-loudness-title {
   font-size: 12px;
   height: 16px;
   line-height: 16px;
   margin-bottom: 4px;
   white-space: nowrap;
 }
-.lumina-audio-setting-loudness-content {
+.themelios-audio-setting-loudness-content {
   margin-bottom: 12px;
   width: 100%;
 }
-.lumina-audio-setting-loudness-content .lui-radio-item {
+.themelios-audio-setting-loudness-content .lui-radio-item {
   flex: 1;
 }
 `;

@@ -62,7 +62,7 @@ nova-live-player[data-screen='fullscreen'] {
   /* 独立层叠上下文：页面上的 z-index / 混合模式不会穿透到播放器内部图层。
      不使用 layout/paint 容器隔离，避免 context-menu 的 fixed 定位失效。 */
   isolation: isolate;
-  /* 组件库主题色保持直播播放器原色（覆盖 @lumina/ui :root 默认值） */
+  /* 组件库主题色保持直播播放器原色（覆盖 @themelios/ui :root 默认值） */
   --nova-primary-color: #00aeec;
   --nova-fn-color: #00aeec;
 }

@@ -4,11 +4,11 @@
  * ============================================
  */
 
-import type { Plugin } from '@lumina/nova';
-import type { EventBus } from '@lumina/framework/core/eventBus';
+import type { Plugin } from '@themelios/nova';
+import type { EventBus } from '@themelios/framework/core/eventBus';
 // 枚举以运行时真正使用的那份为准（@/types/streamPlugin）；
 // ./enums 下曾有一份同名但取值不同的旧版（大写 'HLS' …），已删除
-import { StreamPluginTypeEnum, StreamFormatEnum } from '@lumina/nova';
+import { StreamPluginTypeEnum, StreamFormatEnum } from '@themelios/nova';
 
 /**
  * 缓冲信息接口

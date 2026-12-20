@@ -11,7 +11,7 @@ export {
   type ParsedSubtitle,
 } from './types';
 
-import { createLogger } from '@lumina/framework/utils';
+import { createLogger } from '@themelios/framework/utils';
 const logger = createLogger('Subtitle');
 
 import {

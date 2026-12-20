@@ -16,9 +16,9 @@
  * API 内部仅写 signal；document click 关闭监听保留命令式（时序行为）。
  */
 
-import { h, defineComponent, signal, For, t } from '@lumina/framework/core';
-import { isBrowser } from '@lumina/framework/utils';
-import type { VNode, ComponentLifecycle } from "@lumina/framework/types";
+import { h, defineComponent, signal, For, t } from '@themelios/framework/core';
+import { isBrowser } from '@themelios/framework/utils';
+import type { VNode, ComponentLifecycle } from "@themelios/framework/types";
 import type { UiMenuRegistration, UiRegistry } from "../core/uiRegistry";
 
 /**

@@ -9,8 +9,8 @@
  *   未超过时全量渲染但滚动仍走容器 transform（与源组件行为一致）
  */
 
-import { h, defineComponent, For, onEffect, signal, useTemplateRef } from "@lumina/framework/core";
-import type { ComponentLifecycle, VNode } from "@lumina/framework/types";
+import { h, defineComponent, For, onEffect, signal, useTemplateRef } from "@themelios/framework/core";
+import type { ComponentLifecycle, VNode } from "@themelios/framework/types";
 import { rootClass } from "../shared";
 
 /** 行渲染上下文 */

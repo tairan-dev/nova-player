@@ -1,10 +1,10 @@
 /**
- * vite-plugin-lumina-compile
+ * vite-plugin-themelios-compile
  *
  * 零配置 Vite 编译插件
  * 参照 Vue/Solid/Svelte 插件设计模式：
  * - 自动检测 dev/prod 环境（configResolved）
- * - 自动注入 __LUMINA_DEV__ 常量（config.define）
+ * - 自动注入 __THEMELIOS_DEV__ 常量（config.define）
  * - Dev/Prod 同一套编译产物（与 Vue/Solid 一致）：h() → _create* 专用函数
  * - Prod 额外启用静态提升（hoistStatic，与 Vue plugin-vue 一致）
  * - 静态提升常量通过 _cloneHoisted() 克隆复用，避免共享节点污染
@@ -22,22 +22,22 @@
  * ```typescript
  * // vite.config.ts
  * import { defineConfig } from 'vite';
- * import { luminaCompile } from './plugins/vite-plugin-lumina-compile';
+ * import { themeliosCompile } from './plugins/vite-plugin-themelios-compile';
  *
  * export default defineConfig({
- *   plugins: [luminaCompile()],  // 零配置，自动检测环境
+ *   plugins: [themeliosCompile()],  // 零配置，自动检测环境
  * });
  * ```
  */
 
 import type { Plugin, ResolvedConfig, UserConfig, TransformResult } from "vite";
 import { transformCode } from "./transform";
-import type { LuminaCompileOptions } from "./types";
+import type { ThemeliosCompileOptions } from "./types";
 
 /**
  * 默认配置
  */
-const DEFAULT_OPTIONS: Required<LuminaCompileOptions> = {
+const DEFAULT_OPTIONS: Required<ThemeliosCompileOptions> = {
   hoistStatic: true,
   // 静态子树模板化默认开启（编译期 DOM 化阶段 1）：
   // 静态子树 → HTML 字符串 + _tmpl() 惰性 <template> cloneNode，
@@ -61,9 +61,9 @@ const DEFAULT_OPTIONS: Required<LuminaCompileOptions> = {
     // 应用代码在 demo/、packages/ 等目录中
     /[\\/]core[\\/]/,
     // 插件自身源码不转换
-    /plugins[/\\]vite-plugin-lumina-compile/,
+    /plugins[/\\]vite-plugin-themelios-compile/,
   ],
-  internalImportSource: "@lumina/framework/core/internal",
+  internalImportSource: "@themelios/framework/core/internal",
 };
 
 /**
@@ -109,12 +109,12 @@ function usesFrameworkAPI(code: string): boolean {
 }
 
 /**
- * 创建 lumina-compile Vite 插件
+ * 创建 themelios-compile Vite 插件
  *
  * @param options - 可选配置（全部可选，零配置时使用默认值）
  * @returns Vite 插件对象
  */
-export function luminaCompile(options?: LuminaCompileOptions): Plugin {
+export function themeliosCompile(options?: ThemeliosCompileOptions): Plugin {
   const opts = { ...DEFAULT_OPTIONS, ...options };
 
   // 闭包变量：存储环境信息
@@ -122,7 +122,7 @@ export function luminaCompile(options?: LuminaCompileOptions): Plugin {
   let isProduction = false;
 
   return {
-    name: "lumina-compile",
+    name: "themelios-compile",
 
     /**
      * config 钩子：自动注入环境变量
@@ -135,7 +135,7 @@ export function luminaCompile(options?: LuminaCompileOptions): Plugin {
       const isBuild = command === "build";
       return {
         define: {
-          __LUMINA_DEV__: JSON.stringify(!isBuild),
+          __THEMELIOS_DEV__: JSON.stringify(!isBuild),
         },
       };
     },
@@ -162,7 +162,7 @@ export function luminaCompile(options?: LuminaCompileOptions): Plugin {
      *
      * - Dev：转换（h() → _create*、组件标记、属性预分类），保留 HMR 容错
      * - Prod：全量优化（额外启用静态提升）
-     * 开发警告由 __LUMINA_DEV__ 在运行时控制（dev true / prod false 触发 DCE）
+     * 开发警告由 __THEMELIOS_DEV__ 在运行时控制（dev true / prod false 触发 DCE）
      */
     transform(code: string, id: string): TransformResult | null {
       // 第一层：文件扩展名过滤
@@ -174,7 +174,7 @@ export function luminaCompile(options?: LuminaCompileOptions): Plugin {
 
       // v2 已在 pre 阶段处理过的文件仍继续走 v1：
       // v2 只替换命中的 h()，剩余调用交给 v1 编译，避免混合文件退化到运行时 h()。
-      // v2 自身通过 @lumina-compiled:v2 标记保证幂等。
+      // v2 自身通过 @themelios-compiled:v2 标记保证幂等。
 
       // 第二层：内容过滤 —— 只转换真正使用了框架 API 的文件
       // 参照 Vue 只处理 .vue、Solid 只处理 JSX 的思路
@@ -209,4 +209,4 @@ export function luminaCompile(options?: LuminaCompileOptions): Plugin {
   };
 }
 
-export type { LuminaCompileOptions };
+export type { ThemeliosCompileOptions };

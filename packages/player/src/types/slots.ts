@@ -14,9 +14,9 @@
  * - 插槽 VNode 的生命周期由播放器统一管理（mount/destroy），外部只负责构造 VNode。
  */
 
-import { createContext, mount } from '@lumina/framework/core';
-import type { VNode } from '@lumina/framework/types';
-import type { TypedStateManager } from '@lumina/framework/core';
+import { createContext, mount } from '@themelios/framework/core';
+import type { VNode } from '@themelios/framework/types';
+import type { TypedStateManager } from '@themelios/framework/core';
 import type { PlayerStateMap } from '../store/runtimeState';
 import type { PlayerUiHost } from './playerPort';
 

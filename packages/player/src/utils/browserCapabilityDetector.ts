@@ -1,5 +1,5 @@
 // browser-capability-detector.ts
-import { createLogger } from '@lumina/framework/utils';
+import { createLogger } from '@themelios/framework/utils';
 const logger = createLogger('BrowserDetector');
 
 /**

@@ -18,23 +18,23 @@
  * - 编码信息收集
  *
  * 使用方式：
- * import { createFlvPlugin } from '@lumina/plugins';
+ * import { createFlvPlugin } from '@themelios/plugins';
  * const player = new VideoPlayer({
  *   plugins: [createFlvPlugin({ isLive: true })]
  * });
  */
 
 import flvjs from 'flv.js';
-import type { VideoPlayer } from '@lumina/nova';
-import { StreamPluginTypeEnum, StreamPluginEventEnum } from '@lumina/nova';
-import type { StreamPlugin, StreamConfig, StreamStats, BufferInfo, QualityLevel } from '@lumina/nova';
-import type { PluginOptions } from '@lumina/nova';
-import { PlayerEventEnum } from '@lumina/nova';
-import type { PlayerEventBus } from '@lumina/nova';
+import type { VideoPlayer } from '@themelios/nova';
+import { StreamPluginTypeEnum, StreamPluginEventEnum } from '@themelios/nova';
+import type { StreamPlugin, StreamConfig, StreamStats, BufferInfo, QualityLevel } from '@themelios/nova';
+import type { PluginOptions } from '@themelios/nova';
+import { PlayerEventEnum } from '@themelios/nova';
+import type { PlayerEventBus } from '@themelios/nova';
 import { createStreamPluginEventBus } from '../stream/streamEventBus';
 import type { StreamPluginEventBus } from '../stream/streamEventBus';
-import { BrowserCapabilityDetector } from '@lumina/nova';
-import { createLogger } from '@lumina/framework/utils';
+import { BrowserCapabilityDetector } from '@themelios/nova';
+import { createLogger } from '@themelios/framework/utils';
 
 const logger = createLogger('FlvPlugin');
 

@@ -4,8 +4,8 @@
  * ============================================
  */
 
-import { h, defineComponent, signal, Show, onEffect, useTemplateRef } from "@lumina/framework/core";
-import type { ComponentLifecycle } from "@lumina/framework/types";
+import { h, defineComponent, signal, Show, onEffect, useTemplateRef } from "@themelios/framework/core";
+import type { ComponentLifecycle } from "@themelios/framework/types";
 import { rootClass } from "../shared";
 import { CheckboxDefaultIcon, CheckboxSelectedIcon } from "../icons";
 
