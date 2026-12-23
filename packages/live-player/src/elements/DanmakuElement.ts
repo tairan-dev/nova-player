@@ -13,8 +13,8 @@
  */
 
 import { h } from '@themelios/framework/core';
-import { DanmakuType } from '@themelios/nova';
-import type { DanmakuItem as PluginDanmakuItem } from '@themelios/nova';
+import { DanmakuType } from 'nova-video-player';
+import type { DanmakuItem as PluginDanmakuItem } from 'nova-video-player';
 import type { NovaDanmakuItem, NovaDanmakuSetting, NovaLiveDanmakuPlugin } from '../types';
 import type { VNode } from '@themelios/framework/types';
 import { NovaLiveUiElement } from './base';

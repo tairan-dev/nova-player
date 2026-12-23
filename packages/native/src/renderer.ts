@@ -4,7 +4,7 @@ import type {
   NativePlaybackStats,
   NativeQualityLevel,
   NativeQualityMode,
-} from '@themelios/nova';
+} from 'nova-video-player';
 import {
   NATIVE_PLAYER_GLOBAL,
   type NativePlayerHostMessage,

@@ -12,8 +12,8 @@ mount,
 destroy,
 type SlotContext,
 type SlotMount
-} from "@themelios/nova";
-import { type Plugin } from '@themelios/nova';
+} from "nova-video-player";
+import { type Plugin } from 'nova-video-player';
 import { Ending as EndingView, type EndingProps } from "./EndingView";
 import { injectPluginStyle } from "../utils/injectStyle";
 import endingCss from "./style.scss?inline";

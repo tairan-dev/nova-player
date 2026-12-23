@@ -6,8 +6,8 @@
  */
 
 // 基础文案归属应用层 packages/player；live-player 只合并自己的直播词条
-import { bundledEnUS as enUS } from '@themelios/nova';
-import { bundledZhCN as zhCN } from '@themelios/nova';
+import { bundledEnUS as enUS } from 'nova-video-player';
+import { bundledZhCN as zhCN } from 'nova-video-player';
 
 /** 简体中文词条。 */
 const ZH_CN: Record<string, string> = {

@@ -14,7 +14,7 @@ import { hydrate } from "@themelios/framework";
 import { createApp } from "./main";
 
 // ★ 从构建产物导入播放器（monorepo 链接到 packages/player/dist）
-import { VideoPlayer } from "@themelios/nova";
+import { VideoPlayer } from "nova-video-player";
 // 插件从构建产物导入（monorepo 链接到 packages/plugins/dist）
 import { createHlsPlugin } from "@themelios/plugins/hls";
 import { createDashPlugin } from "@themelios/plugins/dash";

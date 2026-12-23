@@ -1,6 +1,6 @@
 # Nova 播放器完整 API 文档
 
-> 本文档为 `@themelios/nova` 与 `@themelios/plugins` 的 100% 公开 API 参考。
+> 本文档为 `nova-video-player` 与 `@themelios/plugins` 的 100% 公开 API 参考。
 > 简明索引见 [`packages/player/README.md`](../packages/player/README.md)。
 
 ## 目录
@@ -23,14 +23,14 @@
 ## 1. 安装与引入
 
 ```bash
-pnpm add @themelios/nova @themelios/plugins
+pnpm add nova-video-player @themelios/plugins
 ```
 
 仓库为 monorepo，开发期通过路径别名引用：
 
 ```ts
 // 包入口
-import { VideoPlayer, h, defineComponent, useContext } from "@themelios/nova";
+import { VideoPlayer, h, defineComponent, useContext } from "nova-video-player";
 import {
   DanmakuPlugin,
   SubtitlePlugin,
@@ -52,7 +52,7 @@ import type {
   EndingSlot,
   SlotContext,
   Plugin,
-} from "@themelios/nova";
+} from "nova-video-player";
 import type {
   DanmakuPluginAPI,
   SubtitlePluginAPI,
@@ -60,7 +60,7 @@ import type {
 } from "@themelios/plugins";
 ```
 
-运行时原语 `h` / `defineComponent` / `Fragment` / `useTemplateRef` / `createContext` / `useContext` / `provide` / `when` / `each` 与 `PlayerContext` 均从 `@themelios/nova` 导出。
+运行时原语 `h` / `defineComponent` / `Fragment` / `useTemplateRef` / `createContext` / `useContext` / `provide` / `when` / `each` 与 `PlayerContext` 均从 `nova-video-player` 导出。
 
 ---
 
@@ -69,7 +69,7 @@ import type {
 ### 2.1 最小可用
 
 ```ts
-import { VideoPlayer } from "@themelios/nova";
+import { VideoPlayer } from "nova-video-player";
 
 const player = new VideoPlayer({
   container: "#player",
@@ -82,7 +82,7 @@ player.mount(document.querySelector("#player")!);
 ### 2.2 便捷入口
 
 ```ts
-import { mountPlayer, createPlayer } from "@themelios/nova";
+import { mountPlayer, createPlayer } from "nova-video-player";
 
 // 创建并挂载（SSR 环境自动跳过挂载）
 const player = mountPlayer("#player", { src: "video.mp4" });
@@ -1093,8 +1093,8 @@ player.defineSlot({
 ### 7.2 自定义按钮示例
 
 ```ts
-import { h, defineComponent, useContext } from "@themelios/nova";
-import { PlayerContext } from "@themelios/nova";
+import { h, defineComponent, useContext } from "nova-video-player";
+import { PlayerContext } from "nova-video-player";
 
 const SkipIntro = defineComponent(() => {
   const player = useContext(PlayerContext);

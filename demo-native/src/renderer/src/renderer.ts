@@ -1,4 +1,4 @@
-import '@themelios/nova/style.css';
+import 'nova-video-player/style.css';
 import './styles.css';
 import {
   DanmakuType,
@@ -6,7 +6,7 @@ import {
   bundledZhCN,
   type DanmakuItem,
   type PlayerConfig,
-} from '@themelios/nova';
+} from 'nova-video-player';
 import { DanmakuPlugin } from '@themelios/plugins/danmaku';
 import { SubtitlePlugin } from '@themelios/plugins/subtitle';
 import type { SubtitlePluginAPI } from '@themelios/plugins/subtitle';

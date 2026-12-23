@@ -10,17 +10,17 @@
  * - 弹幕：把直播设置写入点播播放器约定的运行时状态键，并调用弹幕插件 API。
  */
 
-import type { VideoPlayer } from '@themelios/nova';
-import { PluginManager } from '@themelios/nova';
-import type { Plugin } from '@themelios/nova';
+import type { VideoPlayer } from 'nova-video-player';
+import { PluginManager } from 'nova-video-player';
+import type { Plugin } from 'nova-video-player';
 import { createTypedEventBus, createTypedStateManager } from '@themelios/framework/core';
-import { PlayerEventEnum } from '@themelios/nova';
-import type { PlayerEventBus, PlayerEventMap } from '@themelios/nova';
-import type { PlayerStateMap, RuntimeStateManager } from '@themelios/nova';
-import { PlayerStateKeyEnum } from '@themelios/nova';
-import { StreamFormatEnum, StreamPluginEventEnum, StreamPluginTypeEnum } from '@themelios/nova';
-import type { QualityLevel, StreamPlugin } from '@themelios/nova';
-import { createUiRegistry, resolveEffectiveSlots } from '@themelios/nova';
+import { PlayerEventEnum } from 'nova-video-player';
+import type { PlayerEventBus, PlayerEventMap } from 'nova-video-player';
+import type { PlayerStateMap, RuntimeStateManager } from 'nova-video-player';
+import { PlayerStateKeyEnum } from 'nova-video-player';
+import { StreamFormatEnum, StreamPluginEventEnum, StreamPluginTypeEnum } from 'nova-video-player';
+import type { QualityLevel, StreamPlugin } from 'nova-video-player';
+import { createUiRegistry, resolveEffectiveSlots } from 'nova-video-player';
 import type {
   PlayerPort,
   PluginSlotId,
@@ -29,7 +29,7 @@ import type {
   UiMenuRegistration,
   UiPanelRegistration,
   UiRegistry,
-} from '@themelios/nova';
+} from 'nova-video-player';
 import type { NovaLiveDanmakuPlugin, NovaLivePlugin, NovaLivePluginInput, NovaDanmakuSetting } from '../types';
 import { detectStreamFormat, readStreamErrorMessage } from './stream';
 import type { StreamQuality, StreamSnapshot } from './stream';

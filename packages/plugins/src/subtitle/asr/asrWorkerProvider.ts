@@ -15,7 +15,7 @@
  * @module packages/plugins/src/subtitle/asr/asrWorkerProvider
  */
 
-import type { LocalAiSubtitleProvider, SubtitleEngineContext, SubtitleItem } from '@themelios/nova';
+import type { LocalAiSubtitleProvider, SubtitleEngineContext, SubtitleItem } from 'nova-video-player';
 import { isBrowser } from '@themelios/framework/utils';
 import { LOCAL_AI_TRACK_ID, PARTIAL_TAIL_SECONDS } from './localAiProvider';
 import type { AsrWorkerRequest, AsrWorkerResponse } from './asrWorker';

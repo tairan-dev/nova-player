@@ -15,8 +15,8 @@ import { initI18n } from '@themelios/framework/core';
 import zhCN from "../packages/player/src/i18n/locales/zh-CN.json";
 import { mountDanmakuListView } from "../packages/plugins/src/danmaku/DanmakuList/DanmakuList";
 import type { DanmakuListViewHandle } from "../packages/plugins/src/danmaku/DanmakuList/DanmakuList";
-import { DanmakuType } from "@themelios/nova";
-import type { DanmakuItem } from "@themelios/nova";
+import { DanmakuType } from "nova-video-player";
+import type { DanmakuItem } from "nova-video-player";
 
 // i18n 启用中文，用于断言文案 key 均已补齐
 initI18n({ enabled: true, locale: "zh-CN", messages: { "zh-CN": zhCN } });

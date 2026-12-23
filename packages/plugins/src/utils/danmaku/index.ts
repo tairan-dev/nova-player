@@ -24,7 +24,7 @@ import {
   type DanmakuMaskConfig,
   type DanmakuRenderItem as DanmakuRenderItemType,
 } from "./types";
-import type { MediaClock } from "@themelios/nova";
+import type { MediaClock } from "nova-video-player";
 import { DOMElementPool, DanmakuItemPool } from "./objectPool";
 import { TrackManager } from "./trackManager";
 import { DOMEngine } from "./domEngine";

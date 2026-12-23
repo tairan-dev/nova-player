@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 // 必须从包入口导入：入口在模块加载时执行 registerPlayerDocker(PlayerDocker)，
 // 深层导入（src/player/VideoPlayer）不会注册 docker，mount 会触发守卫报错
-import { VideoPlayer } from '@themelios/nova';
+import { VideoPlayer } from 'nova-video-player';
 
 class TestObserver {
   observe(): void {}

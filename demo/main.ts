@@ -23,7 +23,7 @@
  */
 
 import { h, defineComponent, useTemplateRef, createContext, provide, createTypedStateManager, createTypedEventBus, useState } from '@themelios/framework/core';
-import { VideoPlayer } from "@themelios/nova";
+import { VideoPlayer } from "nova-video-player";
 import { createDemoSSRPlayer } from "./ssr-player";
 
 // SVG 图标组件（替代 Unicode emoji）

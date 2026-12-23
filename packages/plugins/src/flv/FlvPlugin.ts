@@ -25,15 +25,15 @@
  */
 
 import flvjs from 'flv.js';
-import type { VideoPlayer } from '@themelios/nova';
-import { StreamPluginTypeEnum, StreamPluginEventEnum } from '@themelios/nova';
-import type { StreamPlugin, StreamConfig, StreamStats, BufferInfo, QualityLevel } from '@themelios/nova';
-import type { PluginOptions } from '@themelios/nova';
-import { PlayerEventEnum } from '@themelios/nova';
-import type { PlayerEventBus } from '@themelios/nova';
+import type { VideoPlayer } from 'nova-video-player';
+import { StreamPluginTypeEnum, StreamPluginEventEnum } from 'nova-video-player';
+import type { StreamPlugin, StreamConfig, StreamStats, BufferInfo, QualityLevel } from 'nova-video-player';
+import type { PluginOptions } from 'nova-video-player';
+import { PlayerEventEnum } from 'nova-video-player';
+import type { PlayerEventBus } from 'nova-video-player';
 import { createStreamPluginEventBus } from '../stream/streamEventBus';
 import type { StreamPluginEventBus } from '../stream/streamEventBus';
-import { BrowserCapabilityDetector } from '@themelios/nova';
+import { BrowserCapabilityDetector } from 'nova-video-player';
 import { createLogger } from '@themelios/framework/utils';
 
 const logger = createLogger('FlvPlugin');

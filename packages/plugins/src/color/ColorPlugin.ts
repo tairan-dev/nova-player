@@ -7,8 +7,8 @@
  * - 滤镜参数直接写入播放器 video 元素的 style.filter
  */
 
-import type { Plugin, VideoPlayer, PluginMenuDefinition } from '@themelios/nova';
-import { h, mount, destroy } from '@themelios/nova';
+import type { Plugin, VideoPlayer, PluginMenuDefinition } from 'nova-video-player';
+import { h, mount, destroy } from 'nova-video-player';
 import type { VNode } from '@themelios/framework/types';
 import { ColorPanel } from './ColorPanel';
 import type { ColorPanelApi } from './ColorPanel';

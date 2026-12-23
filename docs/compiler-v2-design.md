@@ -305,7 +305,7 @@ themeliosCompileV2({
 
 ```ts
 // @themelios:compile
-import { h, type SlotEntry } from '@themelios/nova';
+import { h, type SlotEntry } from 'nova-video-player';
 ```
 
 v2 编译后，`content` 内的静态结构只需一次模板解析与克隆，动态状态通过洞更新，PiP 反复打开时不再重建整棵 VNode。

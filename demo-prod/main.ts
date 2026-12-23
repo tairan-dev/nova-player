@@ -6,7 +6,7 @@
  * 导入策略：
  * - 框架核心（h, defineComponent, useState 等）：经 workspace 包名
  *   @themelios/framework 导入（框架已独立成包）
- * - 播放器（VideoPlayer）：从 @themelios/nova 构建产物导入
+ * - 播放器（VideoPlayer）：从 nova-video-player 构建产物导入
  *   这是 vite build 构建后的 ES 模块产物，验证 themeliosCompile 插件是否生效
  * - 插件（HLS, DASH）：在 entry-client.ts 中按需从 dist 导入
  */
@@ -24,7 +24,7 @@ import {
 import type { Signal } from "@themelios/framework";
 
 // ★ 从构建产物导入播放器（monorepo 链接到 packages/player/dist）
-import { VideoPlayer } from "@themelios/nova";
+import { VideoPlayer } from "nova-video-player";
 
 // ============================================
 // 全局状态：简单的计数器，用于验证 useState + hydrate

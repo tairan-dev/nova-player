@@ -98,7 +98,7 @@ async function createServer() {
   // 2024+ 重构：demo 已移除 @ 路径别名（见 vite.config.ts 注释），
   // 样式入口改走 workspace 包名的 dist 产物（url(@/assets/...) 已由
   // patch-style-assets.mjs 修补为相对路径，无需 vite 再改写）
-  const PLAYER_STYLE_URL = '@themelios/nova/style.css';
+  const PLAYER_STYLE_URL = 'nova-video-player/style.css';
 
   /**
    * 从 Vite transformRequest 的 JS 包装中提取 CSS 字符串

@@ -9,15 +9,15 @@
 
 /// <reference lib="dom" />
 
-import type { DanmakuItem, PerformanceStats, ScreenMode } from "@themelios/nova";
+import type { DanmakuItem, PerformanceStats, ScreenMode } from "nova-video-player";
 
 // ============================================
 // 公共契约：从根 types/danmaku.ts 重导出
 // ============================================
 
-export { DanmakuType, DanmakuSpeed, DanmakuFontSize, DanmakuArea, DanmakuPosition, RenderMode, ScreenMode } from "@themelios/nova";
+export { DanmakuType, DanmakuSpeed, DanmakuFontSize, DanmakuArea, DanmakuPosition, RenderMode, ScreenMode } from "nova-video-player";
 
-export type { DanmakuItem, DanmakuFilter, DanmakuOptions, DanmakuSegment, DanmakuMaskConfig, MaskLoader, MaskLoaderResult, PerformanceStats, DanmakuListProvider, DanmakuSendProvider } from "@themelios/nova";
+export type { DanmakuItem, DanmakuFilter, DanmakuOptions, DanmakuSegment, DanmakuMaskConfig, MaskLoader, MaskLoaderResult, PerformanceStats, DanmakuListProvider, DanmakuSendProvider } from "nova-video-player";
 
 // ============================================
 // 引擎私有类型

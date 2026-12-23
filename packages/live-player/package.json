@@ -29,7 +29,7 @@
   "license": "MIT",
   "dependencies": {
     "@themelios/framework": "workspace:*",
-    "@themelios/nova": "workspace:*",
+    "nova-video-player": "workspace:*",
     "@themelios/ui": "workspace:*"
   },
   "devDependencies": {

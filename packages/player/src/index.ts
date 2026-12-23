@@ -4,7 +4,7 @@
  * ============================================
  *
  * 使用方式：
- * import { VideoPlayer } from '@themelios/nova';
+ * import { VideoPlayer } from 'nova-video-player';
  *
  * const player = new VideoPlayer({
  *   src: 'video.mp4',
@@ -46,7 +46,7 @@ export * from './types/callbacks';
 // 进度条扩展 API：预览图 / 高能进度条数据均由外部 Provider 提供
 export type { ProgressPreviewFrame, ProgressPreviewProvider, EnergyProgressData, EnergyProgressProvider } from './types/player';
 
-// 组件库组件透出：业务层与开发者插槽统一从 @themelios/nova 取组件，
+// 组件库组件透出：业务层与开发者插槽统一从 nova-video-player 取组件，
 // 避免应用再引入一份 @themelios/ui 运行时；插件自己的面板不再经由核心出口
 export {
   Button,
@@ -155,7 +155,7 @@ export type { ErrorInfo, ErrorHandlerConfig } from '@themelios/framework/error';
 export { detectManifestProtocol, isSegmentBaseManifest, isMediaManifestLike, resolveManifestProtocolProfile } from './utils/media/manifestProtocol';
 export type { ManifestProtocol, ManifestSegmentMode, ManifestProtocolProfile } from './utils/media/manifestProtocol';
 
-// 导出运行态常量与能力探测（插件构建以 @themelios/nova 为 external，
+// 导出运行态常量与能力探测（插件构建以 nova-video-player 为 external，
 // 必须经公开出口引用，否则 rollup 会把 player 内部模块打进插件 dist）
 export { PlayerStateKeyEnum, StateContext } from './store/runtimeState';
 export { BrowserCapabilityDetector } from './utils/browserCapabilityDetector';

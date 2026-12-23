@@ -10,7 +10,7 @@
  * 未提供数据时只渲染容器结构，列表为空。
  */
 
-import { h, defineComponent, useTemplateRef, signal, t, Fragment, For, Button as LuiButton } from "@themelios/nova";
+import { h, defineComponent, useTemplateRef, signal, t, Fragment, For, Button as LuiButton } from "nova-video-player";
 import { LottieIcon, SvgIcon, type LottieIconApi } from "@themelios/ui";
 import type { VNode } from "@themelios/framework/types";
 import type {
@@ -18,7 +18,7 @@ import type {
   EndingUpInfo,
   InteractiveBacktrackItem,
   PlayerScene,
-} from "@themelios/nova";
+} from "nova-video-player";
 import endingCountdownAnimationData from "./assets/ending-countdown-animation.json";
 import endingElectricIcon from "./assets/ending-electric.png";
 

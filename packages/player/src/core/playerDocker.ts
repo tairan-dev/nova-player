@@ -19,7 +19,7 @@ export function registerPlayerDocker(component: PlayerDockerComponent): void {
 export function getPlayerDocker(): PlayerDockerComponent {
   if (!playerDocker) {
     throw new Error(
-      "PlayerDocker 未注册：请从包入口 @themelios/nova 导入播放器（不要深层导入 dist/chunks）",
+      "PlayerDocker 未注册：请从包入口 nova-video-player 导入播放器（不要深层导入 dist/chunks）",
     );
   }
   return playerDocker;

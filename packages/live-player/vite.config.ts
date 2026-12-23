@@ -47,7 +47,7 @@ export default defineConfig({
     },
     rollupOptions: {
       // 框架 / 播放器契约 / 组件库经 workspace 包依赖提供，保持 external
-      external: ['@themelios/nova', '@themelios/ui', /^@themelios\/framework(\/.*)?$/],
+      external: ['nova-video-player', '@themelios/ui', /^@themelios\/framework(\/.*)?$/],
     },
     emptyOutDir: true,
     sourcemap: false,

@@ -1,2 +1,2 @@
 // 仅用于服务端收集 CSS，不参与运行时渲染
-import "@themelios/nova/style.css";
+import "nova-video-player/style.css";

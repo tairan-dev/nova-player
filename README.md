@@ -65,7 +65,7 @@ nova-player/
 ├── utils/  directives/  events/  error/     # 工具、指令、事件、错误处理
 ├── locales/                    # 应用层语言包（core 不再内置 JSON）
 ├── packages/
-│   ├── player/                 # @themelios/nova —— 播放器本体
+│   ├── player/                 # nova-video-player —— 播放器本体
 │   │   ├── media/              #   媒体工具库参考实现（监控器 / SVG 图表 / 信息面板，不参与编译）
 │   │   └── src/
 │   │       ├── player/VideoPlayer.ts   # 核心类
@@ -140,8 +140,8 @@ pnpm build:plugins
 ### 基础用法
 
 ```ts
-import { VideoPlayer } from "@themelios/nova";
-import "@themelios/nova/style.css";
+import { VideoPlayer } from "nova-video-player";
+import "nova-video-player/style.css";
 
 const player = new VideoPlayer({
   src: "https://example.com/video.mp4",
@@ -268,7 +268,7 @@ const player = new VideoPlayer({
 ### 插件
 
 ```ts
-import { VideoPlayer } from "@themelios/nova";
+import { VideoPlayer } from "nova-video-player";
 import {
   DanmakuPlugin,
   SubtitlePlugin,
@@ -508,7 +508,7 @@ player.progress.setEnergy(energy); // 高能进度条
 Demo 页面由 `demo/server.mjs` 在服务端把播放器 HTML 注入 `<!--ssr-outlet-->`，
 不再输出占位容器。`pnpm demo:ssr` 启动 SSR 版本，`pnpm demo:csr` 启动纯客户端版本。
 
-> 播放器 CSS 由父应用显式 `import "@themelios/nova/style.css"`，不由 `VideoPlayer` 副作用导入。
+> 播放器 CSS 由父应用显式 `import "nova-video-player/style.css"`，不由 `VideoPlayer` 副作用导入。
 
 ### 自己写组件（框架用法）
 
@@ -606,8 +606,8 @@ useState(
 
 | 包                | 产物                                                                                                                                                           |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@themelios/nova`    | `dist/index.es.js`（约 1.3 MB）、`dist/index.umd.js`（约 675 KB）、`dist/style.css`（约 393 KB）、`dist/index.d.ts`、lottie 独立 chunk（动态 import 自动分包） |
-| `@themelios/plugins` | `dist/{index,danmaku,subtitle,dash,hls,flv}.js` + `interaction/`，`preserveModules` 保留模块结构，`dashjs` / `flv.js` / `@themelios/nova` 为 external             |
+| `nova-video-player`    | `dist/index.es.js`（约 1.3 MB）、`dist/index.umd.js`（约 675 KB）、`dist/style.css`（约 393 KB）、`dist/index.d.ts`、lottie 独立 chunk（动态 import 自动分包） |
+| `@themelios/plugins` | `dist/{index,danmaku,subtitle,dash,hls,flv}.js` + `interaction/`，`preserveModules` 保留模块结构，`dashjs` / `flv.js` / `nova-video-player` 为 external             |
 
 ---
 

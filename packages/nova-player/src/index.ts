@@ -9,5 +9,5 @@
  * （BufferInfo/StreamPlugin 等）同名类型，平铺 star re-export 会产生
  * TS2308 歧义；`import { plugins } from 'nova-player'` 即可取用。
  */
-export * from '@themelios/nova';
+export * from 'nova-video-player';
 export * as plugins from '@themelios/plugins';

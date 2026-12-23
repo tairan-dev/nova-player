@@ -37,17 +37,17 @@
  * removeDanmaku/clearDanmaku 同时同步渲染调度器与列表面板，保证画面与列表一致。
  */
 
-import type { Plugin, PluginOptions } from '@themelios/nova';
-import type { DanmakuCallbacks } from "@themelios/nova";
-import type { DanmakuItem, DanmakuSpeed, DanmakuFontSize, DanmakuArea, DanmakuFilter, DanmakuMaskConfig, MaskLoader } from "@themelios/nova";
-import { DanmakuType, ScreenMode, RenderMode } from "@themelios/nova";
-import type { VideoPlayer } from "@themelios/nova";
-import type { PlayerEventBus } from "@themelios/nova";
-import type { MediaSurface } from "@themelios/nova";
-import { PlayerEventEnum } from "@themelios/nova";
-import { PlayerStateKeyEnum } from "@themelios/nova";
-import { h } from "@themelios/nova";
-import type { PluginSlotItem } from "@themelios/nova";
+import type { Plugin, PluginOptions } from 'nova-video-player';
+import type { DanmakuCallbacks } from "nova-video-player";
+import type { DanmakuItem, DanmakuSpeed, DanmakuFontSize, DanmakuArea, DanmakuFilter, DanmakuMaskConfig, MaskLoader } from "nova-video-player";
+import { DanmakuType, ScreenMode, RenderMode } from "nova-video-player";
+import type { VideoPlayer } from "nova-video-player";
+import type { PlayerEventBus } from "nova-video-player";
+import type { MediaSurface } from "nova-video-player";
+import { PlayerEventEnum } from "nova-video-player";
+import { PlayerStateKeyEnum } from "nova-video-player";
+import { h } from "nova-video-player";
+import type { PluginSlotItem } from "nova-video-player";
 import { SendBar } from "./SendBar";
 import type { SendBarProps } from "./SendBar";
 import { DmSetting } from "./DmSetting";

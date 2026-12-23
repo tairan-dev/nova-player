@@ -23,9 +23,6 @@ importers:
       '@themelios/live-player':
         specifier: workspace:*
         version: link:packages/live-player
-      '@themelios/nova':
-        specifier: workspace:*
-        version: link:packages/player
       '@themelios/plugins':
         specifier: workspace:*
         version: link:packages/plugins
@@ -62,6 +59,9 @@ importers:
       magic-string:
         specifier: ^0.30.21
         version: 0.30.21
+      nova-video-player:
+        specifier: workspace:*
+        version: link:packages/player
       prettier:
         specifier: ^3.3.0
         version: 3.9.10
@@ -89,9 +89,6 @@ importers:
       '@themelios/live-player':
         specifier: workspace:*
         version: link:../packages/live-player
-      '@themelios/nova':
-        specifier: workspace:*
-        version: link:../packages/player
       '@themelios/plugins':
         specifier: workspace:*
         version: link:../packages/plugins
@@ -104,6 +101,9 @@ importers:
       hls.js:
         specifier: link:../packages/plugins/hls
         version: link:../packages/plugins/hls
+      nova-video-player:
+        specifier: workspace:*
+        version: link:../packages/player
     devDependencies:
       '@types/node':
         specifier: ^20.0.0
@@ -120,15 +120,15 @@ importers:
 
   demo-native:
     dependencies:
-      '@themelios/nova':
-        specifier: workspace:*
-        version: link:../packages/player
       '@themelios/nova-native':
         specifier: workspace:*
         version: link:../packages/native
       '@themelios/plugins':
         specifier: workspace:*
         version: link:../packages/plugins
+      nova-video-player:
+        specifier: workspace:*
+        version: link:../packages/player
     devDependencies:
       '@electron-toolkit/tsconfig':
         specifier: ^2.0.0
@@ -154,9 +154,6 @@ importers:
       '@themelios/framework':
         specifier: workspace:*
         version: link:../packages/framework
-      '@themelios/nova':
-        specifier: workspace:*
-        version: link:../packages/player
       '@themelios/plugins':
         specifier: workspace:*
         version: link:../packages/plugins
@@ -169,6 +166,9 @@ importers:
       hls.js:
         specifier: link:../packages/plugins/hls
         version: link:../packages/plugins/hls
+      nova-video-player:
+        specifier: workspace:*
+        version: link:../packages/player
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -194,12 +194,12 @@ importers:
       '@themelios/framework':
         specifier: workspace:*
         version: link:../framework
-      '@themelios/nova':
-        specifier: workspace:*
-        version: link:../player
       '@themelios/ui':
         specifier: workspace:*
         version: link:../ui
+      nova-video-player:
+        specifier: workspace:*
+        version: link:../player
     devDependencies:
       '@types/node':
         specifier: ^20.0.0
@@ -219,12 +219,12 @@ importers:
 
   packages/native:
     devDependencies:
-      '@themelios/nova':
-        specifier: workspace:*
-        version: link:../player
       '@types/node':
         specifier: ^20.0.0
         version: 20.19.43
+      nova-video-player:
+        specifier: workspace:*
+        version: link:../player
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -240,15 +240,15 @@ importers:
       '@themelios/framework':
         specifier: workspace:*
         version: link:../framework
-      '@themelios/nova':
-        specifier: workspace:*
-        version: link:../player
       '@themelios/plugins':
         specifier: workspace:*
         version: link:../plugins
       '@themelios/ui':
         specifier: workspace:*
         version: link:../ui
+      nova-video-player:
+        specifier: workspace:*
+        version: link:../player
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -290,9 +290,6 @@ importers:
       '@themelios/framework':
         specifier: workspace:*
         version: link:../framework
-      '@themelios/nova':
-        specifier: workspace:*
-        version: link:../player
       '@themelios/ui':
         specifier: workspace:*
         version: link:../ui
@@ -302,6 +299,9 @@ importers:
       flv.js:
         specifier: ^1.6.2
         version: 1.6.2
+      nova-video-player:
+        specifier: workspace:*
+        version: link:../player
     devDependencies:
       '@types/node':
         specifier: ^20.0.0

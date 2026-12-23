@@ -20,8 +20,8 @@
 
 import { createTypedEventBus } from '@themelios/framework/core/eventBus';
 import type { TypedEventBus } from '@themelios/framework/core/eventBus';
-import { StreamPluginEventEnum } from '@themelios/nova';
-import type { MediaManifestSource, StreamStats } from '@themelios/nova';
+import { StreamPluginEventEnum } from 'nova-video-player';
+import type { MediaManifestSource, StreamStats } from 'nova-video-player';
 
 /**
  * 无业务含义的事件载荷

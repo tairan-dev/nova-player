@@ -106,8 +106,8 @@ return h("div", { ref: "box" });
 每个模块迁移后必须：
 
 1. `rg` 检查该模块不再有 `ui-*` 残留；
-2. `pnpm --filter @themelios/nova run typecheck`；
-3. `pnpm --filter @themelios/nova run build`；
+2. `pnpm --filter nova-video-player run typecheck`；
+3. `pnpm --filter nova-video-player run build`；
 4. 真实播放器界面检查（设置面板、控制栏、弹幕设置等）；
 5. 通过后才提交；半迁移不得提交。
 

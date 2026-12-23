@@ -17,7 +17,7 @@
 
 import type { AiSubtitleBackendConfig, AiSubtitleEntry } from './aiSubtitleConfig';
 import { defaultAiSubtitleParser, fillAiTemplate, aiSubtitleEntriesToItems } from './aiSubtitleConfig';
-import type { SubtitleItem } from '@themelios/nova';
+import type { SubtitleItem } from 'nova-video-player';
 import { isBrowser } from '@themelios/framework/utils';
 
 /** 默认请求超时（毫秒） */

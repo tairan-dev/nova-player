@@ -6,9 +6,9 @@
  * 分段、高能曲线、插件属于运行期数据，客户端水合后通过 API 注入。
  */
 
-import { VideoPlayer } from "@themelios/nova";
-import type { PlayerConfig } from "@themelios/nova";
-import { bundledEnUS as enUS, bundledZhCN as zhCN } from "@themelios/nova";
+import { VideoPlayer } from "nova-video-player";
+import type { PlayerConfig } from "nova-video-player";
+import { bundledEnUS as enUS, bundledZhCN as zhCN } from "nova-video-player";
 
 export const DEMO_SSR_SOURCE = "/sample.mp4";
 export const DEMO_SSR_TITLE = "赶集买了几只牛蛙，好久没吃了，立马安排...";

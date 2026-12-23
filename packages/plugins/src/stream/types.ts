@@ -4,11 +4,11 @@
  * ============================================
  */
 
-import type { Plugin } from '@themelios/nova';
+import type { Plugin } from 'nova-video-player';
 import type { EventBus } from '@themelios/framework/core/eventBus';
 // 枚举以运行时真正使用的那份为准（@/types/streamPlugin）；
 // ./enums 下曾有一份同名但取值不同的旧版（大写 'HLS' …），已删除
-import { StreamPluginTypeEnum, StreamFormatEnum } from '@themelios/nova';
+import { StreamPluginTypeEnum, StreamFormatEnum } from 'nova-video-player';
 
 /**
  * 缓冲信息接口

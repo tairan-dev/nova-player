@@ -4,7 +4,7 @@ import themeliosCompileV2 from '../plugins/vite-plugin-themelios-compile-v2';
 
 /**
  * 开发态 demo：所有跨包引用均走 workspace 包名
- * （@themelios/framework / @themelios/nova / @themelios/plugins / @themelios/live-player），
+ * （@themelios/framework / nova-video-player / @themelios/plugins / @themelios/live-player），
  * 不再使用任何路径别名。
  */
 export default defineConfig({

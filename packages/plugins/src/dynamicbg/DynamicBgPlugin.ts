@@ -21,9 +21,9 @@
  * // 直播：<nova-live-player :plugins="[DynamicBgPlugin()]">
  */
 
-import type { Plugin, PluginOptions } from "@themelios/nova";
-import type { PlayerEventBus } from "@themelios/nova";
-import { PlayerEventEnum } from "@themelios/nova";
+import type { Plugin, PluginOptions } from "nova-video-player";
+import type { PlayerEventBus } from "nova-video-player";
+import { PlayerEventEnum } from "nova-video-player";
 import { injectPluginStyle } from "../utils/injectStyle";
 // 样式以字符串形式内联导入（Vite `?inline`），install 时运行时注入
 import dynamicBgCss from "./style.scss?inline";

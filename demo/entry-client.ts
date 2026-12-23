@@ -8,13 +8,13 @@
 
 // SSR 已把播放器 CSS 注入 HTML；只有纯客户端页面才由客户端注入样式
 if (!document.querySelector("style[data-ssr-nova-css]")) {
-  await import("@themelios/nova/style.css");
+  await import("nova-video-player/style.css");
 }
 import { hydrate, mount } from "@themelios/framework";
-import { PlayerEventEnum } from "@themelios/nova";
-import type { SlotEntry, SlotId } from "@themelios/nova";
+import { PlayerEventEnum } from "nova-video-player";
+import type { SlotEntry, SlotId } from "nova-video-player";
 // 内置语言包由播放器包统一导出
-import { bundledEnUS as enUS, bundledZhCN as zhCN } from "@themelios/nova";
+import { bundledEnUS as enUS, bundledZhCN as zhCN } from "nova-video-player";
 import {
   RootLayout,
   appEventBus,
@@ -22,7 +22,7 @@ import {
   setPlayerInstance,
 } from "./main";
 import { DEMO_SSR_PLAYER_CONFIG } from "./ssr-player";
-import { VideoPlayer, h } from "@themelios/nova";
+import { VideoPlayer, h } from "nova-video-player";
 import { SvgIcon } from "@themelios/ui";
 import { createHlsPlugin } from "@themelios/plugins/hls";
 import { createDashPlugin } from "@themelios/plugins/dash";
@@ -52,7 +52,7 @@ import type {
   InteractiveNode,
   InteractiveVideoPluginConfig,
 } from "@themelios/plugins/interactive-video";
-import type { MediaManifestSource } from "@themelios/nova";
+import type { MediaManifestSource } from "nova-video-player";
 import type {
   InteractionPluginAPI,
   InteractionPluginConfig,
@@ -65,12 +65,12 @@ import type {
   InteractionScoreSum,
   CardType,
 } from "@themelios/plugins/interaction";
-import type { AiSubtitleEntry, RemoteSubtitleTrack } from "@themelios/nova";
+import type { AiSubtitleEntry, RemoteSubtitleTrack } from "nova-video-player";
 import type {
   DanmakuItem,
   DanmakuFilter,
   MaskLoaderResult,
-} from "@themelios/nova";
+} from "nova-video-player";
 import {
   DanmakuType,
   RenderMode,
@@ -78,7 +78,7 @@ import {
   DanmakuFontSize,
   DanmakuArea,
   ScreenMode,
-} from "@themelios/nova";
+} from "nova-video-player";
 import type {
   MediaItem,
   PlayerConfig,
@@ -86,14 +86,14 @@ import type {
   ProgressSegment,
   DisplayMode,
   ProgressPreviewProvider,
-} from "@themelios/nova";
+} from "nova-video-player";
 // PlayMode 为运行时枚举（设置播放模式轮换用），须按值导入
-import { PlayMode } from "@themelios/nova";
-import type { Plugin } from "@themelios/nova";
+import { PlayMode } from "nova-video-player";
+import type { Plugin } from "nova-video-player";
 import {
   normalizeEnergyProgress,
   type EnergyProgressData,
-} from "@themelios/nova";
+} from "nova-video-player";
 import {
   createMutablePreviewProvider,
   isVideoshotData,

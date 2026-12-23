@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDanmakuCount, formatOnlineCount } from "@themelios/nova";
+import { formatDanmakuCount, formatOnlineCount } from "nova-video-player";
 
 /**
  * 发送栏计数展示格式回归测试（参考 B 站数量级策略）

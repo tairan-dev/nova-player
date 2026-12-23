@@ -16,9 +16,9 @@
 
 // AiSubtitleEntry 已迁移至 @/types/subtitle 统一维护（模式 B Provider 也引用），
 // 此处 re-export 保持既有导入路径兼容
-export type { AiSubtitleEntry } from '@themelios/nova';
-import type { AiSubtitleEntry } from '@themelios/nova';
-import type { SubtitleItem } from '@themelios/nova';
+export type { AiSubtitleEntry } from 'nova-video-player';
+import type { AiSubtitleEntry } from 'nova-video-player';
+import type { SubtitleItem } from 'nova-video-player';
 
 /** AI 字幕后端接口配置 */
 export interface AiSubtitleBackendConfig {

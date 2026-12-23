@@ -8,8 +8,8 @@
  * 与 interaction（交互卡片）插件的数据结构完全独立，互不复用。
  */
 
-import type { PlayerSource } from "@themelios/nova";
-import type { Plugin } from '@themelios/nova';
+import type { PlayerSource } from "nova-video-player";
+import type { Plugin } from 'nova-video-player';
 
 // ============================================
 // 节点与分支

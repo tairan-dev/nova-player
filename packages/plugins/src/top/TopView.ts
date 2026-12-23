@@ -4,11 +4,11 @@
  * ============================================
  */
 
-import { h, defineComponent, useTemplateRef, t, Fragment, rafTimeout, cancelRaf, type AnimationFrameID } from "@themelios/nova";
+import { h, defineComponent, useTemplateRef, t, Fragment, rafTimeout, cancelRaf, type AnimationFrameID } from "nova-video-player";
 import type { FeedbackPanelProps } from "./FeedbackPanel";
 import type { ComponentLifecycle, VNode } from "@themelios/framework/types";
 
-import { Plus, Issue } from "@themelios/nova";
+import { Plus, Issue } from "nova-video-player";
 import { SvgIcon } from "@themelios/ui";
 /** 外链顶部操作图标（B 站 external 样式） */
 const TOP_LIKE_PATH =

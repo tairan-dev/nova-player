@@ -13,7 +13,7 @@ import { danmakuIcon, danmakuOffIcon, danmakuSettingIcon, exitFullscreenIcon, ex
 import type { NovaControlAction, NovaPanelName, NovaScreenMode } from "../types";
 import type { LiveTimerRegistry } from "../core/timers";
 import type { VNode } from "@themelios/framework/types";
-import type { RegionSlotId } from "@themelios/nova";
+import type { RegionSlotId } from "nova-video-player";
 import { NovaLiveUiElement } from "./base";
 import { icon, reactive, text } from "../ui/helpers";
 

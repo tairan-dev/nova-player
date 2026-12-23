@@ -9,7 +9,7 @@ import { h, defineComponent, useTemplateRef, useContext, useReactiveState, t, si
 import { rafTimeout, cancelRaf } from '@themelios/framework/utils/rafTimeout';
 import type { AnimationFrameID } from "@themelios/framework/utils/rafTimeout";
 import type { ComponentLifecycle, VNode } from "@themelios/framework/types";
-import { StateContext, PlayerStateKeyEnum, formatOnlineCount, formatDanmakuCount } from "@themelios/nova";
+import { StateContext, PlayerStateKeyEnum, formatOnlineCount, formatDanmakuCount } from "nova-video-player";
 import { DmSetting } from "./DmSetting";
 import type { DmSettingApi } from "./DmSetting";
 import { Selection } from "./Selection";

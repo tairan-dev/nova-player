@@ -16,7 +16,7 @@
  * @module packages/plugins/src/subtitle/asr/localAiProvider
  */
 
-import type { AsrEngine, LocalAiSubtitleProvider, SubtitleEngineContext, SubtitleItem } from '@themelios/nova';
+import type { AsrEngine, LocalAiSubtitleProvider, SubtitleEngineContext, SubtitleItem } from 'nova-video-player';
 import { VadSegmenter } from './vadSegmenter';
 import { isBrowser } from '@themelios/framework/utils';
 

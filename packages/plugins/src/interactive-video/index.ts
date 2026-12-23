@@ -46,10 +46,10 @@
 import { h, Fragment, signal, mount, destroy, effect } from '@themelios/framework/core';
 import type { Signal } from "@themelios/framework/core";
 import type { VNode } from "@themelios/framework/types";
-import type { PlayerSource } from "@themelios/nova";
+import type { PlayerSource } from "nova-video-player";
 
-import type { VideoPlayer } from "@themelios/nova";
-import { PlayerEventEnum } from "@themelios/nova";
+import type { VideoPlayer } from "nova-video-player";
+import { PlayerEventEnum } from "nova-video-player";
 import { t } from '@themelios/framework/core';
 import { isBrowser } from '@themelios/framework/utils';
 import { injectPluginStyle } from "../utils/injectStyle";

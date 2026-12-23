@@ -43,15 +43,15 @@ import {
   useComponentUnmount,
   PlayerStateKeyEnum,
   StateContext,
-} from "@themelios/nova";
+} from "nova-video-player";
 import type {
   PlayerPluginFlags,
   PlayerUiHost,
   SubtitleStylePatch,
   SubtitleTrackInfo,
-} from "@themelios/nova";
+} from "nova-video-player";
 import type { TypedStateManager } from "@themelios/framework/core";
-import type { PlayerStateMap } from "@themelios/nova";
+import type { PlayerStateMap } from "nova-video-player";
 export type { SubtitleStylePatch };
 import { rafTimeout, cancelRaf } from "@themelios/framework/utils/rafTimeout";
 import type { AnimationFrameID } from "@themelios/framework/utils/rafTimeout";

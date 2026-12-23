@@ -9,11 +9,11 @@
 // 公共契约：从根 types/danmaku.ts 重导出
 // ============================================
 
-export { DanmakuType, DanmakuSpeed, DanmakuFontSize, DanmakuArea, DanmakuPosition, RenderMode, ScreenMode } from "@themelios/nova";
+export { DanmakuType, DanmakuSpeed, DanmakuFontSize, DanmakuArea, DanmakuPosition, RenderMode, ScreenMode } from "nova-video-player";
 
-export type { DanmakuItem, DanmakuFilter, DanmakuSegment, DanmakuOptions, DanmakuMaskConfig, MaskLoader, MaskLoaderResult, PerformanceStats, DanmakuListProvider, DanmakuSendProvider } from "@themelios/nova";
+export type { DanmakuItem, DanmakuFilter, DanmakuSegment, DanmakuOptions, DanmakuMaskConfig, MaskLoader, MaskLoaderResult, PerformanceStats, DanmakuListProvider, DanmakuSendProvider } from "nova-video-player";
 
-import type { DanmakuItem, DanmakuFilter, DanmakuMaskConfig, PerformanceStats, RenderMode, ScreenMode, DanmakuSpeed, DanmakuArea } from "@themelios/nova";
+import type { DanmakuItem, DanmakuFilter, DanmakuMaskConfig, PerformanceStats, RenderMode, ScreenMode, DanmakuSpeed, DanmakuArea } from "nova-video-player";
 
 // ============================================
 // 插件特有类型

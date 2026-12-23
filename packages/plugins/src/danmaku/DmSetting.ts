@@ -23,8 +23,8 @@ import {
 } from "@themelios/ui";
 import type { TipApi } from "@themelios/ui";
 import { ArrowLeft, ArrowRight } from "./icons";
-import { StateContext, PlayerStateKeyEnum } from "@themelios/nova";
-import type { PlayerStateMap } from "@themelios/nova";
+import { StateContext, PlayerStateKeyEnum } from "nova-video-player";
+import type { PlayerStateMap } from "nova-video-player";
 import type { TypedStateManager } from "@themelios/framework/core/state";
 
 /** 弹幕速度滑杆值（0-100）到速度倍率的映射：0 → 0.5，50 → 1.0，100 → 1.5 */

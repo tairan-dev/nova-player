@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "生产构建验证 demo：通过 workspace 包名导入打包后的 @themelios/nova 与 @themelios/plugins",
+  "description": "生产构建验证 demo：通过 workspace 包名导入打包后的 nova-video-player 与 @themelios/plugins",
   "scripts": {
     "dev": "vite --config vite.config.ts",
     "build": "vite build --config vite.config.ts",
@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@themelios/framework": "workspace:*",
-    "@themelios/nova": "workspace:*",
+    "nova-video-player": "workspace:*",
     "@themelios/plugins": "workspace:*",
     "dashjs": "^5.1.1",
     "flv.js": "^1.6.2",

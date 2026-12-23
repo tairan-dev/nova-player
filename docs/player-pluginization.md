@@ -28,7 +28,7 @@
       ↑
 @themelios/ui            （通用组件、SvgIcon / LottieIcon、通用样式）
       ↑
-@themelios/nova          （核心、契约、注册表、插槽宿主、基础控制壳）
+nova-video-player          （核心、契约、注册表、插槽宿主、基础控制壳）
       ↑
 @themelios/plugins       （可选功能，只依赖公开契约与 @themelios/ui）
       ↑
@@ -62,7 +62,7 @@
 - `Plugin.uiContributions` 只支持 `controls.sendbar` / `controls.right` 两个区域，且 `render(host)` 的宿主 props 由核心拼装。
 - 插件快捷键、右键菜单仍主要在 `install()` 内命令式注册；插件不能只靠声明完成贡献。
 - `SendBar`、`DmSetting`、`SubtitleMenu`、`AudioPanel`、`ColorPanel` 已迁入各自插件包；`FeedbackPanel`、`RowDm`、`SubtitleLayer`、`InteractionLayer`、`InteractiveVideoLayer` 仍作为播放器通用 UI 留在 `packages/player/src/components`。
-- `@themelios/nova` 只承担核心与插件运行时契约，插件组件从插件包内部引用，不再从核心包 import。
+- `nova-video-player` 只承担核心与插件运行时契约，插件组件从插件包内部引用，不再从核心包 import。
 - 右键菜单当前按 `position` 排序，但没有定义“空位补齐 / 同位置后移 / 稳定顺序”的完整语义。
 - 音频插件已接管 Hi-Res 按钮、音效面板与设置分区，控制栏只保留通用锚点。
 
@@ -127,7 +127,7 @@ flowchart TD
 | 层 | 负责 | 不负责 |
 | --- | --- | --- |
 | `@themelios/ui` | 通用组件、图标原语、通用样式、SSR 安全 | 播放器业务状态、插件注册 |
-| `@themelios/nova` 核心 | 播放器状态机、事件总线、MediaCore、注册表、插槽宿主、基础控制壳 | 弹幕/字幕/音效等具体功能实现 |
+| `nova-video-player` 核心 | 播放器状态机、事件总线、MediaCore、注册表、插槽宿主、基础控制壳 | 弹幕/字幕/音效等具体功能实现 |
 | `@themelios/plugins` | 可选功能、功能 UI、快捷键/菜单/设置声明、插件样式 | 播放器内部状态写入、核心 DOM 结构 |
 | 业务应用 | 组装播放器、注入业务数据、通过 `ui.slots` / `ui.settingSections` 扩展 | 直接操作媒体元素、手写 LUI DOM |
 
@@ -877,7 +877,7 @@ export interface SettingRegistry {
 结果：
 
 - `PlayerDocker` / `RightControls` 不再 import `AudioPanel`、`loadAudioPanel`、`HiRes`。
-- `@themelios/nova` 删除 `loadAudioPanel` / `AudioPanel` 导出；音频插件直接 `import()` 自己的面板。
+- `nova-video-player` 删除 `loadAudioPanel` / `AudioPanel` 导出；音频插件直接 `import()` 自己的面板。
 - Hi-Res 能力检测、按钮显隐、开关状态、解码链路全部归音频插件。
 - 播放器核心仍提供 `hiResChange` 等通用事件 / 状态接口，但不持有按钮与面板实现。
 
@@ -940,10 +940,10 @@ external: ["lottie-web", frameworkExternal, uiExternal]
 
 CSS 策略二选一，推荐显式依赖：
 
-1. 业务应用同时引入 `@themelios/ui/style.css` 与 `@themelios/nova/style.css`；
-2. 或 `@themelios/nova/style.css` 通过构建脚本聚合 UI 样式。
+1. 业务应用同时引入 `@themelios/ui/style.css` 与 `nova-video-player/style.css`；
+2. 或 `nova-video-player/style.css` 通过构建脚本聚合 UI 样式。
 
-无论哪种，`@themelios/nova/style.css` 不再包含插件专属样式。
+无论哪种，`nova-video-player/style.css` 不再包含插件专属样式。
 
 ### 8.2 分包规则
 
@@ -965,8 +965,8 @@ CSS 策略二选一，推荐显式依赖：
 
 - `@themelios/ui` 只依赖 `@themelios/framework`，不依赖 player。
 - player 和 plugins 都依赖 `@themelios/ui`，方向单向。
-- 插件不再从 `@themelios/nova` import 通用 UI 组件；统一从 `@themelios/ui` import。
-- `@themelios/nova` 删除通用 UI 组件的再导出（或保留一个版本的告警 shim，但不参与运行时打包）。
+- 插件不再从 `nova-video-player` import 通用 UI 组件；统一从 `@themelios/ui` import。
+- `nova-video-player` 删除通用 UI 组件的再导出（或保留一个版本的告警 shim，但不参与运行时打包）。
 
 ---
 
@@ -1031,7 +1031,7 @@ CSS 策略二选一，推荐显式依赖：
 ### 阶段 6：核心清理与体积验收
 
 - 删除核心中的插件专属组件、样式、图标、懒加载入口。
-- 删除 `@themelios/nova` 中的插件 UI 再导出。
+- 删除 `nova-video-player` 中的插件 UI 再导出。
 - 更新 `manualChunks` 与 external。
 - 执行构建、typecheck、测试、浏览器矩阵。
 - 记录新的体积基线。
@@ -1112,7 +1112,7 @@ CSS 策略二选一，推荐显式依赖：
 | 菜单位置语义变化导致顺序回归 | 保留内置锚点与现有数值；新增排序单测；先在 demo 对比 |
 | 插槽冲突 | 普通区域按 `order` + 注册顺序稳定排列；开发者 `replace` 优先于插件；指向插件 slot id 的开发者条目覆盖默认内容 |
 | 插件样式迁移造成视觉回归 | 迁移时保留原类名；逐步改为 `@themelios/ui`；只允许 CSS 覆盖，不重写结构 |
-| `@themelios/ui` external 后消费者未安装 | 在 `@themelios/nova` 的 peer / dependency 中声明；文档与 demo 同步；构建时校验外部依赖 |
+| `@themelios/ui` external 后消费者未安装 | 在 `nova-video-player` 的 peer / dependency 中声明；文档与 demo 同步；构建时校验外部依赖 |
 | 公开 API 删除导致业务破坏 | 仓库内消费者只有官方插件；删除前先迁移；对外提供迁移说明，必要时保留一个版本的告警 shim |
 | 音频插件承担 Hi-Res 后与播放器状态耦合 | 播放器保留通用 `hiResChange` / 流切换接口；插件只负责按钮、面板、设置与能力检测 |
 | 插件包体积增加 | 插件按入口动态加载；未装插件不进入主包；主包只保留核心 |

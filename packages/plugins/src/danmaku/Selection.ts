@@ -8,8 +8,8 @@ import { h, defineComponent, useTemplateRef, useContext, t, signal, For } from '
 import type { ComponentLifecycle } from "@themelios/framework/types";
 import type { VNode } from "@themelios/framework/types";
 import type { TypedStateManager } from "@themelios/framework/core/state";
-import { StateContext, PlayerStateKeyEnum } from "@themelios/nova";
-import type { PlayerStateMap } from "@themelios/nova";
+import { StateContext, PlayerStateKeyEnum } from "nova-video-player";
+import type { PlayerStateMap } from "nova-video-player";
 
 /**
  * 弹幕模式类型

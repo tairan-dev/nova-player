@@ -4,7 +4,7 @@
  * 语言包属于播放器实现，不属于 framework：
  * - framework 只提供 core/i18n.ts 引擎（initI18n / registerLocale / t / setLocale）
  * - 播放器入口 import 本模块，自动注册内置 en-US / zh-CN
- * - 外部如果需要原始 JSON，可从 @themelios/nova 使用 bundledEnUS / bundledZhCN
+ * - 外部如果需要原始 JSON，可从 nova-video-player 使用 bundledEnUS / bundledZhCN
  */
 import enUS from './en-US.json';
 import zhCN from './zh-CN.json';

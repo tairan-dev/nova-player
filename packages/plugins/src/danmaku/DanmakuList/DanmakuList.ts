@@ -6,7 +6,7 @@
 
 import { defineComponent, destroy, For, h, mount, signal, t, onEffect, Show } from '@themelios/framework/core';
 import type { VNode } from "@themelios/framework/types";
-import type { DanmakuItem as PlayerDanmakuItem } from "@themelios/nova";
+import type { DanmakuItem as PlayerDanmakuItem } from "nova-video-player";
 import {
   Button as LuiButton,
   Checkbox as LuiCheckbox,
@@ -19,9 +19,9 @@ import {
   Select as LuiSelect,
   Switch as LuiSwitch,
   Tabs as LuiTabs,
-} from "@themelios/nova";
-import type { CollapseApi as LuiCollapseApi } from "@themelios/nova";
-import type { LongListApi as LuiLongListApi } from "@themelios/nova";
+} from "nova-video-player";
+import type { CollapseApi as LuiCollapseApi } from "nova-video-player";
+import type { LongListApi as LuiLongListApi } from "nova-video-player";
 
 import {
   CloseIcon,

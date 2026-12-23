@@ -32,11 +32,11 @@
  * ]
  */
 
-import type { Plugin, PluginOptions } from '@themelios/nova';
-import type { SubtitleItem, ParsedSubtitle, SubtitleSource, SubtitleStyle, LocalAiSubtitleConfig, LocalAiSubtitleProvider, RemoteSubtitleProvider, RemoteSubtitleTrack, SubtitleTrackInfo, SubtitleAiStatusPayload, SubtitleCueEvent, SubtitleEngineContext, AsrEngine, AiSubtitleEntry } from "@themelios/nova";
-import { SubtitleFormat } from "@themelios/nova";
-import { h } from "@themelios/nova";
-import type { PluginSlotItem } from "@themelios/nova";
+import type { Plugin, PluginOptions } from 'nova-video-player';
+import type { SubtitleItem, ParsedSubtitle, SubtitleSource, SubtitleStyle, LocalAiSubtitleConfig, LocalAiSubtitleProvider, RemoteSubtitleProvider, RemoteSubtitleTrack, SubtitleTrackInfo, SubtitleAiStatusPayload, SubtitleCueEvent, SubtitleEngineContext, AsrEngine, AiSubtitleEntry } from "nova-video-player";
+import { SubtitleFormat } from "nova-video-player";
+import { h } from "nova-video-player";
+import type { PluginSlotItem } from "nova-video-player";
 import { SubtitleMenu } from "./SubtitleMenu";
 import type {
   SubtitleMenuProps,
@@ -44,14 +44,14 @@ import type {
   SubtitleStylePatch,
 } from "./SubtitleMenu";
 
-export type { SubtitleSource } from "@themelios/nova";
-import type { VideoPlayer } from "@themelios/nova";
-import type { MediaSurface } from "@themelios/nova";
-import type { PlayerEventBus } from "@themelios/nova";
+export type { SubtitleSource } from "nova-video-player";
+import type { VideoPlayer } from "nova-video-player";
+import type { MediaSurface } from "nova-video-player";
+import type { PlayerEventBus } from "nova-video-player";
 import type { TypedStateManager } from "@themelios/framework/core";
-import type { PlayerStateMap } from "@themelios/nova";
-import { PlayerEventEnum, PlayerStateKeyEnum } from "@themelios/nova";
-import { parseSubtitle } from "@themelios/nova";
+import type { PlayerStateMap } from "nova-video-player";
+import { PlayerEventEnum, PlayerStateKeyEnum } from "nova-video-player";
+import { parseSubtitle } from "nova-video-player";
 import { isBrowser, createLogger } from '@themelios/framework/utils';
 import type { AiSubtitleBackendConfig } from "./aiSubtitleConfig";
 import { aiSubtitleEntriesToItems } from "./aiSubtitleConfig";

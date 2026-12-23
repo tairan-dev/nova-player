@@ -15,7 +15,7 @@
  * 的方法形状一致，又不把 player / plugins 的完整类型图谱拖进本包的 d.ts。
  */
 
-import type { SlotEntry } from '@themelios/nova';
+import type { SlotEntry } from 'nova-video-player';
 
 /** 直播播放器插槽项（复用点播播放器插槽契约）。 */
 export type NovaLiveSlotEntry = SlotEntry;

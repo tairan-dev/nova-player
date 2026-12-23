@@ -13,7 +13,7 @@
   "dependencies": {
     "@themelios/framework": "workspace:*",
     "@themelios/live-player": "workspace:*",
-    "@themelios/nova": "workspace:*",
+    "nova-video-player": "workspace:*",
     "@themelios/plugins": "workspace:*",
     "@themelios/ui": "workspace:*",
     "dashjs": "^5.1.1",

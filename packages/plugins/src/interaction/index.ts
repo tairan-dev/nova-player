@@ -44,10 +44,10 @@
  * ]
  */
 
-import type { Plugin, PluginOptions } from '@themelios/nova';
-import type { VideoPlayer } from "@themelios/nova";
-import type { PlayerEventBus } from "@themelios/nova";
-import { PlayerEventEnum } from "@themelios/nova";
+import type { Plugin, PluginOptions } from 'nova-video-player';
+import type { VideoPlayer } from "nova-video-player";
+import type { PlayerEventBus } from "nova-video-player";
+import { PlayerEventEnum } from "nova-video-player";
 import { h, signal, Fragment, For, mount, destroy } from '@themelios/framework/core';
 import type { Signal } from "@themelios/framework/core";
 import type { VNode } from "@themelios/framework/types";

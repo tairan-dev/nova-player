@@ -9,8 +9,8 @@
  */
 
 import { h, defineComponent, useContext, useReactiveState, Show, t } from '@themelios/framework/core';
-import { PlayerContext, PlayerStateKeyEnum, BrowserCapabilityDetector } from '@themelios/nova';
-import type { PlayerStateMap } from '@themelios/nova';
+import { PlayerContext, PlayerStateKeyEnum, BrowserCapabilityDetector } from 'nova-video-player';
+import type { PlayerStateMap } from 'nova-video-player';
 import type { TypedStateManager } from '@themelios/framework/core/state';
 import { HiRes } from './icons';
 

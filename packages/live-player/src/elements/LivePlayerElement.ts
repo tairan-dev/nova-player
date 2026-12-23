@@ -20,8 +20,8 @@ import { clearSettings, loadMiniPosition, loadSettings, saveMiniPosition, saveSe
 import { detectStreamKind } from '../core/stream';
 import type { StreamQuality } from '../core/stream';
 import { isDanmakuPluginInstance, LivePluginHost } from '../core/pluginHost';
-import { mountRegionSlots } from '@themelios/nova';
-import type { RegionSlotId, SlotContext } from '@themelios/nova';
+import { mountRegionSlots } from 'nova-video-player';
+import type { RegionSlotId, SlotContext } from 'nova-video-player';
 import { LiveTimerRegistry } from '../core/timers';
 import { closeIcon, pauseIcon, playIcon, replaceIcon } from '../icons';
 import { mergeLivePlayerMessages } from '../i18n/locales';

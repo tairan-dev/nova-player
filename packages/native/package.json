@@ -47,10 +47,10 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@themelios/nova": "workspace:*"
+    "nova-video-player": "workspace:*"
   },
   "devDependencies": {
-    "@themelios/nova": "workspace:*",
+    "nova-video-player": "workspace:*",
     "@types/node": "^20.0.0",
     "typescript": "^6.0.3",
     "vite": "^5.2.0",

@@ -21,11 +21,11 @@
  * player.plugins.audioEffect?.setEQPreset('pop', '10');
  */
 
-import type { Plugin, PluginOptions } from '@themelios/nova';
-import type { VideoPlayer } from '@themelios/nova';
-import type { PlayerEventBus } from '@themelios/nova';
-import { PlayerEventEnum, h, mount, destroy, Radio, Tip, t } from '@themelios/nova';
-import type { PluginSettingSection, PluginMenuDefinition, PluginSlotItem, TipApi } from '@themelios/nova';
+import type { Plugin, PluginOptions } from 'nova-video-player';
+import type { VideoPlayer } from 'nova-video-player';
+import type { PlayerEventBus } from 'nova-video-player';
+import { PlayerEventEnum, h, mount, destroy, Radio, Tip, t } from 'nova-video-player';
+import type { PluginSettingSection, PluginMenuDefinition, PluginSlotItem, TipApi } from 'nova-video-player';
 import type { VNode } from '@themelios/framework/types';
 import { HiResButton } from './HiResButton';
 import { AudioPanel } from './AudioPanel';

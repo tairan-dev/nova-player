@@ -1,5 +1,5 @@
 {
-  "name": "@themelios/nova",
+  "name": "nova-video-player",
   "version": "2.0.0",
   "description": "Nova video player built on the Themelios framework",
   "type": "module",

@@ -9,7 +9,7 @@
  * @module packages/plugins/src/subtitle/remoteProvider
  */
 
-import type { AiSubtitleEntry, RemoteSubtitleProvider, RemoteSubtitleTrack } from '@themelios/nova';
+import type { AiSubtitleEntry, RemoteSubtitleProvider, RemoteSubtitleTrack } from 'nova-video-player';
 import type { AiSubtitleBackendConfig } from './aiSubtitleConfig';
 import { AiSubtitleFetcher } from './AiSubtitleFetcher';
 

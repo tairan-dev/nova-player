@@ -1,7 +1,7 @@
 {
   "name": "@themelios/nova-player",
   "version": "2.0.0",
-  "description": "Nova video player umbrella: re-exports @themelios/nova and the @themelios plugin suite (dash/hls/danmaku/subtitle/...)",
+  "description": "Nova video player umbrella: re-exports nova-video-player and the @themelios plugin suite (dash/hls/danmaku/subtitle/...)",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -32,7 +32,7 @@
   "license": "MIT",
   "dependencies": {
     "@themelios/framework": "workspace:*",
-    "@themelios/nova": "workspace:*",
+    "nova-video-player": "workspace:*",
     "@themelios/plugins": "workspace:*",
     "@themelios/ui": "workspace:*"
   },

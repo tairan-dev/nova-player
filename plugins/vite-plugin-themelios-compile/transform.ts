@@ -68,7 +68,7 @@ const traverse: TraverseFn = ((_traverse as unknown as { default?: unknown })
  * 只有来自框架模块的具名导入才会被转换。匹配：
  * - @/core、@/core/xxx
  * - @/nova/xxx（播放器包）、@/themelios/plugins/xxx（插件包）
- * - @themelios/nova、@themelios/plugins（包名导入）
+ * - nova-video-player、@themelios/plugins（包名导入）
  * - 相对路径中的 core 目录（../../core）
  */
 const FRAMEWORK_MODULE_RE = /(?:^|[\\/@])core(?:[\\/]|$)|themelios|nova/;

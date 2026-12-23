@@ -19,10 +19,10 @@ h,
 mount,
 destroy,
 type VideoPlayer
-} from "@themelios/nova";
+} from "nova-video-player";
 import { type VNode } from '@themelios/framework/types';
-import { type Plugin } from '@themelios/nova';
-import { PlayerStateKeyEnum } from "@themelios/nova";
+import { type Plugin } from 'nova-video-player';
+import { PlayerStateKeyEnum } from "nova-video-player";
 import { MusicView } from "./MusicView";
 import { injectPluginStyle } from "../utils/injectStyle";
 import {

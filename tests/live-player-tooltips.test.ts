@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-// 切断 @themelios/nova 的真实依赖链：locales.ts 仅用它的内置语言包做合并基线，
+// 切断 nova-video-player 的真实依赖链：locales.ts 仅用它的内置语言包做合并基线，
 // 测试只关心 live-player 自身词条。真实模块会连带加载 lottie-web（CJS），
 // 在 vitest 的 ESM 环境里产生与本测试无关的加载错误。
-vi.mock('@themelios/nova', () => ({
+vi.mock('nova-video-player', () => ({
   bundledZhCN: {},
   bundledEnUS: {},
 }));

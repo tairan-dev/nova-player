@@ -76,7 +76,7 @@ export default defineConfig({
     },
     rollupOptions: {
       // 播放器契约与框架运行时经包名 + peer/workspace 依赖提供，均为 external
-      external: ['@themelios/nova', '@themelios/ui', '@themelios/framework', /^@themelios\/framework(\/.*)?$/, 'dashjs', 'flv.js'],
+      external: ['nova-video-player', '@themelios/ui', '@themelios/framework', /^@themelios\/framework(\/.*)?$/, 'dashjs', 'flv.js'],
       output: {
         preserveModules: true,
         preserveModulesRoot: 'src',

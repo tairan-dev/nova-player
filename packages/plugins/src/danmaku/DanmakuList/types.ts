@@ -9,7 +9,7 @@
  *   交互逻辑原样移植，仅把 Solid 原语替换为 Themelios 原语。
  */
 
-import type { DanmakuItem as PlayerDanmakuItem } from "@themelios/nova";
+import type { DanmakuItem as PlayerDanmakuItem } from "nova-video-player";
 
 // ============================================
 // 面板状态

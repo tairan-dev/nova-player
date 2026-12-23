@@ -14,7 +14,7 @@
     "build:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
-    "@themelios/nova": "workspace:*",
+    "nova-video-player": "workspace:*",
     "@themelios/nova-native": "workspace:*",
     "@themelios/plugins": "workspace:*"
   },
